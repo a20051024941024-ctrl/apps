@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>漫畫排版</title>
+<meta name="theme-color" content="#2a1d1d">
+<meta name="description" content="四格漫畫一話一話管理：每格的生圖提示詞、放照片、拖對話框，一鍵輸出 IG 輪播用的圖。資料只存在自己的手機。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="漫畫排版">
+<meta property="og:description" content="一話一話放照片、拖對話框，一鍵輸出 IG 輪播圖。">
+<meta property="og:url" content="https://a20051024941024-ctrl.github.io/apps/comic/">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/comic/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="漫畫排版">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e8;--card:#fff;--ink:#2a1d1d;--muted:#7a6d66;--line:#e6ddd0;--acc:#c8432f;--acc2:#fbe9e4;--ok:#3d7a2e;--okb:#e6f2e2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overscroll-behavior:none}
+#app{max-width:560px;margin:0 auto;min-height:100dvh;padding-bottom:30px}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px}
+header h1{font-size:18px;margin:0;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:7px 11px;font:inherit;font-weight:800;font-size:13px}
+main{padding:12px}
+.card{background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #2a1d1d14}
+.btn{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:800;background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--acc2);color:var(--acc)}
+.btn.ok{background:var(--ok)}
+.btn.dark{background:var(--ink)}
+.btn.sm{padding:7px 10px;font-size:13px;border-radius:10px}
+.btn.full{width:100%;display:block}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}.small{font-size:13px}
+h2{font-size:17px;margin:4px 0 8px}
+.season{font-weight:900;font-size:14px;color:var(--muted);margin:14px 2px 6px}
+.ep{display:flex;gap:10px;align-items:center;cursor:pointer}
+.ep .th{width:64px;height:80px;border-radius:8px;background:#e9e1d4 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px}
+.ep .t{flex:1;min-width:0}.ep .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cell{position:relative;border-radius:10px;overflow:hidden;background:#e9e1d4;aspect-ratio:4/5;cursor:pointer}
+.cell canvas,.cell img{width:100%;height:100%;display:block;object-fit:cover}
+.cell .n{position:absolute;left:6px;top:6px;background:var(--ink);color:#fff;border-radius:8px;font-size:12px;font-weight:900;padding:2px 7px}
+.cell .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-weight:800;font-size:13px;gap:4px;text-align:center;padding:6px}
+#cv{width:100%;display:block;border-radius:10px;touch-action:none;background:#e9e1d4}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.prompt{white-space:pre-wrap;font-size:13px;background:#faf6ef;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:180px;overflow:auto}
+.hist{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.hist img{width:56px;height:70px;object-fit:cover;border-radius:6px;border:3px solid transparent;flex:none}
+.hist img.on{border-color:var(--acc)}
+textarea,input[type=text],input[type=number]{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff}
+textarea{min-height:90px}
+#mask{position:fixed;inset:0;background:#0006;display:none;z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));z-index:21;transform:translateY(105%);transition:transform .25s;max-height:88dvh;overflow:auto}
+#sheet.open{transform:none}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+#turn{display:none}
+@media (orientation:landscape) and (max-height:500px){#turn{display:flex;position:fixed;inset:0;background:var(--bg);z-index:60;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:18px;padding:20px}}
+.out img{width:100%;border-radius:8px;display:block}
+.chip{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;margin:2px}
+</style>
+</head>
+<body>
+<div id="app"><header><button id="back" hidden>←</button><h1 id="ttl">漫畫排版</h1><button id="menu">⋯</button></header><main id="main"></main></div>
+<div id="mask"></div><div id="sheet"></div><div id="toast"></div>
+<div id="turn">📱 請把手機轉回直的</div>
+<input type="file" id="pick" accept="image/*" multiple hidden>
+<input type="file" id="bk" hidden>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
+const OW = 1080, OH = 1350, INK = '#2a1d1d', K = 1080 / 1122;
+
+/* ---------- 共用的生圖開頭 ---------- */
+const PRE = `請參考我附的角色圖，畫同一批角色（髮型、衣服、臉都一樣）。
+畫風：手繪塗鴉感，線條有點抖、粗細不均，豆豆眼，顏色平塗，不要陰影漸層，頭髮用幾筆亂畫就好。
+畫成四格漫畫的其中一格，直式 4:5，要有完整的背景和場景，畫面像漫畫分鏡。
+服務生都穿白襯衫、黑背心、紅領結，袖子都放下來，不要捲袖子。要拿給客人的盤子、碗一定放在托盤上。
+不要畫任何文字、對話框、招牌字、標誌。`;
+
+/* ---------- 內建劇本（公開版） ----------
+   文字：b 對話框（中心 x,y、尾巴 tx,ty）、c 旁白框（左上 x,y）、m 訊息框（左 x,y）、me 自己的訊息（右 x,y） */
+const s = v => Math.round(v * K);
+const B = (x, y, t, z, tx, ty) => ({ t: 'b', x: s(x), y: s(y), text: t, s: s(z), ...(tx != null ? { tx: s(tx), ty: s(ty) } : {}) });
+const C = (x, y, t, z) => ({ t: 'c', x: s(x), y: s(y), text: t, s: s(z) });
+const M = (x, y, t, z) => ({ t: 'm', x: s(x), y: s(y), text: t, s: s(z) });
+const ME = (x, y, t, z) => ({ t: 'me', x: s(x), y: s(y), text: t, s: s(z) });
+const SEED = [
+  { id: 's1e1', season: 1, no: 1, title: '旺季報到', chars: '阿桌', panels: [
+    { p: '近景，阿桌穿著便服坐在房間床上滑手機，手機螢幕亮著（螢幕上不要有字），他的兩隻眼睛變成閃閃發光的錢幣圖案，頭上冒出開心的小星星。', els: [M(40, 90, '【排班】旺季缺人，時薪加給！', 44)] },
+    { p: '員工更衣室，置物櫃一排，阿桌剛換上白襯衫、黑背心、紅領結，對著一面長鏡子擺帥氣的姿勢，一手扶領結，表情很得意。', els: [B(860, 170, '帥。', 70, 800, 470)] },
+    { p: '從大廳門口往裡看的大遠景：寬大的宴會廳，幾十張鋪白桌巾的圓桌、轉台、華麗的水晶吊燈、紅色布置，很多服務生端著托盤跑來跑去，有速度線；阿桌站在門口只有小小一個背影，整個人僵住，頭上冒冷汗。', els: [], tag: 'bl' },
+    { p: '中景，一個服務生從畫面邊緣快速經過，把一疊白色小盤子硬塞到阿桌手上，另一隻手指著遠方某一桌，人已經跑到一半，身體模糊有速度線；阿桌雙手捧著盤子，嘴巴張開愣住。', els: [B(830, 250, '那桌！', 70, 860, 620)] },
+    { p: '阿桌捧著一疊小盤子站在兩張坐滿客人的圓桌中間，左右張望不知道要放哪裡；旁邊一位中年女客人轉頭對他舉手，表情和善。', els: [B(760, 240, '弟弟，\n這個可以收了嗎？', 52, 940, 740)] },
+    { p: '晚上，員工通道，燈光昏暗，阿桌換回便服，一手扶著牆慢慢走，兩條腿畫成軟軟的麵條，另一手拿著手機低頭看，表情很累但嘴角硬撐微笑。', els: [M(60, 70, '媽：第一天還好嗎？', 46), ME(1060, 170, '還好。', 46), C(30, 1150, '原來端盤子，\n不只是端盤子。', 46)] }] },
+  { id: 's1e2', season: 1, no: 2, title: '三盤就好', chars: '阿桌、副理（第一間飯店）', panels: [
+    { p: '早上，飯店的早餐會會場，長桌鋪白桌巾，桌上有咖啡杯和紙做的餐墊，窗外是早晨的陽光。副理（黑西裝、高馬尾）一邊走一邊把桌上的餐墊紙一張張抽起來夾在腋下，動作很俐落；阿桌跟在後面學，腋下夾的餐墊紙歪七扭八快要掉下來，表情慌張。', els: [C(30, 40, '第一天，早上八點，\n早餐會。', 46)] },
+    { p: '同一個會場，大家正在急著把長桌收掉、推出一張張圓桌，人跑來跑去，有速度線。阿桌把一個裝滿玻璃杯的塑膠杯籃卡在腰側的骨盆上，一手扶著杯籃，一手把杯子放到圓桌上，表情很拚。', els: [C(30, 40, '十點，急翻。', 50)] },
+    { p: '午宴，喜宴大廳。阿桌端著一個大托盤，托盤上放了五個有蓋子的小盅，兩隻手臂在發抖、腳步不穩、額頭冒汗。副理從旁邊伸手，直接從他的托盤上拿走兩個小盅，表情嫌棄但動作很快。', els: [B(560, 230, '三盤就好。', 60, 760, 640)] },
+    { p: '後場出菜口，副理一手伸出去擋在阿桌前面，另一手的托盤上放著一大碗冒熱氣的雞湯，表情很兇。阿桌被擋住，手停在半空中。後面可以看到其他服務生在忙。', els: [B(560, 200, '這個燙，我來。', 56, 700, 620)] },
+    { p: '後場角落的員工餐，幾個員工坐在摺疊椅上慢慢吃飯。阿桌站著端著碗狂扒飯，臉頰塞得鼓鼓的，牆上有一個大時鐘。副理站在旁邊看著手錶。', els: [B(560, 200, '你們那個廳比較急，\n只能吃十分鐘。', 50, 760, 640)] },
+    { p: '晚上，員工通道，燈光昏暗。阿桌累到虛脫，背靠著牆滑坐在地上，眼睛無神、有黑眼圈，頭上飄出一縷靈魂。副理彎下腰、瞇著眼睛盯著他看，一手扠腰，表情很狐疑。', els: [B(600, 160, '你……\n是不是有吸毒？', 54, 760, 560), B(250, 620, '沒有啦！', 50, 300, 900), C(30, 1170, '後來我才知道，\n那天她其實一直在幫我。', 44)] }] },
+  { id: 's1e3', season: 1, no: 3, title: '阿捷戴上麥了', chars: '阿桌、阿捷', panels: [
+    { p: '宴會廳的員工通道，牆邊有一排置物櫃。阿桌和阿捷並排站著，第一天報到，兩個人都剛換上制服，都還沒有戴對講機耳機，腰間也沒有對講機。阿桌有點緊張，兩手握拳放在身體兩側；阿捷很放鬆，一手插在褲子口袋。兩個人都看著畫面前方，像在等人來帶。', els: [C(30, 40, '同一天報到的\n兩個新人。', 46)] },
+    { p: '熱鬧的喜宴大廳。畫面前方是阿捷，左耳已經戴著黑色對講機耳機，腰間掛著對講機，一手按著耳機、邊走邊看向遠方，表情很專業很帥，身邊有閃亮的小星星。畫面後方是阿桌，沒有戴耳機，雙手捧著一疊白色小盤子，躲在一根柱子旁邊偷看阿捷，一臉羨慕。', els: [C(30, 40, '第三天。', 50), B(300, 820, '收到。', 60, 740, 610)] },
+    { p: '畫面裡有兩個不同的人，長相一定要照各自的角色圖：左邊是阿捷（很短的三分頭、粗一字眉、比較壯），左耳戴黑色對講機耳機，一手按著耳機，快步走向遠處一張舉手叫人的圓桌，腳下有速度線。右下角是阿桌（黑色刺刺頭髮），沒有戴耳機，雙手捧著一疊白色小盤子站在原地，頭左右轉，頭上冒出一個大問號和一滴汗。背景是喜宴大廳。', els: [B(700, 180, '……那我呢？', 52, 880, 760)] },
+    { p: '喜宴大廳的走道上，阿桌站在中間，一手捧著那疊白色小盤子，另一手伸出去想拉住旁邊的人，嘴巴張大像在問問題，表情很著急。三、四個前輩服務生端著托盤、拿著酒瓶從他左右兩邊快速衝過去，身體模糊、有很強的速度線，沒有一個人停下來看他。', els: [B(420, 130, '現在要幹嘛——？！', 56, 560, 740)] },
+    { p: '晚上下班，員工通道，燈光昏黃。牆上有一個對講機充電座，上面插著一排黑色對講機和耳機。左邊是阿捷（三分頭），隨意地把耳機和對講機掛回充電座，一手揮揮準備走人，表情輕鬆。右邊是阿桌，累到肩膀垮下來，但眼睛直直盯著那排耳機，又羨慕又有點不甘心。', els: [B(330, 170, '明天見～', 52, 250, 600)] },
+    { p: '深夜，阿桌的房間，只開一盞小檯燈，窗外是夜空和幾顆星星。阿桌穿著居家T恤和短褲，站在衣櫃門上的長鏡子前面，用兩根手指按著自己的耳朵假裝在按對講機耳機，表情超認真、嘴巴微張像在小聲說話。床上丟著黑色背心和紅領結。', els: [B(560, 120, '……收到。', 46, 800, 640), C(30, 1180, '那時候我以為，\n戴上麥就什麼都聽得到。', 44)], tag: 'tr' }] },
+  { id: 's1e4', season: 1, no: 4, title: '不要問那個穿黑西裝的', chars: '阿桌', panels: [] },
+  { id: 's1e5', season: 1, no: 5, title: '給我你的員工編號', chars: '阿桌', panels: [] },
+  { id: 's1e6', season: 1, no: 6, title: '一個人的會議廳', chars: '阿桌', panels: [] },
+  { id: 's1e7', season: 1, no: 7, title: '要不要來？', chars: '阿桌', panels: [] },
+  { id: 's2ttt', season: 2, no: 0, title: '兩人三桌', chars: '阿桌、芳姐', panels: [
+    { p: '後場牆上貼著一張排桌表（表上不要有字，用格子和色塊代表），阿桌站在前面，伸出三根手指，表情驚恐；芳姐站在他旁邊，雙手抱胸。', els: [B(560, 240, '兩個人……\n三桌？', 64, 360, 700)] },
+    { p: '芳姐側身看著阿桌，一手指向左邊、一手指向右邊，表情淡定俐落；阿桌在旁邊點頭，眼睛睜很大。', els: [B(560, 300, '你顧左邊，我顧右邊，\n中間那桌誰空誰去。', 52, 700, 760)] },
+    { p: '熱鬧的喜宴大廳，三張相鄰的圓桌坐滿客人；左邊的阿桌手忙腳亂，手上疊著盤子快要倒；右邊的芳姐動作俐落，一手換骨盤、一手倒酒，還順手把阿桌那桌的空盤收走，身邊有速度線。', els: [] },
+    { p: '圓桌旁，一位中年男客人轉頭舉手要叫人，嘴巴剛張開；阿桌已經拿著一個白色打包盒站在他旁邊，表情很帥；客人愣住。', els: [B(330, 190, '弟弟，\n這個幫我包——', 54, 320, 500)] },
+    { p: '芳姐端著托盤從阿桌身邊快步經過，頭微微轉過來在跟他講話，阿桌在旁邊認真聽，手上還拿著盤子。', els: [B(560, 220, '上到後面，客人都不動了，\n上菜前就先問打包。', 50, 780, 690)] },
+    { p: '遠景，芳姐站在大廳另一頭，正在收桌，往阿桌的方向看了一眼，嘴角微微上揚；畫面溫暖，背景是喜宴的紅色布置和吊燈。', els: [C(40, 40, '那天我學到，\n兩人三桌，\n最重要的是那個「兩人」。', 48)] }] },
+];
+const SEED_VER = 1;
+
+/* ---------- 手機裡的資料庫（IndexedDB） ---------- */
+const DB = { db: null, async open() { if (this.db) return this.db; this.db = await new Promise((ok, no) => { const r = indexedDB.open('ajcomic', 1); r.onupgradeneeded = () => { r.result.createObjectStore('eps', { keyPath: 'id' }); r.result.createObjectStore('imgs', { keyPath: 'id' }); r.result.createObjectStore('kv', { keyPath: 'k' }); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); return this.db; },
+  async tx(st, mode, f) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction(st, mode), o = t.objectStore(st); let out; const q = f(o); if (q) q.onsuccess = () => { out = q.result; }; t.oncomplete = () => ok(out); t.onerror = () => no(t.error); }); },
+  get(st, id) { return this.tx(st, 'readonly', o => o.get(id)); }, put(st, v) { return this.tx(st, 'readwrite', o => o.put(v)); }, del(st, id) { return this.tx(st, 'readwrite', o => o.delete(id)); }, all(st) { return this.tx(st, 'readonly', o => o.getAll()); } };
+/* ---------- 雲端（跟釣魚村同一個 Supabase；只用網址和公開金鑰，要帶漫畫密碼） ---------- */
+const SB = 'https://mfaskrjcxofwkusrzkhb.supabase.co', SK = 'sb_publishable_XfsYJu9TUcctWxQX57P2Vw_JPoD1EfK';
+let CODE = ''; try { CODE = localStorage.getItem('ajc_code') || ''; } catch (e) {}
+async function rpc(fn, args) { const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SK, Authorization: `Bearer ${SK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: CODE, ...args }) });
+  const t = await r.text(); if (!r.ok) { const e = new Error(t); e.status = r.status; e.bad = /bad code/.test(t); throw e; } return t ? JSON.parse(t) : null; }
+const clean = e => JSON.parse(JSON.stringify(e, (k, v) => k === '_bb' ? undefined : v));
+let pullAt = 0;
+async function pull() { const L = await rpc('comic_get', {}); const have = new Map((await DB.all('eps')).map(e => [e.id, e])); const ids = new Set();
+  for (const r of L) { ids.add(r.id); await DB.put('eps', Object.assign(r.data, { id: r.id })); }
+  for (const id of have.keys()) if (!ids.has(id)) await DB.del('eps', id); pullAt = Date.now(); return L.length; }
+const pending = new Set();
+async function pushEp(e) { pending.add(e.id); try { await rpc('comic_save_ep', { p_id: e.id, p_data: clean(e) }); } catch (er) { toast('雲端沒存到，等一下會再試'); setTimeout(() => pushEp(e), 5000); return; } pending.delete(e.id); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const newPanel = () => ({ p: '', els: [], img: null, hist: [], tag: 'br' });
+async function seed() { const v = await DB.get('kv', 'seed'); if (v && v.v >= SEED_VER) return; const have = new Set((await DB.all('eps')).map(e => e.id));
+  for (const e of SEED) if (!have.has(e.id)) { const ps = Array.from({ length: 6 }, (_, i) => Object.assign(newPanel(), e.panels[i] ? JSON.parse(JSON.stringify(e.panels[i])) : {})); await DB.put('eps', { id: e.id, season: e.season, no: e.no, title: e.title, chars: e.chars, panels: ps, at: Date.now() }); }
+  await DB.put('kv', { k: 'seed', v: SEED_VER }); }
+
+/* ---------- 圖片快取 ---------- */
+const IMC = new Map();
+async function imgEl(id) { if (!id) return null; if (IMC.has(id)) return IMC.get(id); let r = await DB.get('imgs', id);
+  if (!r) { try { const g = await rpc('comic_img_get', { p_ids: [id] }); if (g && g[0]) { const b = await (await fetch(`data:${g[0].mime};base64,${g[0].b64}`)).blob(); r = { id, blob: b, at: Date.now() }; await DB.put('imgs', r); } } catch (e) {} } if (!r) return null; const im = new Image(); im.src = URL.createObjectURL(r.blob); await im.decode().catch(() => {}); IMC.set(id, im); return im; }
+async function saveImg(file) { const id = 'i' + uid(), bm = await createImageBitmap(file), k = Math.min(1, 1200 / bm.width), c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)), du = await b64(blob); await rpc('comic_img_put', { p_id: id, p_mime: 'image/jpeg', p_b64: du.split(',')[1] }); await DB.put('imgs', { id, blob, at: Date.now() }); return id; }   /* 壓成 1200 寬再上雲端 */
+
+/* ---------- 畫一格（1080×1350） ---------- */
+const F9 = z => `900 ${z}px 'Noto Sans TC', sans-serif`, F7 = z => `700 ${z}px 'Noto Sans TC', sans-serif`;
+function rr(c, x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawEl(c, e) { const L = String(e.text || '').split('\n'), z = e.s || 50; c.textBaseline = 'middle';
+  if (e.t === 'b') { c.font = F9(z); const lh = z * 1.3, w = Math.max(...L.map(l => c.measureText(l).width)), h = lh * L.length, px = 33, py = 25, x0 = e.x - w / 2 - px, y0 = e.y - h / 2 - py, W = w + px * 2, H = h + py * 2;
+    let base = null; if (e.tx != null) { const dn = e.ty > e.y; base = { bx: e.x, by: dn ? y0 + H - 4 : y0 + 4, dn }; c.beginPath(); c.moveTo(base.bx - 25, base.by); c.lineTo(base.bx + 25, base.by); c.lineTo(e.tx, e.ty); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); }
+    rr(c, x0, y0, W, H, 44); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke();
+    if (base) { const o = base.dn ? -6 : 6; c.beginPath(); c.moveTo(base.bx - 21, base.by + o); c.lineTo(base.bx + 21, base.by + o); c.lineTo(base.bx + (e.tx - base.bx) * 0.12, base.by + (e.ty - base.by) * 0.12); c.closePath(); c.fillStyle = '#fff'; c.fill(); }
+    c.fillStyle = INK; c.textAlign = 'center'; L.forEach((l, i) => c.fillText(l, e.x, y0 + py + lh * i + lh / 2 + 2)); e._bb = [x0, y0, W, H]; }
+  else if (e.t === 'c') { c.font = F9(z); const lh = z * 1.35, w = Math.max(...L.map(l => c.measureText(l).width)), W = w + 58, H = lh * L.length + 42;
+    c.fillStyle = '#fffaee'; c.fillRect(e.x, e.y, W, H); c.lineWidth = 6; c.strokeStyle = INK; c.strokeRect(e.x, e.y, W, H); c.fillStyle = INK; c.textAlign = 'left'; L.forEach((l, i) => c.fillText(l, e.x + 29, e.y + 21 + lh * i + lh / 2)); e._bb = [e.x, e.y, W, H]; }
+  else { c.font = F9(z); const me = e.t === 'me', lh = z * 1.3, w = Math.max(...L.map(l => c.measureText(l).width)), W = w + 46, H = lh * L.length + 36, x0 = me ? e.x - W : e.x;
+    rr(c, x0, e.y, W, H, 28); c.fillStyle = me ? '#8cdc78' : '#fff'; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = INK; c.textAlign = 'left'; L.forEach((l, i) => c.fillText(l, x0 + 23, e.y + 18 + lh * i + lh / 2)); e._bb = [x0, e.y, W, H]; } }
+function drawPanel(c, ep, i, im, sel) { const P = ep.panels[i]; c.fillStyle = '#e9e1d4'; c.fillRect(0, 0, OW, OH);
+  if (im) { const r = Math.max(OW / im.naturalWidth, OH / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r; c.drawImage(im, (OW - w) / 2, (OH - h) / 2, w, h); }
+  else { c.fillStyle = '#a89a8c'; c.font = F9(56); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`第 ${i + 1} 格還沒有圖`, OW / 2, OH / 2); }
+  for (const e of P.els) drawEl(c, e);
+  if (i === 0) { const t = epName(ep); c.font = F9(44); const w = c.measureText(t).width; rr(c, 23, 1212, w + 48, 106, 23); c.fillStyle = INK; c.fill(); c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(t, 47, 1265); }
+  const tg = `阿桌的一天　${i + 1}/6`, tp = P.tag || 'br'; c.font = F7(29); c.textBaseline = 'alphabetic'; c.lineWidth = 9; c.strokeStyle = '#503c37'; c.lineJoin = 'round'; c.fillStyle = '#fff';
+  const tw = c.measureText(tg).width, tx = tp === 'bl' ? 38 : OW - tw - 27, ty = tp === 'tr' ? 66 : OH - 30; c.textAlign = 'left'; c.strokeText(tg, tx, ty); c.fillText(tg, tx, ty);
+  if (sel) { const b = sel._bb; if (b) { c.setLineDash([14, 10]); c.lineWidth = 4; c.strokeStyle = '#c8432f'; c.strokeRect(b[0] - 8, b[1] - 8, b[2] + 16, b[3] + 16); c.setLineDash([]); }
+    if (sel.tx != null) { c.beginPath(); c.arc(sel.tx, sel.ty, 26, 0, 7); c.fillStyle = '#c8432fcc'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke(); } } }
+const epName = e => e.no ? `第 ${e.no} 話　${e.title}` : e.title;
+
+/* ---------- 畫面 ---------- */
+const V = { view: 'home', ep: null, i: 0, sel: null };
+let EP = null;
+async function getEp(id) { return await DB.get('eps', id); }
+let saveT = 0; function saveEp() { clearTimeout(saveT); const e = EP; pending.add(e.id); saveT = setTimeout(() => { e.at = Date.now(); const c = clean(e); DB.put('eps', c); pushEp(c); }, 500); }
+function setHead(t, back) { $('#ttl').textContent = t; $('#back').hidden = !back; }
+async function render() { if (V.view === 'home') return home(); if (V.view === 'ep') return epView(); if (V.view === 'panel') return panelView(); }
+function go(view, o = {}) { Object.assign(V, { view }, o); history.pushState({ v: view }, ''); render(); scrollTo(0, 0); }
+
+async function home() { setHead('漫畫排版', false); const L = (await DB.all('eps')).sort((a, b) => a.season - b.season || (a.no || 99) - (b.no || 99) || a.at - b.at);
+  const by = {}; L.forEach(e => (by[e.season] = by[e.season] || []).push(e));
+  let h = `<div class="card small muted">存在雲端，手機、電腦打開都一樣。Claude 放好的圖切回來就會出現；也可以自己放圖、拖對話框，一次輸出 6 張 IG 用的圖。</div>`;
+  for (const se of Object.keys(by).sort()) { h += `<div class="season">第${'一二三四五六'[se - 1] || se}季</div>`;
+    for (const e of by[se]) { const n = e.panels.filter(p => p.img).length, th = e.panels[0] && e.panels[0].img;
+      h += `<div class="card ep" data-ep="${e.id}"><div class="th" data-th="${th || ''}">${th ? '' : '📖'}</div><div class="t"><b>${esc(epName(e))}</b><span class="small muted">${n}/6 格有圖${e.panels.some(p => p.p) ? '' : '・劇本還沒寫'}</span><div class="bar"><i style="width:${n / 6 * 100}%"></i></div></div></div>`; } }
+  h += `<button class="btn full ghost" id="addEp">＋ 新增一話</button>`; $('#main').innerHTML = h;
+  document.querySelectorAll('[data-th]').forEach(async el => { if (!el.dataset.th) return; const im = await imgEl(el.dataset.th); if (im) el.style.backgroundImage = `url(${im.src})`; });
+  document.querySelectorAll('[data-ep]').forEach(el => el.onclick = async () => { EP = await getEp(el.dataset.ep); go('ep'); });
+  $('#addEp').onclick = () => sheet(`<h2>新增一話</h2><div class="small muted">第幾季</div><input type="number" id="nS" value="1"><div style="height:8px"></div><div class="small muted">第幾話（還不確定就填 0）</div><input type="number" id="nN" value="0"><div style="height:8px"></div><div class="small muted">標題</div><input type="text" id="nT" placeholder="例如：打包地獄"><div style="height:12px"></div><button class="btn full" id="nOk">新增</button>`, () => {
+    $('#nOk').onclick = async () => { const t = $('#nT').value.trim(); if (!t) return toast('要填標題'); const e = { id: 'e' + uid(), season: +$('#nS').value || 1, no: +$('#nN').value || 0, title: t, chars: '阿桌', panels: Array.from({ length: 6 }, newPanel), at: Date.now() }; await DB.put('eps', e); pushEp(e); closeSheet(); EP = e; go('ep'); }; }); }
+
+async function epView() { const e = EP; setHead(epName(e), true); const n = e.panels.filter(p => p.img).length;
+  let h = `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(epName(e))}</b><button class="btn sm ghost" id="eEdit">✏️ 改標題</button></div><div class="small muted" style="margin-top:4px">每格都要附上的角色圖：${esc(e.chars || '阿桌')}</div></div>
+    <div class="grid">${e.panels.map((p, i) => `<div class="cell" data-i="${i}"><canvas width="${OW / 4}" height="${OH / 4}"></canvas>${p.img ? '' : `<div class="empty">第 ${i + 1} 格<br>${p.p ? '點進去看提示詞' : '還沒有劇本'}</div>`}<span class="n">${i + 1}</span></div>`).join('')}</div>
+    <div style="height:10px"></div><button class="btn full ghost" id="ePick">📷 一次選好幾張照片（照順序放進空的格子）</button><div style="height:8px"></div>
+    <button class="btn full" id="eOut" ${n ? '' : 'disabled'}>📤 輸出 IG 用的圖（${n} 張）</button><div style="height:8px"></div>
+    <button class="btn full ghost" id="ePrompts">📋 複製這話全部的提示詞</button>`;
+  $('#main').innerHTML = h;
+  document.querySelectorAll('.cell').forEach(async el => { const i = +el.dataset.i, P = e.panels[i], c = el.querySelector('canvas').getContext('2d'); el.onclick = () => go('panel', { i, sel: null }); if (!P.img) return; const im = await imgEl(P.img); c.save(); c.scale(0.25, 0.25); drawPanel(c, e, i, im); c.restore(); });
+  $('#ePick').onclick = () => pickFiles(async files => { let k = 0, put = 0; files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    for (const f of files) { const m = f.name.match(/(\d+)\s*[-_]\s*(\d)/); let i = -1; if (m && +m[1] === e.no && +m[2] >= 1 && +m[2] <= 6) i = +m[2] - 1; else { while (k < 6 && e.panels[k].img) k++; i = k < 6 ? k++ : -1; } if (i < 0) break; await setImg(i, f); put++; }
+    toast(put ? `放好 ${put} 張` : '格子都滿了，點那一格換圖'); render(); });
+  $('#eOut').onclick = () => exportEp(); $('#ePrompts').onclick = () => { const t = e.panels.map((p, i) => p.p ? `【${e.no || ''}-${i + 1}】\n${PRE}\n\n${p.p}` : '').filter(Boolean).join('\n\n────────\n\n'); copy(t || '這話還沒有提示詞'); };
+  $('#eEdit').onclick = () => sheet(`<h2>改這一話</h2><div class="small muted">第幾季</div><input type="number" id="nS" value="${e.season}"><div style="height:8px"></div><div class="small muted">第幾話（0＝還沒決定）</div><input type="number" id="nN" value="${e.no}"><div style="height:8px"></div><div class="small muted">標題</div><input type="text" id="nT" value="${esc(e.title)}"><div style="height:8px"></div><div class="small muted">要附上的角色圖</div><input type="text" id="nC" value="${esc(e.chars || '')}"><div style="height:12px"></div><button class="btn full" id="nOk">存起來</button><div style="height:8px"></div><button class="btn full ghost" id="nDel" style="color:#b33">🗑 刪掉這一話</button>`, () => {
+    $('#nOk').onclick = () => { e.season = +$('#nS').value || 1; e.no = +$('#nN').value || 0; e.title = $('#nT').value.trim() || e.title; e.chars = $('#nC').value.trim(); saveEp(); closeSheet(); render(); };
+    $('#nDel').onclick = async () => { if (!confirm(`刪掉「${epName(e)}」？刪了就找不回來`)) return; await rpc('comic_del_ep', { p_id: e.id }).catch(() => {}); await DB.del('eps', e.id); closeSheet(); V.view = 'home'; render(); }; }); }
+
+async function setImg(i, file) { const P = EP.panels[i]; let id; try { id = await saveImg(file); } catch (e) { toast('圖沒有傳上去，檢查一下網路'); return; } P.hist = [...(P.hist || []).filter(x => x !== id), ...(P.img ? [P.img] : [])].slice(-8); P.img = id; saveEp(); }
+function pickFiles(cb) { const p = $('#pick'); p.value = ''; p.onchange = () => { const fs = [...p.files]; if (fs.length) cb(fs); }; p.click(); }
+function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('複製好了，去 ChatGPT 貼上')).catch(() => { sheet(`<h2>長按全選複製</h2><textarea style="min-height:50dvh">${esc(t)}</textarea>`); }); }
+
+let CV = null, IMG = null;
+async function panelView() { const e = EP, i = V.i, P = e.panels[i]; setHead(`${epName(e)}・第 ${i + 1} 格`, true);
+  let h = `<canvas id="cv" width="${OW}" height="${OH}"></canvas>
+    <div class="tools"><button class="btn sm" id="pImg">📷 ${P.img ? '換圖' : '放圖'}</button><button class="btn sm ghost" data-add="b">＋對話框</button><button class="btn sm ghost" data-add="c">＋旁白</button><button class="btn sm ghost" data-add="m">＋訊息</button><button class="btn sm ghost" data-add="me">＋我的訊息</button></div>
+    <div id="selBar"></div>
+    ${(P.hist || []).length ? `<div class="small muted">之前的圖（點一下換回去）</div><div class="hist" id="hist"></div>` : ''}
+    <div class="row" style="margin:6px 0"><span class="small muted">右下角小字</span>${[['br', '右下'], ['bl', '左下'], ['tr', '右上']].map(([k, t]) => `<button class="btn sm ${(P.tag || 'br') === k ? 'dark' : 'ghost'}" data-tag="${k}">${t}</button>`).join('')}</div>
+    <div class="card"><div class="row" style="justify-content:space-between"><b>生圖提示詞</b><button class="btn sm" id="pCopy">📋 複製</button></div><div class="small muted" style="margin:4px 0">要附上：${esc(e.chars || '阿桌')} 的角色圖</div><div class="prompt" id="pTxt">${esc(P.p || '這格還沒有提示詞，可以自己寫：')}</div><div style="height:6px"></div><button class="btn sm ghost" id="pEdit">✏️ 改提示詞</button></div>
+    <div class="row" style="justify-content:space-between"><button class="btn ghost" id="pPrev" ${i ? '' : 'disabled'}>← 上一格</button><button class="btn ghost" id="pNext" ${i < 5 ? '' : 'disabled'}>下一格 →</button></div>`;
+  $('#main').innerHTML = h; CV = $('#cv'); IMG = await imgEl(P.img); draw();
+  if (P.hist && P.hist.length) { const hb = $('#hist'); for (const id of [P.img, ...P.hist].filter(Boolean)) { const im = await imgEl(id); if (!im) continue; const t = document.createElement('img'); t.src = im.src; if (id === P.img) t.className = 'on'; t.onclick = () => { if (id === P.img) return; P.hist = [...P.hist.filter(x => x !== id), P.img].filter(Boolean); P.img = id; saveEp(); render(); }; hb.appendChild(t); } }
+  $('#pImg').onclick = () => pickFiles(async fs => { await setImg(i, fs[0]); render(); });
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const t = b.dataset.add, el = t === 'b' ? { t, x: 540, y: 220, text: '……', s: 54, tx: 600, ty: 560 } : t === 'c' ? { t, x: 30, y: 40, text: '旁白', s: 46 } : t === 'm' ? { t, x: 40, y: 80, text: '媽：', s: 44 } : { t, x: 1040, y: 180, text: '好。', s: 44 }; P.els.push(el); V.sel = el; saveEp(); draw(); selBar(); editText(el); });
+  document.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { P.tag = b.dataset.tag; saveEp(); render(); });
+  $('#pCopy').onclick = () => copy(`${PRE}\n\n${P.p}`); $('#pEdit').onclick = () => sheet(`<h2>第 ${i + 1} 格的提示詞</h2><textarea id="tp" style="min-height:40dvh">${esc(P.p)}</textarea><div style="height:10px"></div><button class="btn full" id="tpOk">存起來</button>`, () => { $('#tpOk').onclick = () => { P.p = $('#tp').value; saveEp(); closeSheet(); render(); }; });
+  $('#pPrev').onclick = () => { V.i = i - 1; V.sel = null; history.replaceState({ v: 'panel' }, ''); render(); }; $('#pNext').onclick = () => { V.i = i + 1; V.sel = null; history.replaceState({ v: 'panel' }, ''); render(); };
+  bindDrag(); selBar(); }
+function draw() { if (!CV) return; const c = CV.getContext('2d'); drawPanel(c, EP, V.i, IMG, V.sel); }
+function selBar() { const e = V.sel, b = $('#selBar'); if (!b) return; if (!e) { b.innerHTML = `<div class="small muted">左右滑可以換格。點字框可以選它、拖它；對話框選起來後，拖紅點可以移動尾巴。</div>`; return; }
+  b.innerHTML = `<div class="card row" style="padding:8px"><button class="btn sm" id="sTxt">✏️ 改字</button><button class="btn sm ghost" id="sMinus">字小</button><button class="btn sm ghost" id="sPlus">字大</button>${e.t === 'b' ? `<button class="btn sm ghost" id="sTail">${e.tx != null ? '拿掉尾巴' : '加尾巴'}</button>` : ''}<button class="btn sm ghost" id="sDel">🗑</button></div>`;
+  $('#sTxt').onclick = () => editText(e); $('#sMinus').onclick = () => { e.s = Math.max(24, e.s - 4); saveEp(); draw(); }; $('#sPlus').onclick = () => { e.s = Math.min(110, e.s + 4); saveEp(); draw(); };
+  const st = $('#sTail'); if (st) st.onclick = () => { if (e.tx != null) { delete e.tx; delete e.ty; } else { e.tx = e.x + 80; e.ty = e.y + 300; } saveEp(); draw(); selBar(); };
+  $('#sDel').onclick = () => { const P = EP.panels[V.i]; P.els = P.els.filter(x => x !== e); V.sel = null; saveEp(); draw(); selBar(); }; }
+function editText(e) { sheet(`<h2>改字</h2><div class="small muted">換行就是分兩行</div><textarea id="tt">${esc(e.text)}</textarea><div style="height:10px"></div><button class="btn full" id="ttOk">好了</button>`, () => { const t = $('#tt'); t.focus(); $('#ttOk').onclick = () => { e.text = t.value || ' '; saveEp(); closeSheet(); draw(); }; }); }
+function bindDrag() { let drag = null; const pt = ev => { const r = CV.getBoundingClientRect(); return [(ev.clientX - r.left) * OW / r.width, (ev.clientY - r.top) * OH / r.height]; };
+  CV.onpointerdown = ev => { const [x, y] = pt(ev), P = EP.panels[V.i]; let hit = null, mode = 'move';
+    if (V.sel && V.sel.tx != null && Math.hypot(x - V.sel.tx, y - V.sel.ty) < 60) { hit = V.sel; mode = 'tail'; }
+    else for (let k = P.els.length - 1; k >= 0; k--) { const b = P.els[k]._bb; if (b && x >= b[0] - 10 && x <= b[0] + b[2] + 10 && y >= b[1] - 10 && y <= b[1] + b[3] + 10) { hit = P.els[k]; break; } }
+    V.sel = hit; draw(); selBar(); if (!hit) { CV.setPointerCapture(ev.pointerId); drag = { mode: 'swipe', cx: ev.clientX, cy: ev.clientY, t: Date.now() }; return; } CV.setPointerCapture(ev.pointerId); drag = { mode, x, y, ox: hit.x, oy: hit.y, otx: hit.tx, oty: hit.ty }; ev.preventDefault(); };
+  CV.onpointermove = ev => { if (!drag || drag.mode === 'swipe' || !V.sel) return; const [x, y] = pt(ev), dx = x - drag.x, dy = y - drag.y, e = V.sel;
+    if (drag.mode === 'tail') { e.tx = Math.round(drag.otx + dx); e.ty = Math.round(drag.oty + dy); } else { e.x = Math.round(drag.ox + dx); e.y = Math.round(drag.oy + dy); if (e.tx != null) { e.tx = Math.round(drag.otx + dx); e.ty = Math.round(drag.oty + dy); } } draw(); };
+  CV.onpointerup = CV.onpointercancel = ev => { if (drag && drag.mode === 'swipe') { swipeEnd(drag, ev); drag = null; return; } if (drag) saveEp(); drag = null; }; }
+/* 左右滑換格：往左滑＝下一格、往右滑＝上一格（點到字框就是拖字框，不會換格） */
+function swipeEnd(d, ev) { const dx = ev.clientX - d.cx, dy = ev.clientY - d.cy; if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4 || Date.now() - d.t > 800) return; const n = V.i + (dx < 0 ? 1 : -1); if (n < 0 || n > 5) return toast(n < 0 ? '已經是第 1 格' : '已經是最後一格'); V.i = n; V.sel = null; history.replaceState({ v: 'panel' }, ''); render().then(() => { const c = $('#cv'); if (c && c.animate) c.animate([{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' }); }); }
+let sw0 = null; $('#main').addEventListener('touchstart', ev => { if (V.view !== 'panel' || ev.target.id === 'cv' || ev.touches.length > 1) { sw0 = null; return; } const t = ev.touches[0]; sw0 = { cx: t.clientX, cy: t.clientY, t: Date.now() }; }, { passive: true });
+$('#main').addEventListener('touchend', ev => { if (!sw0 || V.view !== 'panel') return; const t = ev.changedTouches[0]; swipeEnd(sw0, t); sw0 = null; }, { passive: true });
+
+/* ---------- 輸出 ---------- */
+async function exportEp() { const e = EP, files = [], urls = []; toast('做圖中…'); await document.fonts.ready;
+  for (let i = 0; i < 6; i++) { const P = e.panels[i]; if (!P.img) continue; const c = document.createElement('canvas'); c.width = OW; c.height = OH; drawPanel(c.getContext('2d'), e, i, await imgEl(P.img));
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)), nm = `${(e.no ? '第' + e.no + '話' : e.title).replace(/[\\/:*?"<>|]/g, '-')}_${i + 1}.jpg`; files.push(new File([b], nm, { type: 'image/jpeg' })); urls.push(URL.createObjectURL(b)); }
+  const canShare = navigator.canShare && navigator.canShare({ files });
+  sheet(`<h2>📤 ${esc(epName(e))}</h2><div class="small muted">${files.length} 張，1080×1350，IG 輪播照這個順序選</div><div class="grid out" style="margin:10px 0">${urls.map(u => `<img src="${u}">`).join('')}</div>
+    ${canShare ? '<button class="btn full" id="oShare">📤 分享到 IG／存到相簿</button><div style="height:8px"></div>' : ''}<button class="btn full ${canShare ? 'ghost' : ''}" id="oSave">💾 一張一張下載</button>`, () => {
+    const sh = $('#oShare'); if (sh) sh.onclick = () => navigator.share({ files }).catch(() => {});
+    $('#oSave').onclick = async () => { for (let k = 0; k < files.length; k++) { const a = document.createElement('a'); a.href = urls[k]; a.download = files[k].name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 400)); } toast('存好了，在手機的「下載」裡'); }; }); }
+
+/* ---------- 備份 ---------- */
+const b64 = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+async function backup() { toast('打包中…'); const eps = await DB.all('eps'), need = new Set(); eps.forEach(e => e.panels.forEach(p => { if (p.img) need.add(p.img); (p.hist || []).forEach(x => need.add(x)); }));
+  const imgs = {}; for (const id of need) { const r = await DB.get('imgs', id); if (r) imgs[id] = await b64(r.blob); }
+  const blob = new Blob([JSON.stringify({ app: 'ajcomic', v: 1, at: Date.now(), eps, imgs })], { type: 'application/json' }), d = new Date(), nm = `漫畫備份_${d.getMonth() + 1}-${d.getDate()}.json`, f = new File([blob], nm, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(() => {}); } else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; a.click(); } }
+async function restore(file) { try { const j = JSON.parse(await file.text()); if (j.app !== 'ajcomic') throw 0; let n = 0;
+  for (const [id, du] of Object.entries(j.imgs || {})) { const b = await (await fetch(du)).blob(); await rpc('comic_img_put', { p_id: id, p_mime: du.slice(5, du.indexOf(';')), p_b64: du.split(',')[1] }); await DB.put('imgs', { id, blob: b, at: Date.now() }); }
+  for (const e of j.eps || []) { await DB.put('eps', e); await rpc('comic_save_ep', { p_id: e.id, p_data: clean(e) }); n++; } await DB.put('kv', { k: 'seed', v: SEED_VER }); toast(`匯入好了，${n} 話`); V.view = 'home'; render(); } catch (e) { toast('這個檔案不是漫畫備份'); } }
+$('#menu').onclick = () => sheet(`<h2>⋯</h2><button class="btn full" id="mPull">🔄 從雲端重新拿</button><div style="height:8px"></div><button class="btn full ghost" id="mBk">💾 匯出備份（換手機用）</button><div style="height:8px"></div><button class="btn full ghost" id="mRs">📥 匯入備份</button><div style="height:10px"></div><div class="small muted">共用的提示詞開頭：</div><div class="prompt">${esc(PRE)}</div><div style="height:6px"></div><button class="btn sm ghost" id="mPre">📋 複製開頭</button>`, () => {
+  $('#mBk').onclick = () => { closeSheet(); backup(); }; $('#mRs').onclick = () => { const p = $('#bk'); p.value = ''; p.onchange = () => { if (p.files[0]) { closeSheet(); restore(p.files[0]); } }; p.click(); }; $('#mPre').onclick = () => copy(PRE); $('#mPull').onclick = async () => { closeSheet(); await syncNow(true); }; });
+
+/* ---------- 下方抽屜、返回鍵 ---------- */
+let sheetOpen = false, skipPop = false;
+function sheet(html, after) { const s = $('#sheet'); s.innerHTML = html; $('#mask').style.display = 'block'; requestAnimationFrame(() => s.classList.add('open')); if (!sheetOpen) { sheetOpen = true; history.pushState({ v: 'sheet' }, ''); } if (after) after(); }
+function closeSheet(fromBack) { if (!sheetOpen) return; sheetOpen = false; $('#sheet').classList.remove('open'); $('#mask').style.display = 'none'; if (!fromBack) { skipPop = true; history.back(); } }
+$('#mask').onclick = () => closeSheet();
+$('#back').onclick = () => history.back();
+history.pushState({ v: 'base' }, ''); let backAt = 0;
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (sheetOpen) { closeSheet(true); return; }
+  if (V.view === 'panel') { V.view = 'ep'; V.sel = null; render(); return; } if (V.view === 'ep') { V.view = 'home'; render(); return; }
+  if (Date.now() - backAt < 2000) { history.back(); return; } backAt = Date.now(); toast('再按一次返回鍵離開'); history.pushState({ v: 'base' }, ''); });
+async function syncNow(loud) { if (pending.size) return; try { const n = await pull(); if (EP) EP = await getEp(EP.id) || EP; if (V.view !== 'panel' || !V.sel) render(); if (loud) toast(`更新好了，${n} 話`); } catch (e) { if (e.bad) { login('密碼不對，再輸入一次'); } else if (loud) toast('連不到雲端，先用手機裡的'); } }
+function login(msg) { $('#main').innerHTML = `<div class="card"><h2>🔒 漫畫密碼</h2><div class="small muted">${esc(msg || '第一次打開要輸入一次，之後這支手機會記住。')}</div><div style="height:10px"></div><input type="text" id="cd" autocomplete="off" placeholder="貼上漫畫密碼"><div style="height:10px"></div><button class="btn full" id="cdOk">打開</button></div>`;
+  setHead('漫畫排版', false); $('#cdOk').onclick = async () => { CODE = $('#cd').value.trim(); try { await rpc('comic_get', {}); try { localStorage.setItem('ajc_code', CODE); } catch (e) {} toast('打開了'); await syncNow(); render(); } catch (e) { toast(e.bad ? '密碼不對' : '連不到雲端，檢查網路'); } }; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CODE && Date.now() - pullAt > 15000) syncNow(); });   /* 切回來就拿最新的（Claude 放的圖會出現） */
+(async () => { document.fonts && document.fonts.load(F9(40), '阿桌').then(() => { if (CODE) render(); });
+  if (!CODE) return login(); render(); await syncNow(); })();
+</script>
+</body>
+</html>
