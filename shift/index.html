@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>接班記帳本</title>
+<meta name="theme-color" content="#c8432f">
+<meta name="description" content="臨時接班的人用的記帳本：哪天去哪裡上班、該領多少、有沒有少算，一本記清楚。記錄只存在自己手機裡。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="接班記帳本">
+<meta property="og:description" content="哪天去哪裡上班、該領多少、有沒有少算，一本記清楚。">
+<meta property="og:url" content="https://a20051024941024-ctrl.github.io/apps/shift/">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/shift/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="接班記帳本">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2a1d1d;--muted:#7d6f66;--line:#e6dccb;--acc:#c8432f;--acc2:#fbe9e3;--ok:#2e9e5b;--okb:#e4f4ea;--bad:#cc3d37;--badb:#fde9e7;--warn:#b0730a;--warnb:#fdf1d8;--blue:#2b6ea7;--blueb:#e6f0fa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;font-size:15px;overscroll-behavior:none}
+#app{max-width:560px;margin:0 auto;min-height:100dvh;padding-bottom:150px}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;font-weight:900;flex:1}
+header .badge{background:#ffffff26;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800}
+main{padding:12px}
+h2{margin:2px 0 12px;font-size:19px}
+h3{margin:0 0 8px;font-size:15px}
+.small{font-size:13px}.muted{color:var(--muted)}.warn{color:var(--warn)}.bad{color:var(--bad)}.okc{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.hero{display:flex;align-items:center;gap:12px}
+.hero .mas{width:118px;height:auto;flex:none}
+.hero .hm{flex:1;min-width:0}
+.big{font-size:34px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;font-weight:700}
+.goal{margin-top:8px}.goal .gb{height:8px;border-radius:999px;background:#eadfcd;overflow:hidden}.goal .gb i{display:block;height:100%;background:var(--ok);border-radius:999px}.goal span{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
+.line{display:flex;align-items:center;gap:10px;cursor:pointer}.line b{font-size:19px;font-variant-numeric:tabular-nums}.line .go{margin-left:auto;color:var(--acc);font-weight:800;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+h3+.row,h2+.row,.list .row:first-child,.small+.row{border-top:0}
+.row .bar{width:5px;align-self:stretch;border-radius:3px;flex:none}
+.row .rt{flex:1;min-width:0}.row .rt b{display:block;font-size:15px}.row .rt span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.row .rm{text-align:right;flex:none;font-variant-numeric:tabular-nums}.row .rm b{font-size:17px}.row .rm small{font-size:12px;color:var(--muted);margin-left:2px}.row .rm .tag{display:block;margin:3px 0 0;text-align:center}
+.row.off{opacity:.55}.row.off .rt b{text-decoration:line-through}
+.tag{display:inline-block;font-style:normal;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+.tag.ok{background:var(--okb);color:var(--ok)}.tag.warn{background:var(--warnb);color:var(--warn)}.tag.bad{background:var(--badb);color:var(--bad)}.tag.grey{background:#ece6da;color:var(--muted)}.tag.blue{background:var(--blueb);color:var(--blue)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{border:0;border-radius:12px;padding:11px 16px;min-height:44px;font:inherit;font-weight:800;background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--acc2);color:var(--acc)}.btn.red{background:var(--badb);color:var(--bad)}.btn.ok{background:var(--ok)}
+.btn.sm{padding:8px 12px;min-height:38px;font-size:13px;border-radius:10px}
+.btn.wide{display:block;width:100%;margin-top:10px}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+.pendc{border-color:#ecd49a;background:#fffaf0}
+.pend{padding:10px 0;border-top:1px solid #f0e2bd}.pendc .small+.pend{border-top:0}
+.pend b{display:block}.pend span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.foot{text-align:center;padding:14px 8px}
+/* 月曆 */
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.calh b{flex:1;text-align:center;font-size:17px}.calh button{border:0;background:var(--acc2);color:var(--acc);font:inherit;font-weight:900;font-size:18px;border-radius:10px;width:44px;height:40px}
+.wk,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk{text-align:center;font-size:12px;color:var(--muted);margin-bottom:4px}
+.cc{min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px 3px;font:inherit;color:inherit;text-align:center;display:flex;flex-direction:column;align-items:stretch;cursor:pointer}
+.cc.nil{border:0;background:none;cursor:default}
+.cc b{font-size:13px}.cc.past b{color:var(--muted)}
+.cc.today{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
+.cc i{display:block;font-style:normal;font-size:11px;font-weight:800;line-height:1.35;border-radius:6px;margin-top:2px;background:var(--c);color:#fff;font-variant-numeric:tabular-nums}
+.cc i.plan{background:none;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.cc i.cancel{background:#e4ddd0;color:#8a7f76;text-decoration:line-through}
+.cc u{font-size:10px;text-decoration:none;color:var(--muted)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 2px 0}.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:var(--muted)}.legend i.p{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}.legend i.c{background:#e4ddd0}
+/* 對帳 */
+.gh{display:flex;align-items:center;gap:8px}.gh .bar{width:5px;height:20px;border-radius:3px}.gh b{font-size:15px}.gh span{color:var(--muted);font-size:13px}.gh .tag{margin-left:auto}
+.gm{margin-top:6px}.gm b{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+.sec{font-size:13px;font-weight:800;color:var(--muted);margin:14px 4px 6px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:2px solid var(--ink);margin-top:6px;padding-top:8px;font-size:14px}.sum b{font-size:18px}
+/* 表單 */
+label,.lab{display:block;font-size:13px;font-weight:800;color:var(--muted);margin:12px 0 0}
+.lab{margin-bottom:6px}
+input,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);min-height:46px}
+input:focus,textarea:focus{outline:0;border-color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inl{display:flex;gap:8px;align-items:center}.inl input{margin:0;flex:1}
+.days{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
+.dchip{flex:none;width:46px;height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:900;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.dchip small{font-size:11px;font-weight:700;color:var(--muted)}
+.dchip.today{border-color:var(--acc)}
+.dchip.on{background:var(--acc);border-color:var(--acc);color:#fff}.dchip.on small{color:#ffffffd0}
+.msep{flex:none;align-self:center;font-size:12px;font-weight:800;color:var(--acc);padding:0 2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.chip.on{background:var(--c,var(--acc));border-color:var(--c,var(--acc));color:#fff}
+.chip.add{border-style:dashed;color:var(--acc)}
+.chip.sm{padding:6px 11px;font-size:13px}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);cursor:pointer}.sw.on{box-shadow:0 0 0 3px var(--ink)}
+.calc{background:var(--acc2);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:15px;line-height:1.5}
+/* 點一下記錄，右邊跳出「改」和「✕」 */
+.row.arm .rm{display:none}.rx{display:flex;gap:6px;flex:none}
+.rx button{border:0;border-radius:10px;min-width:42px;min-height:42px;font:inherit;font-weight:900;font-size:14px;cursor:pointer;background:var(--acc2);color:var(--acc)}.rx .x{background:var(--badb);color:var(--bad);font-size:18px}
+/* 時間那一格：字自己寫成 18:00，手機原本的欄位透明蓋在上面 */
+.tw{position:relative;display:block;margin-top:4px}.inl .tw{flex:1;margin:0}
+.tw .tv{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:800;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);min-height:46px;font-variant-numeric:tabular-nums}
+.tw .tv::after{content:'▾';color:var(--muted);font-size:14px;font-weight:400}.tw .tv.none{font-weight:400;font-size:15px;color:var(--muted)}
+.tw input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
+.tw:focus-within .tv,.tw.hot .tv{border-color:var(--acc)}
+/* 這天的記號 */
+.cc{min-width:0}.cc .nb{display:block;border-radius:5px;margin-top:2px;padding:0 4px;font-size:10px;line-height:1.55;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-align:left}.cc .nd{display:block;width:9px;height:9px;border-radius:50%;margin:4px auto 1px;flex:none}
+.nline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px}.nline i{flex:none;width:10px;height:10px;border-radius:50%}
+/* 貼班表文字 */
+#sheet.kb{padding-bottom:46dvh}
+.qlist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.qi{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;padding:11px 0;cursor:pointer}
+.qi:first-child{border-top:0}
+.qi .ck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #cfc3ae;background:#fff;color:#fff;font-style:normal;font-weight:900;font-size:15px;line-height:20px;text-align:center}
+.qi.on .ck{background:var(--acc);border-color:var(--acc)}
+.qi b{flex:none;min-width:88px}.qi span{flex:1;font-variant-numeric:tabular-nums}
+.qi:not(.on) b,.qi:not(.on) span{color:var(--muted);text-decoration:line-through}
+.btn[disabled]{opacity:.45}
+textarea{resize:none;line-height:1.5}
+/* 底下的分頁、按鈕、視窗 */
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav .in{display:flex;max-width:560px;width:100%}
+nav button{flex:1;border:0;background:none;font:inherit;font-size:12px;font-weight:800;color:var(--muted);padding:8px 0 9px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;cursor:pointer}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc)}
+nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#fff;border-radius:999px;font-size:10px;padding:1px 5px;font-style:normal;font-weight:800}
+#fab{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:999px;background:var(--acc);color:#fff;font:inherit;font-weight:900;font-size:16px;padding:14px 20px;box-shadow:0 4px 14px #c8432f66;cursor:pointer}
+#mask{display:none;position:fixed;inset:0;background:#0007;z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:92dvh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;max-width:560px;margin:0 auto}
+#sheet.open{transform:none}
+#toast{position:fixed;left:50%;bottom:calc(132px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+#cheer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:30;opacity:0;transition:opacity .2s}
+#cheer img{width:210px;filter:drop-shadow(0 6px 14px #0005);transform:scale(.8);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#cheer.on{opacity:1}#cheer.on img{transform:scale(1)}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>接班記帳本</h1><span class="badge" id="hdrDate"></span></header>
+<main id="main"></main>
+</div>
+<button id="fab" data-act="add">＋ 記班</button>
+<nav><div class="in">
+<button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>今天<i class="dot" id="dotHome" hidden></i></button>
+<button data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>月曆</button>
+<button data-tab="pay"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/></svg>對帳<i class="dot" id="dotPay" hidden></i></button>
+<button data-tab="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
+</div></nav>
+<div id="mask"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<div id="cheer"><img alt=""></div>
+<script>
+'use strict';
+const VER = '1796581087';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
+
+/* ---------- 小工具 ---------- */
+const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const NOW = () => window.__now ? new Date(window.__now) : new Date();   // 測試時可以指定現在是幾點
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const today = () => ymd(NOW());
+const WD = '日一二三四五六';
+const md = s => { const d = pd(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const mdw = s => `${md(s)}（${WD[pd(s).getDay()]}）`;
+const money = n => Math.round(n).toLocaleString('en-US');
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+const hrs = m => String(Math.round(m / 60 * 100) / 100);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const byTime = (a, b) => a.d.localeCompare(b.d) || a.s.localeCompare(b.s);
+
+/* ---------- 資料（只存在這支手機） ---------- */
+const KEY = 'shift_v1';
+const blank = () => ({ v: 1, places: [], shifts: [], pays: {}, goal: 0, last: null, notes: {} });
+function clean(j) {   // 讀進來的資料先檢查，壞的丟掉
+  const sid = x => String(x == null ? '' : x).replace(/[^\w-]/g, '').slice(0, 24);
+  if (!j || j.v !== 1 || !Array.isArray(j.places) || !Array.isArray(j.shifts)) return null;
+  const o = blank(), T = /^\d\d:\d\d$/, D = /^\d{4}-\d\d-\d\d$/;
+  o.places = j.places.filter(p => p && p.id && typeof p.name === 'string' && p.rate > 0).map(p => ({ id: sid(p.id), name: p.name.slice(0, 12), rate: +p.rate, cycle: CYC[p.cycle] ? p.cycle : 'd10', brk: Math.max(0, +p.brk || 0), color: (+p.color || 0) % COLORS.length }));
+  o.shifts = j.shifts.filter(s => s && s.id && D.test(s.d) && (T.test(s.s) || (!s.s && s.m > 0)) && (!s.e || T.test(s.e)) && s.r > 0).map(s => { const hm = s.s ? 0 : Math.min(1440, Math.round(+s.m)), x = { id: sid(s.id), d: s.d, p: sid(s.p), s: s.s || '', e: hm ? '' : s.e || '', r: +s.r, b: hm ? 0 : Math.max(0, +s.b || 0), n: String(s.n || '').slice(0, 30), st: s.st === 'cancel' ? 'cancel' : hm || (s.st === 'done' && s.e) ? 'done' : 'plan' }; if (hm) x.m = hm; return x; });   // e 空的＝只記了幾點上班；s 空的、有 m＝只記了那天做幾分鐘
+  if (j.pays && typeof j.pays === 'object') for (const k in j.pays) { const p = j.pays[k]; if (p && p.amt >= 0) o.pays[k] = { amt: +p.amt, at: String(p.at || ''), n: String(p.n || '').slice(0, 40) }; }
+  o.goal = Math.max(0, +j.goal || 0); o.last = j.last && j.last.p ? { p: sid(j.last.p), s: T.test(j.last.s) ? j.last.s : '', e: T.test(j.last.e) ? j.last.e : '' } : null;
+  if (j.notes && typeof j.notes === 'object') for (const k in j.notes) { const n = j.notes[k]; if (D.test(k) && n) o.notes[k] = { t: String(n.t || '').slice(0, 60), c: Math.abs(Math.round(+n.c) || 0) % COLORS.length }; }   // 每一天的記號：顏色＋一行字
+  return o; }
+const COLORS = ['#c8432f', '#2b6ea7', '#2e9e5b', '#b0730a', '#7a4fb0', '#178a8a'];
+const CYC = { d10: '十天一次', day: '當天領', week: '每週', month: '每月' };
+const CYCTXT = { d10: '每個月 1 到 10 日、11 到 20 日、21 日到月底，各算一次。', day: '每一班做完當天就領。', week: '週一到週日算一次。', month: '整個月算一次。' };
+let S = (() => { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')) || blank(); } catch (e) { return blank(); } })();
+let EST = null;   // 估時數用的暫存，資料一變就重算
+function save() { EST = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('存不進去，手機空間可能滿了'); } if (ME) pushSoon(); }
+
+/* ---------- 帳號（可不用）：登入後整本記錄在雲端存一份，換手機登入就拿得回來 ---------- */
+const SB_URL = 'https://mfaskrjcxofwkusrzkhb.supabase.co', SB_KEY = 'sb_publishable_XfsYJu9TUcctWxQX57P2Vw_JPoD1EfK', LOGIN_DOMAIN = 'player.tide-village.app';   /* publishable key 本來就放在網頁上；能看能改什麼由資料庫權限決定 */
+let sb = null, ME = null, pushT = null;
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } }, lsDel = k => { try { localStorage.removeItem(k); } catch (e) { } };
+async function loginMail(name) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('shift:' + String(name).trim().toLowerCase())); return 's' + [...new Uint8Array(b)].slice(0, 20).map(x => x.toString(16).padStart(2, '0')).join('') + '@' + LOGIN_DOMAIN; }   /* 登入名稱換成一個假的信箱，不用真的信箱 */
+async function sbInit() { if (sb) return sb; const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+  sb = mod.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'shift.auth' } }); const { data } = await sb.auth.getSession(); ME = data.session ? data.session.user : null; return sb; }
+const hasData = x => x.places.length || x.shifts.length || Object.keys(x.notes).length;
+async function cloudGet() { const { data, error } = await sb.from('shift_books').select('data,updated_at').maybeSingle(); if (error) throw error; return data; }
+async function cloudPut() { clearTimeout(pushT); const { data, error } = await sb.from('shift_books').upsert({ user_id: ME.id, data: S, updated_at: new Date().toISOString() }).select('updated_at').single(); if (error) throw error; lsSet('shift_synced', data.updated_at); lsDel('shift_dirty'); }
+function pushSoon() { lsSet('shift_dirty', '1'); clearTimeout(pushT); pushT = setTimeout(() => { if (ME) cloudPut().catch(() => { }); }, 2000); }   /* 改了東西，兩秒後自己傳上去 */
+function takeCloud(row) { const me = ME; ME = null; S = clean(row.data) || blank(); save(); ME = me; lsSet('shift_synced', row.updated_at); lsDel('shift_dirty'); render(); }
+async function reconcile() {   // 手機和雲端對一下：誰比較新用誰；兩邊都改過才問
+  const row = await cloudGet(); if (!row) { if (hasData(S)) await cloudPut(); return 'up'; }
+  const synced = lsGet('shift_synced'), dirty = lsGet('shift_dirty') || (!synced && hasData(S)), newer = !synced || Date.parse(row.updated_at) > Date.parse(synced), c = clean(row.data) || blank();
+  if (JSON.stringify(c) === JSON.stringify(S)) { lsSet('shift_synced', row.updated_at); lsDel('shift_dirty'); return 'same'; }
+  if (!hasData(S) || (newer && !dirty)) { takeCloud(row); return 'down'; }
+  if (!newer) { await cloudPut(); return 'up'; }
+  if (confirm(`雲端的記錄有 ${c.shifts.length} 班，這支手機有 ${S.shifts.length} 班，兩邊不一樣。\n\n按「確定」：用雲端的（手機上的會被蓋掉）\n按「取消」：留著手機上的`)) { takeCloud(row); return 'down'; }
+  if (confirm('要把手機上的傳到雲端、蓋掉雲端的嗎？\n\n按「取消」就先不動，兩邊都留著。')) { await cloudPut(); return 'up'; } return 'keep'; }
+const acErr = e => { const m = String((e && e.message) || e); return /already|registered|exists/i.test(m) ? '這個名稱已經有人用了，換一個' : /invalid|credentials/i.test(m) ? '名稱或密碼不對' : /noconfirm/.test(m) ? '帳號建了，可是還不能用。把這句話跟做 App 的人說。' : /shift_books|relation|schema cache|PGRST/i.test(m) ? '雲端還沒準備好，晚一點再試' : /fetch|network|import|load/i.test(m) ? '連不上網路，晚一點再試' : '沒成功：' + m.slice(0, 60); };
+
+/* ---------- 計算 ---------- */
+const P = id => S.places.find(p => p.id === id);
+const pname = sh => (P(sh.p) || {}).name || '（已刪掉的場地）';
+const pcolor = sh => COLORS[((P(sh.p) || {}).color || 0) % COLORS.length];
+const mins = sh => { if (sh.m) return sh.m; if (!sh.e) return 0; let a = toMin(sh.s), b = toMin(sh.e); if (b <= a) b += 1440; return Math.max(0, b - a - (sh.b || 0)); };   // 下班比上班早＝做到隔天；還沒填下班＝先當 0
+const payOf = sh => Math.round(mins(sh) / 60 * sh.r);
+const SLOT = ['早上', '中午', '下午'], slot = sh => { if (!sh.s) return 3; const m = toMin(sh.s); return m < 630 ? 0 : m < 900 ? 1 : 2; };   // 幾點上班分三種：10:30 前、15:00 前、15:00 以後
+function estMins(sh) {   // 還沒填下班時間：拿自己在同一個場地、同一種時段做完的班平均一下；沒有就回 0
+  if (!EST) { EST = {}; for (const x of S.shifts) if (x.st === 'done' && mins(x) > 0) for (const k of [x.p + '|' + slot(x), x.p]) { const o = EST[k] = EST[k] || [0, 0]; o[0] += mins(x); o[1]++; } }
+  const o = EST[sh.p + '|' + slot(sh)] || EST[sh.p]; return o ? Math.round(o[0] / o[1] / 15) * 15 : 0; }
+const estM = sh => sh.e ? mins(sh) : estMins(sh);
+const estP = sh => Math.round(estM(sh) / 60 * sh.r);
+const live = sh => sh.st !== 'cancel';
+const startDT = sh => { const d = pd(sh.d); d.setMinutes(toMin(sh.s)); return d; };
+const endDT = sh => { const d = pd(sh.d), a = toMin(sh.s), b = toMin(sh.e); d.setMinutes(b + (b <= a ? 1440 : 0)); return d; };
+const ended = sh => sh.e ? NOW() >= endDT(sh) : today() > sh.d && NOW() - startDT(sh) >= 216e5;   // 沒填下班的：過了一天、而且上班超過 6 小時，才來問
+const pending = () => S.shifts.filter(sh => sh.st === 'plan' && ended(sh)).sort(byTime);
+function period(c, s) {   // 這一班算在哪一期薪水
+  const d = pd(s), y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate(), ym = `${y}-${pad(m)}`;
+  if (c === 'day') return { k: s, a: s, b: s };
+  if (c === 'week') { const mon = addDays(s, -((d.getDay() + 6) % 7)); return { k: 'w' + mon, a: mon, b: addDays(mon, 6) }; }
+  const last = new Date(y, m, 0).getDate();
+  if (c === 'month') return { k: ym, a: `${ym}-01`, b: `${ym}-${pad(last)}` };
+  if (day <= 10) return { k: ym + '-A', a: `${ym}-01`, b: `${ym}-10` };
+  if (day <= 20) return { k: ym + '-B', a: `${ym}-11`, b: `${ym}-20` };
+  return { k: ym + '-C', a: `${ym}-21`, b: `${ym}-${pad(last)}` }; }
+const perLabel = per => per.a === per.b ? md(per.a) : `${md(per.a)}–${md(per.b)}`;
+function groups() {   // 每個場地、每一期，該領多少
+  const G = new Map(), t = today();
+  for (const sh of S.shifts) { if (!live(sh)) continue; const per = period((P(sh.p) || {}).cycle || 'd10', sh.d), k = sh.p + '|' + per.k;
+    let g = G.get(k); if (!g) G.set(k, g = { k, p: sh.p, per, done: [], plan: [], due: 0, more: 0, mins: 0, ne: 0, nu: 0 });
+    if (sh.st === 'done') { g.done.push(sh); g.due += payOf(sh); g.mins += mins(sh); } else { g.plan.push(sh); const p = estP(sh); g.more += p; if (!sh.e) p ? g.ne++ : g.nu++; } }   // ne＝用平均估的，nu＝還估不出來的
+  const arr = [...G.values()]; for (const g of arr) { g.pay = S.pays[g.k] || null; g.over = g.per.b < t; g.done.sort(byTime); g.plan.sort(byTime); }
+  return arr.sort((x, y) => y.per.a.localeCompare(x.per.a) || x.p.localeCompare(y.p)); }
+const owed = g => g.pay ? Math.max(0, g.due - g.pay.amt) : g.due;
+function monthSum(ym) { const o = { done: 0, plan: 0, nd: 0, np: 0, md: 0, mp: 0, nc: 0, ne: 0, nu: 0 };
+  for (const sh of S.shifts) { if (!sh.d.startsWith(ym)) continue; if (!live(sh)) { o.nc++; continue; } const p = estP(sh), m = estM(sh); if (sh.st === 'done') { o.done += p; o.nd++; o.md += m; } else { o.plan += p; o.np++; o.mp += m; if (!sh.e) m ? o.ne++ : o.nu++; } } return o; }
+function detailText(g) { const L = [`【${(P(g.p) || {}).name || '場地'}】${perLabel(g.per)}`];
+  for (const sh of g.done) L.push(`${mdw(sh.d)}${sh.s ? ` ${sh.s}–${sh.e}` : ''}　${hrs(mins(sh))} 小時　${money(payOf(sh))} 元`);
+  const rates = [...new Set(g.done.map(sh => sh.r))];
+  L.push(`共 ${g.done.length} 班 ${hrs(g.mins)} 小時${rates.length === 1 ? `（時薪 ${money(rates[0])} 元）` : ''}，應領 ${money(g.due)} 元`);
+  if (g.pay && g.pay.amt !== g.due) L.push(`實領 ${money(g.pay.amt)} 元，${g.pay.amt < g.due ? '少' : '多'} ${money(Math.abs(g.pay.amt - g.due))} 元`);
+  return L.join('\n'); }
+
+/* ---------- 提示、阿桌 ---------- */
+let toastT; function toast(t, ms = 2400) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); }
+let cheerT; function cheer(n) { const c = $('#cheer'); c.firstElementChild.src = `img/${pad(n)}.webp`; c.classList.add('on'); clearTimeout(cheerT); cheerT = setTimeout(() => c.classList.remove('on'), 1200); }
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e2) { return false; } } }
+
+/* ---------- 底部視窗、返回鍵 ---------- */
+let sheetOpen = false, sheetDirty = false, skipPop = false;
+function sheet(html) { const s = $('#sheet'); s.classList.remove('kb'); s.innerHTML = html; s.scrollTop = 0; $('#mask').style.display = 'block'; requestAnimationFrame(() => { if (sheetOpen) s.classList.add('open'); /* 還沒畫出來就被關掉的話，不要又打開 */ }); if (!sheetOpen) { sheetOpen = true; history.pushState({ sf: 'sheet' }, ''); } sheetDirty = false; s.oninput = () => { sheetDirty = true; }; }
+function closeSheet(fromBack) { if (!sheetOpen) return; sheetOpen = false; F = Q = null; $('#sheet').classList.remove('open', 'kb'); $('#mask').style.display = 'none'; setTimeout(() => { if (!sheetOpen) $('#sheet').innerHTML = ''; }, 260); if (!fromBack) { skipPop = true; history.back(); setTimeout(() => { skipPop = false; }, 1500); } }   // 萬一這次返回沒有回報，1.5 秒後自己復原，不然下一次按返回鍵會沒反應
+$('#mask').onclick = () => { if (sheetDirty && !confirm('還沒存，確定要關掉嗎？')) return; closeSheet(); };
+history.pushState({ sf: 'base' }, '');
+let backAt = 0;
+addEventListener('popstate', () => {
+  if (skipPop) { skipPop = false; return; }
+  if (sheetOpen) { if (sheetDirty && !confirm('還沒存，確定要關掉嗎？')) { history.pushState({ sf: 'sheet' }, ''); return; } closeSheet(true); return; }
+  if (V.tab !== 'home') { setTab('home'); history.pushState({ sf: 'base' }, ''); return; }
+  if (Date.now() - backAt < 2000) { history.back(); return; }
+  backAt = Date.now(); toast('再按一次返回鍵離開'); history.pushState({ sf: 'base' }, '');
+});
+
+/* ---------- 畫面 ---------- */
+const V = { tab: 'home', cal: today().slice(0, 7) };
+function setTab(t) { V.tab = t; $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $('#fab').hidden = t === 'set'; render(); scrollTo(0, 0); }
+function render() { $('#hdrDate').textContent = mdw(today()); ({ home: renderHome, cal: renderCal, pay: renderPay, set: renderSet })[V.tab](); dots(); }
+function dots() { const n = pending().length, a = $('#dotHome'); a.hidden = !n; a.textContent = n;
+  const m = groups().filter(g => (g.over && g.due > 0 && !g.pay) || (g.pay && g.pay.amt < g.due)).length, b = $('#dotPay'); b.hidden = !m; b.textContent = m; }
+function row(sh, o = {}) { const op = !sh.e && !sh.m, cross = !op && !sh.m && toMin(sh.e) <= toMin(sh.s), ep = op ? estP(sh) : 0;
+  return `<div class="row${live(sh) ? '' : ' off'}" data-edit="${sh.id}"><i class="bar" style="background:${pcolor(sh)}"></i><div class="rt"><b>${o.noPlace ? mdw(sh.d) : (o.noDate ? '' : mdw(sh.d) + '　') + esc(pname(sh))}</b><span>${sh.m ? `${hrs(sh.m)} 小時` : op ? `${sh.s} 上班　下班時間還沒填` : `${sh.s}–${sh.e}${cross ? '（隔天）' : ''}　${hrs(mins(sh))} 小時${sh.b ? `（已扣休息 ${sh.b} 分）` : ''}`}${sh.n ? '　' + esc(sh.n) : ''}</span></div><div class="rm">${!live(sh) ? '<em class="tag grey">取消了</em>' : op ? (ep ? `<b>${money(ep)}</b><small>元</small><em class="tag grey">大約</em>` : '<em class="tag grey">下班後算</em>') : `<b>${money(payOf(sh))}</b><small>元</small>${sh.st === 'done' ? '<em class="tag ok">做完</em>' : ''}`}</div></div>`; }
+function mascot() { const t = today(), h = NOW().getHours(), td = S.shifts.filter(sh => sh.d === t && live(sh));
+  if (!S.shifts.length) return 1;
+  if (pending().length) return 8;
+  if (td.some(sh => sh.st === 'plan')) return 5;
+  if (td.some(sh => sh.st === 'done')) return 23;
+  if (h >= 22 || h < 5) return 24;
+  const up = S.shifts.filter(sh => sh.st === 'plan' && !ended(sh)), wk = addDays(t, 7);
+  if (up.filter(sh => sh.d <= wk).length >= 4) return 2;
+  return up.length ? 21 : 1; }
+
+function renderHome() { const t = today(), ym = t.slice(0, 7), pend = pending(), sorted = S.shifts.slice().sort(byTime), yest = addDays(t, -1);
+  const td = sorted.filter(sh => (sh.d === t && !(sh.st === 'plan' && ended(sh))) || (sh.d === yest && sh.st === 'plan' && !ended(sh)));
+  const up = sorted.filter(sh => sh.st === 'plan' && sh.d > t);
+  const M = monthSum(ym), unpaid = groups().reduce((a, g) => a + owed(g), 0), tot = M.done + M.plan, mo = +ym.slice(5), L = []; let h = '';
+  if (M.nd) L.push(`做完 ${money(M.done)} 元（${M.nd} 班 ${hrs(M.md)} 小時）`);
+  if (M.np - M.nu) L.push(`還沒做${M.ne ? '大約' : ''} ${money(M.plan)} 元（${M.np - M.nu} 班）`);
+  if (M.ne) L.push(`${M.ne} 班還沒填下班時間，先照你之前的平均算`);
+  if (M.nu) L.push(`另外 ${M.nu} 班還沒填下班時間，下班後才知道多少`);
+  if (!L.length) L.push('這個月還沒有班');
+  if (!S.places.length) h += `<div class="card hero"><img class="mas" src="img/01.webp" alt=""><div class="hm"><h3>第一次用</h3><div class="small muted">先加一個你會去上班的場地。名字用自己看得懂的代號就好，例如「第一間飯店」。</div><button class="btn wide" data-act="place">加場地</button></div></div>`;
+  else {
+    h += `<div class="card hero"><img class="mas" src="img/${pad(mascot())}.webp" alt=""><div class="hm">${!tot && M.nu ? `<span class="small muted">${mo} 月排了</span><div class="big">${M.nu}<small> 班</small></div><div class="small muted">都還沒記時數。上完班點一下「上了幾小時」，這裡就會開始算錢。</div>` : `<span class="small muted">${mo} 月預計${M.ne ? '（大約）' : ''}</span><div class="big">${money(tot)}<small> 元</small></div><div class="small muted">${L.join('<br>')}</div>`}${S.goal ? `<div class="goal"><div class="gb"><i style="width:${Math.min(100, tot / S.goal * 100)}%"></i></div><span>${tot >= S.goal ? `目標 ${money(S.goal)} 元，達到了` : `目標 ${money(S.goal)} 元，還差 ${money(S.goal - tot)} 元`}</span></div>` : ''}</div></div>`;
+    if (unpaid) h += `<div class="card line" data-act="tab" data-tab="pay"><span>還沒領到</span><b class="warn">${money(unpaid)} 元</b><span class="go">去對帳 ›</span></div>`;
+    if (pend.length) h += `<div class="card pendc"><h3>這幾班做完了嗎？</h3><div class="small muted">確認一下實際的時間，之後對帳才準。</div>${pend.map(sh => `<div class="pend"><b>${mdw(sh.d)}　${esc(pname(sh))}</b>${sh.e ? `<span>${sh.s}–${sh.e}　${hrs(mins(sh))} 小時　${money(payOf(sh))} 元</span><div class="btns"><button class="btn sm ok" data-act="done" data-id="${sh.id}">照這個時間做完</button><button class="btn sm ghost" data-act="fix" data-id="${sh.id}">時間不一樣</button>` : `<span>${sh.s} 上班　上了幾小時？點一下就記好</span>${hrChips(sh.d, sh.id)}<div class="btns">${NOW() - startDT(sh) < 576e5 ? `<button class="btn sm ghost" data-act="off" data-id="${sh.id}">現在下班</button>` : ''}<button class="btn sm ghost" data-act="fix" data-id="${sh.id}">填幾點下班</button>`}<button class="btn sm red" data-act="cancel" data-id="${sh.id}">取消了</button></div></div>`).join('')}</div>`;
+    h += `<div class="card"><h3>今天</h3>${S.notes[t] ? `<div class="nline"><i style="background:${COLORS[S.notes[t].c]}"></i>${esc(S.notes[t].t) || '今天有做記號'}</div>` : ''}${td.length ? td.map(sh => row(sh, { noDate: sh.d === t }) + (sh.st === 'plan' ? `${!sh.e && NOW() >= startDT(sh) ? `<div class="small muted" style="margin-top:4px">上了幾小時？點一下就記好</div>${hrChips(sh.d, sh.id)}` : ''}<div class="btns">${NOW() >= startDT(sh) ? `<button class="btn sm ok" data-act="off" data-id="${sh.id}">現在下班</button>` : ''}${!sh.e && NOW() >= startDT(sh) ? `<button class="btn sm ghost" data-act="fix" data-id="${sh.id}">填下班時間</button>` : `<button class="btn sm ghost" data-act="edit" data-id="${sh.id}">改時間</button>`}<button class="btn sm red" data-act="cancel" data-id="${sh.id}">取消了</button></div>` : '')).join('') : '<div class="empty">今天沒有班。</div>'}${td.some(live) ? '' : `<div class="small muted" style="margin-top:6px">今天有上班的話，點一下上了幾小時：</div>${hrChips(t)}`}<button class="btn ghost wide" data-act="rush">臨時被叫，記一班</button></div>`;
+    h += `<div class="card"><h3>接下來</h3>${up.length ? up.slice(0, 6).map(sh => row(sh)).join('') + (up.length > 6 ? `<button class="btn ghost wide sm" data-act="tab" data-tab="cal">還有 ${up.length - 6} 班，看月曆</button>` : '') : '<div class="empty">還沒有排好的班。班表出來就記進來。</div>'}<button class="btn ghost wide sm" data-act="quick">貼班表文字，一次記好幾班</button></div>`;
+  }
+  h += '<div class="foot small muted">記的東西只存在這支手機裡，不會傳出去。</div>'; $('#main').innerHTML = h; }
+
+function renderCal() { const [y, m] = V.cal.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate(), t = today(), by = {}, byP = {};
+  for (const sh of S.shifts) if (sh.d.startsWith(V.cal)) { (by[sh.d] = by[sh.d] || []).push(sh); if (live(sh)) { const o = byP[sh.p] = byP[sh.p] || { n: 0, m: 0, $: 0, sh }; o.n++; o.m += estM(sh); o.$ += estP(sh); } }
+  let c = ''; for (let i = 0; i < first; i++) c += '<div class="cc nil"></div>';
+  for (let d = 1; d <= n; d++) { const ds = `${V.cal}-${pad(d)}`, L = (by[ds] || []).sort(byTime);
+    c += `<button class="cc${ds === t ? ' today' : ''}${ds < t ? ' past' : ''}" data-act="day" data-d="${ds}"><b>${d}</b>${S.notes[ds] ? (S.notes[ds].t ? `<span class="nb" style="background:${COLORS[S.notes[ds].c]}">${esc(S.notes[ds].t)}</span>` : `<span class="nd" style="background:${COLORS[S.notes[ds].c]}"></span>`) : ''}${L.slice(0, 2).map(sh => `<i class="${sh.st}" style="--c:${pcolor(sh)}">${live(sh) ? (mins(sh) ? hrs(mins(sh)) : sh.s) : '取消'}</i>`).join('')}${L.length > 2 ? `<u>+${L.length - 2}</u>` : ''}</button>`; }
+  const M = monthSum(V.cal), nt = [], NL = Object.keys(S.notes).filter(k => k.startsWith(V.cal)).sort(); if (M.ne) nt.push(`${M.ne} 班還沒填下班時間，先照你之前的平均算`); if (M.nu) nt.push(`${M.nu} 班還沒填下班時間，還沒算進來`);
+  $('#main').innerHTML = `<div class="card"><div class="calh"><button data-act="mon" data-n="-1" aria-label="上個月">‹</button><b>${y} 年 ${m} 月</b><button data-act="mon" data-n="1" aria-label="下個月">›</button></div><div class="wk">${[...WD].map(w => `<span>${w}</span>`).join('')}</div><div class="cal">${c}</div><div class="legend"><span><i></i>做完</span><span><i class="p"></i>還沒做</span><span><i class="c"></i>取消</span><span>數字是小時${M.ne || M.nu ? '，像 18:00 的是還沒填下班時間' : ''}</span></div><div class="small muted" style="margin:8px 2px 0">點日期，就能記那天上了幾小時、排那天的班，或做記號。</div></div>
+  <div class="card"><h3>${m} 月合計</h3><div class="big">${money(M.done + M.plan)}<small> 元${M.ne ? '（大約）' : ''}</small></div><div class="small muted">${M.nd + M.np} 班 ${hrs(M.md + M.mp)} 小時${M.nc ? `，另外取消 ${M.nc} 班` : ''}${nt.length ? '<br>' + nt.join('<br>') : ''}</div>${Object.values(byP).map(o => `<div class="row" style="cursor:default"><i class="bar" style="background:${pcolor(o.sh)}"></i><div class="rt"><b>${esc(pname(o.sh))}</b><span>${o.n} 班 ${hrs(o.m)} 小時</span></div><div class="rm"><b>${money(o.$)}</b><small>元</small></div></div>`).join('')}</div>${NL.length ? `<div class="card"><h3>${m} 月的記號</h3>${NL.map(k => `<div class="row" data-act="day" data-d="${k}"><i class="bar" style="background:${COLORS[S.notes[k].c]}"></i><div class="rt"><b>${mdw(k)}</b><span>${esc(S.notes[k].t) || '（只有記號，沒寫字）'}</span></div><div class="rm muted">›</div></div>`).join('')}</div>` : ''}`; }
+
+function gcard(g) { const pl = P(g.p), d = g.pay ? g.pay.amt - g.due : 0;
+  const tag = g.pay ? (d === 0 ? '<em class="tag ok">領到了</em>' : d < 0 ? `<em class="tag bad">少 ${money(-d)} 元</em>` : `<em class="tag blue">多 ${money(d)} 元</em>`) : !g.due ? '<em class="tag grey">還沒做</em>' : g.over ? '<em class="tag warn">還沒領</em>' : '<em class="tag grey">這期還沒結束</em>';
+  return `<div class="card"><div class="gh"><i class="bar" style="background:${COLORS[((pl || {}).color || 0) % COLORS.length]}"></i><b>${esc((pl || {}).name || '（已刪掉的場地）')}</b><span>${perLabel(g.per)}</span>${tag}</div>${!g.due && !g.pay ? `<div class="gm">${g.more ? `<span class="small muted">做完大概</span> <b>${money(g.more)}</b> 元　` : ''}<span class="small muted">${g.plan.length} 班還沒做${g.nu ? (g.more ? `，其中 ${g.nu} 班` : '，') + '下班後才知道多少' : ''}</span></div>` : `<div class="gm"><b>${money(g.due)}</b> 元　<span class="small muted">${g.done.length} 班 ${hrs(g.mins)} 小時</span></div>${g.pay && d ? `<div class="small ${d < 0 ? 'bad' : 'muted'}">實際領到 ${money(g.pay.amt)} 元</div>` : ''}${g.plan.length ? `<div class="small muted">還有 ${g.plan.length} 班沒做，${g.more ? `做完${g.ne || g.nu ? '大概' : ''}再多 ${money(g.more)} 元` : '下班後才知道多少'}</div>` : ''}`}${g.due || g.pay ? `<div class="btns"><button class="btn sm${g.pay ? ' ghost' : ''}" data-act="pay" data-k="${g.k}">${g.pay ? '看明細、重新對' : '領到了，來對帳'}</button><button class="btn sm ghost" data-act="copy" data-k="${g.k}">複製明細</button></div>` : ''}</div>`; }
+function renderPay() { const G = groups(), A = G.filter(g => g.due > 0 && !g.pay), B = G.filter(g => g.pay && g.pay.amt < g.due), C = G.filter(g => g.pay && g.pay.amt >= g.due), D = G.filter(g => !g.due && !g.pay);
+  const unpaid = G.reduce((a, g) => a + owed(g), 0), late = G.filter(g => g.over).reduce((a, g) => a + owed(g), 0);
+  let h = `<div class="card"><span class="small muted">還沒領到</span><div class="big">${money(unpaid)}<small> 元</small></div>${late ? `<div class="small warn">其中 ${money(late)} 元那一期已經結束，可以去問了。</div>` : unpaid ? '<div class="small muted">都還在這一期裡，還沒到結算的時候。</div>' : ''}</div>`;
+  if (!G.length) h += '<div class="card"><div class="empty">做完的班會出現在這裡。領到錢的時候來對一下，少算馬上看得出來。</div></div>';
+  if (B.length) h += '<div class="sec">金額不對</div>' + B.map(gcard).join('');
+  if (A.length) h += '<div class="sec">還沒領</div>' + A.map(gcard).join('');
+  if (D.length) h += '<div class="sec">之後的班</div>' + D.map(gcard).join('');
+  if (C.length) h += '<div class="sec">已經領到</div>' + C.slice(0, 12).map(gcard).join('');
+  $('#main').innerHTML = h; }
+
+function renderSet() { $('#main').innerHTML = `<div class="card"><h3>場地</h3>${S.places.map(p => `<div class="row" data-act="place" data-id="${p.id}"><i class="bar" style="background:${COLORS[p.color % COLORS.length]}"></i><div class="rt"><b>${esc(p.name)}</b><span>時薪 ${money(p.rate)} 元　${CYC[p.cycle]}${p.brk ? `　休息扣 ${p.brk} 分` : ''}</span></div><div class="rm muted">›</div></div>`).join('') || '<div class="empty">還沒有場地。</div>'}<button class="btn ghost wide" data-act="place">加一個場地</button></div>
+  <div class="card"><h3>這個月想賺多少</h3><div class="inl"><input id="goal" type="number" inputmode="numeric" placeholder="不設定就留空" value="${S.goal || ''}"><button class="btn sm" data-act="goal">存</button></div><div class="small muted" style="margin-top:6px">首頁會顯示離目標還差多少。</div></div>
+  <div class="card"><h3>備份</h3><div class="small muted">記錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機就會不見，偶爾備份一下。</div><div class="btns"><button class="btn sm ghost" data-act="exp">下載備份檔</button><button class="btn sm ghost" data-act="expCopy">複製備份文字</button></div><div class="btns"><button class="btn sm ghost" data-act="imp">從備份檔還原</button><button class="btn sm ghost" data-act="impText">貼上備份文字還原</button></div><input id="impFile" type="file" accept=".json,application/json,text/plain" hidden></div>
+  <div class="card"><h3>帳號（可不用）</h3>${ME ? `<div class="small muted">已登入：<b style="color:var(--ink)">${esc((ME.user_metadata || {}).login || '')}</b>。改了東西會自己存到雲端；換手機用同一個名稱和密碼登入，記錄就回來了。</div><div class="btns"><button class="btn sm ghost" data-act="acSync">現在同步</button><button class="btn sm ghost" data-act="acOut">登出</button></div>` : `<div class="small muted">不登入也能用。想換手機也看得到記錄，才需要帳號。名稱和密碼自己取，不用信箱；密碼忘了沒辦法找回來，要記好。</div><label>名稱<input id="aN" type="text" maxlength="20" autocomplete="username" autocapitalize="off"></label><label>密碼（至少 6 個字）<span class="inl" style="margin-top:4px"><input id="aP" type="password" maxlength="40" autocomplete="current-password"><button type="button" class="btn sm ghost" data-act="acEye">看密碼</button></span></label><div class="btns"><button class="btn sm" data-act="acNew">第一次用，建立帳號</button><button class="btn sm ghost" data-act="acIn">已經有帳號，登入</button></div>`}</div>
+  <div class="card"><h3>全部清掉</h3><div class="small muted">場地、班、對帳記錄全部刪掉，沒辦法復原。</div><div class="btns"><button class="btn red sm" data-act="wipe">刪掉所有記錄</button></div></div>
+  <div class="foot small muted">接班記帳本　版本 ${VER}</div>`; }
+
+/* ---------- 時間那一格：手機自己畫的會寫成「6:00」看不出早晚，所以字自己寫成 24 小時的 18:00 ---------- */
+const TNONE = '點這裡選';
+const tIn = (id, v, hot) => `<span class="tw${hot ? ' hot' : ''}"><span class="tv${v ? '' : ' none'}" id="${id}v">${v || TNONE}</span><input id="${id}" type="time" value="${v}"></span>`;
+function tShow(id) { const i = $('#' + id), v = $('#' + id + 'v'); if (i && v) { v.textContent = i.value || TNONE; v.classList.toggle('none', !i.value); } }
+document.addEventListener('input', e => { if (e.target.type === 'time') tShow(e.target.id); });
+document.addEventListener('change', e => { if (e.target.type === 'time') tShow(e.target.id); });
+
+/* ---------- 記班的表單 ---------- */
+let F = null;
+const recentPairs = () => { const seen = new Set(), out = []; for (let i = S.shifts.length - 1; i >= 0 && out.length < 3; i--) { const k = S.shifts[i].s + '|' + S.shifts[i].e; if (S.shifts[i].s && !seen.has(k)) { seen.add(k); out.push([S.shifts[i].s, S.shifts[i].e]); } } return out; };
+function openShift(o = {}) {
+  if (!S.places.length) { toast('先加一個場地'); openPlace(null, () => openShift(o)); return; }
+  const ed = o.id ? S.shifts.find(x => x.id === o.id) : null, L = S.last || {}, lp = P(L.p) || S.places[0];
+  F = ed ? { id: ed.id, days: [ed.d], p: ed.p, s: ed.s, e: ed.e, r: ed.r, b: ed.b || 0, n: ed.n || '', st: ed.st, mark: o.mark || '', was: !ed.e }
+    : { id: null, days: [o.d || today()], p: lp.id, s: o.s != null ? o.s : L.s || '', e: o.e != null ? o.e : L.e || '', r: lp.rate, b: lp.brk || 0, n: '', st: 'plan', mark: '', was: false };
+  drawShift(); }
+function drawShift() { const f = F, ed = !!f.id, t = today(); let days = '';
+  if (!ed) { let lo = addDays(t, -7), hi = addDays(t, 30), n = 0; for (const d of f.days) { if (d < lo) lo = d; if (d > hi) hi = d; }
+    for (let d = lo; d <= hi && n < 200; d = addDays(d, 1), n++) { if (d.slice(8) === '01' || d === lo) days += `<span class="msep">${+d.slice(5, 7)}月</span>`; days += `<button type="button" class="dchip${f.days.includes(d) ? ' on' : ''}${d === t ? ' today' : ''}" data-act="fDay" data-d="${d}"><small>${WD[pd(d).getDay()]}</small>${+d.slice(8)}</button>`; } }
+  const rec = recentPairs();
+  sheet(`<h2>${f.mark === 'done' ? (f.was ? '填下班時間' : '改成實際的時間') : ed ? '改這一班' : '記班'}</h2>
+  ${ed ? '' : `<div class="chips"><button type="button" class="chip sm add" data-act="fQuick">貼班表文字，一次記好幾班</button></div>`}
+  ${ed ? `<label>日期<input id="fDate" type="date" value="${f.days[0]}"></label>` : `<div class="lab">哪幾天（可以一次點好幾天）</div><div class="days" id="fDays">${days}</div><div class="small muted" id="fDaysTxt"></div>`}
+  <div class="lab">場地</div><div class="chips" id="fPl">${S.places.map(p => `<button type="button" class="chip${p.id === f.p ? ' on' : ''}" data-act="fPlace" data-id="${p.id}" style="--c:${COLORS[p.color % COLORS.length]}">${esc(p.name)}</button>`).join('')}<button type="button" class="chip add" data-act="fNewPlace">＋ 新場地</button></div>
+  <div class="two"><label>幾點上班${tIn('fS', f.s)}</label><label>幾點下班${f.mark === 'done' || f.st === 'done' ? '' : '（可先空著）'}${tIn('fE', f.e, f.mark === 'done' && !f.e)}</label></div>
+  ${rec.length ? `<div class="chips">${rec.map(([s, e]) => `<button type="button" class="chip sm" data-act="fTime" data-s="${s}" data-e="${e}">${e ? `${s}–${e}` : `${s} 上班`}</button>`).join('')}</div>` : ''}
+  <div class="two"><label>時薪（元）<input id="fR" type="number" inputmode="numeric" value="${f.r}"></label><label>休息要扣（分鐘）<input id="fB" type="number" inputmode="numeric" value="${f.b || ''}" placeholder="0"></label></div>
+  <label>備註（可不填）<input id="fN" type="text" maxlength="30" value="${esc(f.n)}" placeholder=""></label>
+  <div class="calc" id="fCalc"></div>
+  <button class="btn wide" data-act="fSave">${ed ? '存起來' : '記下來'}</button>
+  ${ed && !f.mark ? `<div class="btns">${f.st === 'plan' ? '<button class="btn sm ok" data-act="fMark" data-st="done">這班做完了</button><button class="btn sm red" data-act="fMark" data-st="cancel">這班取消了</button>' : f.st === 'cancel' ? '<button class="btn sm ghost" data-act="fMark" data-st="plan">恢復這一班</button>' : '<button class="btn sm ghost" data-act="fMark" data-st="plan">改回還沒做</button>'}<button class="btn sm red" data-act="fDel">刪掉</button></div>` : ''}`);
+  $('#sheet').oninput = () => { sheetDirty = true; readForm(); calc(); }; calc();
+  if (!ed) { const on = $('#fDays .on') || $('#fDays .today'); if (on) $('#fDays').scrollLeft = on.offsetLeft - $('#fDays').offsetLeft - 120; } }
+function readForm() { const f = F; if (!f || !$('#fS')) return; f.s = $('#fS').value; f.e = $('#fE').value; f.r = +$('#fR').value || 0; f.b = Math.max(0, Math.round(+$('#fB').value || 0)); f.n = $('#fN').value.trim(); if ($('#fDate')) f.days = [$('#fDate').value || f.days[0]]; }
+function calc() { const f = F, el = $('#fCalc'); if (!f || !el) return; const dt = $('#fDaysTxt'), n = f.days.length;
+  if (dt) dt.textContent = n ? '已選：' + f.days.slice().sort().map(mdw).join('、') : '還沒選日期';
+  if (!f.s || !(f.r > 0)) { el.textContent = '填好幾點上班和時薪，這裡會算給你看。'; return; }
+  if (!f.e) { const m = estMins(f), p = Math.round(m / 60 * f.r); el.innerHTML = `只填幾點上班也可以，下班時間之後再補。${m ? `<br>照你之前的平均，大約 ${hrs(m)} 小時、<b>${money(p)} 元</b>${n > 1 ? `，${n} 天大約 <b>${money(p * n)} 元</b>` : ''}。` : ''}`; return; }
+  if (f.s === f.e) { el.textContent = '上班和下班時間不能一樣。'; return; }
+  const m = mins(f), p = payOf(f); el.innerHTML = `${toMin(f.e) <= toMin(f.s) ? '下班比上班早，當成做到隔天。<br>' : ''}${hrs(m)} 小時 × ${money(f.r)} 元 ＝ <b>${money(p)} 元</b>${n > 1 ? `<br>${n} 天一共 <b>${money(p * n)} 元</b>` : ''}`; }
+
+/* ---------- 讀班表文字：把貼進來的字讀成一班一班 ---------- */
+const WDN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 日: 0, 天: 0 }, AP = '上午|早上|凌晨|中午|下午|晚上|傍晚|早|晚';
+const normText = t => String(t || '').slice(0, 6000).replace(/[\uff01-\uff5e]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[\u3000\t\r]/g, ' ').replace(/[–—−﹣‐‑〜~]/g, '-').replace(/[∶︰﹕]/g, ':').replace(/[、,;。]/g, ' ');   // 全形變半形、各種橫線和逗號統一
+function nearDate(m, d, t0) {   // 沒寫年份：挑離今天最近的那一年
+  let best = '', gap = Infinity; const y = +t0.slice(0, 4);
+  for (const yy of [y - 1, y, y + 1]) { const x = new Date(yy, m - 1, d); if (x.getMonth() !== m - 1 || x.getDate() !== d) continue; const g = Math.abs(x - pd(t0)); if (g < gap) { gap = g; best = ymd(x); } }
+  return best; }
+function nextDom(d, t0) {   // 只寫「13號」：今天以後最近的那個 13 號
+  const a = pd(t0); for (let k = 0; k < 3; k++) { const x = new Date(a.getFullYear(), a.getMonth() + k, d); if (x.getDate() === d && ymd(x) >= t0) return ymd(x); } return ''; }
+function wdDates(chars, pre, t0) {   // 星期幾 → 日期。沒寫「這週、下週」就找今天以後最近的那一天
+  const w0 = pd(t0).getDay(), mon = addDays(t0, -((w0 + 6) % 7));
+  return [...new Set(chars)].map(c => pre ? addDays(mon, (WDN[c] + 6) % 7 + (pre === '下' ? 7 : pre === '下下' ? 14 : 0)) : addDays(t0, (WDN[c] - w0 + 7) % 7)); }
+function dateAt(r, t0, lb) { let m, ds = null, wd = false;
+  if ((m = /^(20\d\d) *[\/\-.年] *(\d{1,2}) *[\/\-.月] *(\d{1,2})(?!\d) *[日號]?/.exec(r))) { const x = new Date(+m[1], +m[2] - 1, +m[3]); if (x.getMonth() === +m[2] - 1 && x.getDate() === +m[3]) ds = [ymd(x)]; }
+  else if ((m = /^(\d{1,2}) *月 *(\d{1,2})(?!\d) *[日號]?/.exec(r)) || (m = /^(\d{1,2})\/(\d{1,2})(?![\d\/])/.exec(r))) { const x = nearDate(+m[1], +m[2], t0); if (x) ds = [x]; }
+  else if (lb && (m = /^(\d{1,2}) *[號日](?![\d桌廳樓房門機線碼])/.exec(r))) { const x = nextDom(+m[1], t0); if (x) ds = [x]; }
+  else if (lb && (m = /^(大後天|後天|明天|明日|今天|今日|明(?=[早晚])|今(?=[早晚]))/.exec(r))) ds = [addDays(t0, { 大後天: 3, 後天: 2, 明天: 1, 明日: 1, 明: 1 }[m[1]] || 0)];
+  else if (lb && ((m = /^(下下|下|這|本)?個? *(?:週|周|星期|禮拜) *([一二三四五六日天]+)/.exec(r)) || (m = new RegExp(`^()\\(?([一二三四五六日]+)\\)?(?= *:? *(?:${AP})? *\\d)`).exec(r)))) { ds = wdDates(m[2], m[1] || '', t0); wd = true; }
+  if (!ds) return null; let len = m[0].length;
+  if (!wd && /^\d/.test(m[0])) { const a = /^ *(?:\( *(?:週|周|星期|禮拜)? *[一二三四五六日天] *\)|(?:週|周|星期|禮拜) *[一二三四五六日天]|[一二三四五六日](?![\u4e00-\u9fff]))/.exec(r.slice(len)); if (a) len += a[0].length; }   // 12/7(一) 後面的星期只是註記
+  return { dates: ds, len, wd }; }
+function timeAt(r, loose) { let m, ap = '', k = 0, h, mi;   // loose：可以只寫「18」或「1630」
+  if ((m = new RegExp(`^(${AP}) *(?=\\d)`).exec(r))) { ap = m[1]; k = m[0].length; r = r.slice(k); }
+  if ((m = /^(\d{1,2}) ?: ?(\d\d)(?!\d)/.exec(r)) || ((loose || ap) && (m = /^(\d{1,2})\.(00|15|30|45)(?![\d.])/.exec(r)))) { h = +m[1]; mi = +m[2]; }
+  else if ((m = /^(\d{1,2}) *[點点時](?:(半)|(\d{1,2})(?:分|(?![\d\/:月日號])))?/.exec(r))) { h = +m[1]; mi = m[2] ? 30 : +(m[3] || 0); }
+  else if ((loose || ap) && (m = /^(\d{3,4})(?![\d:.])/.exec(r))) { h = Math.floor(+m[1] / 100); mi = +m[1] % 100; }
+  else if ((loose || ap) && (m = /^(\d{1,2})(?![\d:.])/.exec(r)) && (+m[1] || ap)) { h = +m[1]; mi = 0; }
+  else return null;
+  if (/下午|晚上|傍晚|^晚$/.test(ap) && h < 12) h += 12; else if (ap === '中午' && h < 6) h += 12;
+  if (h === 24 && !mi) h = 0; if (h > 23 || mi > 59) return null;
+  return { t: `${pad(h)}:${pad(mi)}`, len: k + m[0].length, bare: !/[:.點点時]/.test(m[0]), ap: !!ap }; }
+function scanText(text, t0) { const s = normText(text), T = []; let line = 0, i = 0, seen = false, m;
+  while (i < s.length) { const c = s[i], prev = i ? s[i - 1] : '\n', r = s.slice(i);
+    if (c === '\n') { line++; i++; continue; } if (c === ' ') { i++; continue; }
+    const lb = !/[\dA-Za-z\u4e00-\u9fff:.$#]/.test(prev);   // 左邊不是字也不是數字
+    if (!/[\d:.]/.test(prev)) {
+      const D = dateAt(r, t0, lb);
+      if (D) { const g = D.dates.length === 1 && /^ *(?:-|到|至) */.exec(r.slice(D.len)), D2 = g ? dateAt(r.slice(D.len + g[0].length), t0, true) : null;   // 12/7-12/9、週一到週五：中間每一天都算
+        if (D2 && D2.dates.length === 1) { let b = D2.dates[0]; if (D.wd && D2.wd && b <= D.dates[0]) b = addDays(b, 7); if (b > D.dates[0] && b <= addDays(D.dates[0], 31)) { for (let x = addDays(D.dates[0], 1); x <= b; x = addDays(x, 1)) D.dates.push(x); D.len += g[0].length + D2.len; } }
+        T.push({ k: 'd', line, dates: D.dates }); seen = true; i += D.len; continue; }
+      const a = timeAt(r, lb && seen);
+      if (a) { const g = /^ *(?:-|到|至) */.exec(r.slice(a.len)), b = g ? timeAt(r.slice(a.len + g[0].length), true) : null;
+        if (b && b.t !== a.t) { let e = b.t; if (!b.ap && toMin(e) < toMin(a.t) && toMin(e) < 720 && toMin(e) + 720 > toMin(a.t)) e = hhmm(toMin(e) + 720);   // 12-7 這種是做到晚上 7 點
+          T.push({ k: 't', line, s: a.t, e }); i += a.len + g[0].length + b.len; continue; }
+        if (!a.bare || a.ap || /^ *(?:$|\n|[\d\/(]|上班|開始|報到|集合)/.test(r.slice(a.len))) { T.push({ k: 't', line, s: a.t, e: '' }); i += a.len; continue; } } }
+    if (lb && (m = /^(?:x|×|✕|✗|╳|off|休假|排休|公休|沒班|休(?!息))(?![A-Za-z\d])/i.exec(r))) { T.push({ k: 'x', line }); i += m[0].length; continue; }
+    i += /\d/.test(c) ? /^[\d:.]+/.exec(r)[0].length : 1; }
+  return T; }
+function parseText(text, t0 = today()) { const T = scanText(text, t0), items = new Map(), miss = [], off = new Set(); let orphan = 0, i = 0;
+  const add = (d, t) => { const k = `${d}|${t.s}|${t.e}`; if (!items.has(k)) items.set(k, { k, d, s: t.s, e: t.e }); };
+  while (i < T.length) { if (T[i].k !== 'd') { if (T[i].k === 't') orphan++; i++; continue; }
+    const line = T[i].line; let ds = []; while (i < T.length && T[i].k === 'd' && T[i].line === line) ds.push(...T[i++].dates);   // 同一行連著的日期，後面的時間一起用
+    const pay = []; while (i < T.length && T[i].k !== 'd') pay.push(T[i++]);
+    ds = [...new Set(ds)]; const nl = pay.length && pay[0].line !== line ? pay.filter(p => p.line === pay[0].line) : [];
+    if (ds.length > 1 && nl.length === ds.length) { ds.forEach((d, j) => { if (nl[j].k === 't') add(d, nl[j]); }); continue; }   // 上面一排日期、下面一排時間：一個對一個
+    const ts = pay.filter(p => p.k === 't'); if (!ts.length) { if (pay.length) ds.forEach(d => off.add(d)); else miss.push(...ds); continue; }
+    for (const d of ds) for (const t of ts) add(d, t); }
+  const L = [...items.values()].sort((a, b) => a.d.localeCompare(b.d) || a.s.localeCompare(b.s)), has = new Set(L.map(x => x.d));
+  return { items: L, miss: [...new Set(miss)].filter(d => !has.has(d) && !off.has(d)).sort(), orphan }; }   // miss＝有寫日期、可是到處都找不到時間的
+
+/* ---------- 貼班表文字的視窗 ---------- */
+let Q = null;
+const dLabel = d => (d.slice(0, 4) !== today().slice(0, 4) ? d.slice(0, 4) + '/' : '') + mdw(d);
+function openQuick() { if (!S.places.length) { toast('先加一個場地'); openPlace(null, () => openQuick()); return; }
+  Q = { text: '', p: (P((S.last || {}).p) || S.places[0]).id, pick: {}, res: null }; drawQuick(); }
+function drawQuick() { const q = Q;
+  sheet(`<h2>貼班表文字</h2>
+  <div class="small muted">把 LINE 上的班表貼進來。每一班要有日期和時間，只寫幾點上班也可以。</div>
+  <textarea id="qT" rows="4" placeholder="12/7 18:00&#10;12/11 11:30 18:00&#10;12/13 10-19">${esc(q.text)}</textarea>
+  <div class="chips"><button type="button" class="chip sm add" data-act="qPaste">貼上剛剛複製的字</button></div>
+  <div class="lab">場地</div><div class="chips" id="qPl">${S.places.map(p => `<button type="button" class="chip${p.id === q.p ? ' on' : ''}" data-act="qPlace" data-id="${p.id}" style="--c:${COLORS[p.color % COLORS.length]}">${esc(p.name)}</button>`).join('')}<button type="button" class="chip add" data-act="qNewPlace">＋ 新場地</button></div>
+  <div id="qOut"></div>
+  <button class="btn wide" data-act="qSave" id="qGo">記下來</button>`);
+  $('#sheet').oninput = () => { sheetDirty = true; q.text = $('#qT').value; qGrow(); quickOut(); }; qGrow(); quickOut(); }
+function qGrow() { const t = $('#qT'); if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(200, Math.max(96, t.scrollHeight + 3)) + 'px'; }   // 字多了格子跟著變高
+function quickOut() { const q = Q, el = $('#qOut'); if (!q || !el) return; const R = q.res = parseText(q.text), pl = P(q.p) || {}; let h = '', pay = 0, nk = 0, no = 0;
+  for (const it of R.items) { it.dup = S.shifts.some(sh => live(sh) && sh.d === it.d && sh.s === it.s); it.on = it.k in q.pick ? q.pick[it.k] : !it.dup; if (!it.on) continue; if (it.e) { nk++; pay += payOf({ s: it.s, e: it.e, r: pl.rate || 0, b: pl.brk || 0 }); } else no++; }
+  if (R.items.length) h += `<div class="lab">認出 ${R.items.length} 班（不要的點掉）</div><div class="qlist">${R.items.map(it => `<button type="button" class="qi${it.on ? ' on' : ''}" data-act="qTog" data-k="${it.k}"><i class="ck">${it.on ? '✓' : ''}</i><b>${dLabel(it.d)}</b><span>${it.e ? `${it.s}–${it.e}` : `${it.s} 上班`}</span><em class="tag ${it.dup ? 'grey">記過了' : 'blue">' + SLOT[slot(it)]}</em></button>`).join('')}</div>`;
+  else if (!q.text.trim()) h += '<div class="calc" style="font-size:13px">班表怎麼弄進來：<br>・LINE 訊息：長按那則訊息選「複製」，回來按「貼上剛剛複製的字」。<br>・照片：在 LINE 點開照片，右上角可以辨識文字、複製下來，手機相簿通常也可以。複製後一樣貼進來。</div>';
+  else h += `<div class="calc">還沒認出來。每一班要有日期和時間，像「12/7 18:00」或「週六 18:00」。${R.orphan ? '<br>有看到時間，可是前面沒有日期。' : ''}</div>`;
+  if (R.miss.length) h += `<div class="small warn" style="margin-top:8px">${R.miss.map(dLabel).join('、')} 沒看到時間，沒有列進來。</div>`;
+  if (nk + no) h += `<div class="calc">${nk ? `有寫下班時間的 ${nk} 班，大概 <b>${money(pay)} 元</b>。` : ''}${nk && no ? '<br>' : ''}${no ? `${no} 班只有上班時間，下班後再補，補了才會算錢。` : ''}</div>`;
+  el.innerHTML = h; const b = $('#qGo'); b.disabled = !(nk + no); b.textContent = nk + no ? `記下來（${nk + no} 班）` : '記下來'; }
+
+/* ---------- 場地的表單 ---------- */
+let PF = null;
+function openPlace(id, cb) { const p = id ? P(id) : null; PF = { id: id || null, color: p ? p.color : S.places.length % COLORS.length, cycle: p ? p.cycle : 'd10', cb: cb || null };
+  sheet(`<h2>${p ? '改場地' : '加場地'}</h2>
+  <label>名字（自己看得懂就好）<input id="pN" type="text" maxlength="12" value="${esc(p ? p.name : '')}" placeholder="例如：第一間飯店"></label>
+  <div class="two"><label>時薪（元）<input id="pR" type="number" inputmode="numeric" value="${p ? p.rate : ''}"></label><label>休息要扣（分鐘）<input id="pB" type="number" inputmode="numeric" value="${p && p.brk ? p.brk : ''}" placeholder="0"></label></div>
+  <div class="lab">多久發一次薪水</div><div class="chips" id="pCyc">${Object.keys(CYC).map(k => `<button type="button" class="chip${PF.cycle === k ? ' on' : ''}" data-act="pCyc" data-c="${k}">${CYC[k]}</button>`).join('')}</div><div class="small muted" id="pCycTxt" style="margin-top:6px">${CYCTXT[PF.cycle]}</div>
+  <div class="lab">顏色</div><div class="chips" id="pCol">${COLORS.map((c, i) => `<button type="button" class="sw${i === PF.color ? ' on' : ''}" data-act="pCol" data-i="${i}" style="background:${c}" aria-label="顏色 ${i + 1}"></button>`).join('')}</div>
+  <button class="btn wide" data-act="pSave">存起來</button>${p ? '<button class="btn red wide sm" data-act="pDel">刪掉這個場地</button>' : ''}`); }
+
+/* ---------- 對帳的視窗 ---------- */
+function openPay(k) { const g = groups().find(x => x.k === k); if (!g) return; const pl = P(g.p);
+  sheet(`<h2>${esc((pl || {}).name || '場地')}　${perLabel(g.per)}</h2>
+  <div class="list">${g.done.map(sh => row(sh, { noPlace: true })).join('') || '<div class="empty">這一期還沒有做完的班。</div>'}</div>
+  ${g.plan.length ? `<div class="small muted">還有 ${g.plan.length} 班沒做${g.more ? `（${g.ne || g.nu ? '大概 ' : ''}${money(g.more)} 元）` : ''}，做完會加進來。</div>` : ''}
+  <div class="sum"><span>共 ${g.done.length} 班 ${hrs(g.mins)} 小時</span><b>應領 ${money(g.due)} 元</b></div>
+  <label>實際領到多少（元）<input id="pAmt" type="number" inputmode="numeric" value="${g.pay ? g.pay.amt : g.due}"></label>
+  <label>備註（可不填）<input id="pNote" type="text" maxlength="40" value="${esc(g.pay ? g.pay.n : '')}" placeholder="例如：現金、匯款"></label>
+  <div class="btns"><button class="btn" data-act="paySave" data-k="${k}">領到了，存起來</button><button class="btn ghost" data-act="copy" data-k="${k}">複製明細</button></div>
+  ${g.pay ? `<button class="btn red wide sm" data-act="payUndo" data-k="${k}">改回還沒領</button>` : ''}`); }
+const HRS = [3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8];
+const hrChips = (d, id, noMore) => `<div class="chips">${HRS.map(h => `<button type="button" class="chip sm" data-act="dHrs" data-h="${h}" data-d="${d}"${id ? ` data-id="${id}"` : ''}>${h}</button>`).join('')}${noMore ? '' : `<button type="button" class="chip sm add" data-act="day" data-d="${d}">其他</button>`}</div>`;
+const startChips = () => { const c = {}; for (const sh of S.shifts) if (sh.s) c[sh.s] = (c[sh.s] || 0) + 1; const L = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 4).sort(); return L.length ? L : ['11:30', '17:30', '18:00']; };   // 自己最常用的上班時間
+let DAY = null, DAYP = null;
+function openDay(d) { DAY = d; if (!P(DAYP)) DAYP = (P((S.last || {}).p) || S.places[0] || {}).id || null; drawDay(); }
+function drawDay() { const d = DAY, t = today(), L = S.shifts.filter(sh => sh.d === d).sort(byTime), plans = L.filter(sh => sh.st === 'plan'), ops = plans.filter(sh => !sh.e && NOW() >= startDT(sh)), ho = L.find(sh => sh.m && sh.st === 'done' && sh.p === DAYP), w = d === t ? '今天' : '這天', nt = S.notes[d]; let h = `<h2>${mdw(d)}</h2>${nt ? `<div class="nline"><i style="background:${COLORS[nt.c]}"></i>${esc(nt.t) || '有做記號'}</div>` : ''}`;
+  if (L.length) h += `<div class="list">${L.map(sh => row(sh, { noDate: true })).join('')}</div>`;
+  if (!S.places.length) h += '<div class="empty">先加一個場地（名字和時薪），才能算錢。</div><button class="btn wide" data-act="place">加場地</button>';
+  else { if (S.places.length > 1) h += `<div class="lab">場地</div><div class="chips" id="dPl">${S.places.map(p => `<button type="button" class="chip${p.id === DAYP ? ' on' : ''}" data-act="dPlace" data-id="${p.id}" style="--c:${COLORS[p.color % COLORS.length]}">${esc(p.name)}</button>`).join('')}</div>`;
+    if (d <= t) { for (const sh of ops) h += `<div class="lab">${sh.s} 那班上了幾小時？點一下就記好</div>${hrChips(d, sh.id, 1)}`;
+      if (!plans.length) h += `<div class="lab">${ho ? `${w}改成幾小時？` : `${w}上了幾小時？點一下就記好`}</div>${hrChips(d, '', 1)}`;
+      if (ops.length === 1 || !plans.length) h += `<div class="inl" style="margin-top:8px"><input id="dH" type="number" inputmode="decimal" step="0.25" placeholder="其他時數，例如 4.75"><button class="btn sm" data-act="dHrs" data-custom="1" data-d="${d}"${ops.length ? ` data-id="${ops[0].id}"` : ''}>存</button></div>`;
+      if (ho) h += `<div class="btns"><button class="btn sm red" data-act="dDel" data-id="${ho.id}">刪掉這 ${hrs(ho.m)} 小時</button></div>`; }
+    if (d >= t) h += `<div class="lab">${w}有班？點幾點上班</div><div class="chips">${startChips().map(x => `<button type="button" class="chip sm" data-act="dPlan" data-s="${x}">${x}</button>`).join('')}</div><div class="inl" style="margin-top:8px">${tIn('dS', '')}<button class="btn sm" data-act="dPlan" data-custom="1">加這個時間</button></div>`;
+    h += `<button class="btn ghost wide sm" data-act="add" data-d="${d}">記詳細一點（幾點到幾點）</button>`; }
+  h += `<div class="lab">${w}有事？點一個顏色做記號</div><div class="chips">${COLORS.map((c, i) => `<button type="button" class="sw${nt && nt.c === i ? ' on' : ''}" data-act="dNote" data-c="${i}" style="background:${c}" aria-label="顏色 ${i + 1}"></button>`).join('')}</div><div class="inl" style="margin-top:8px"><input id="dN" type="text" maxlength="60" value="${esc(nt ? nt.t : '')}" placeholder="想寫字就寫在這"><button class="btn sm" data-act="dNote">存</button></div>${nt ? '<div class="btns"><button class="btn sm red" data-act="dNoteDel">拿掉這天的記號</button></div>' : ''}`;
+  sheet(h); }
+function restore(text) { let j = null; try { j = clean(JSON.parse(text)); } catch (e) { } if (!j) return toast('這不是接班記帳本的備份'); if (!confirm(`備份裡有 ${j.places.length} 個場地、${j.shifts.length} 班。還原會蓋掉現在的記錄，確定嗎？`)) return;
+  S = j; save(); sheetDirty = false; closeSheet(); render(); toast('還原好了'); }
+
+async function acGo(login) { const name = ($('#aN').value || '').trim(), pw = $('#aP').value || ''; if (name.length < 2) return toast('名稱至少 2 個字'); if (pw.length < 6) return toast('密碼至少 6 個字'); toast('處理中…', 8000);
+  try { await sbInit(); const mail = await loginMail(name), r = login ? await sb.auth.signInWithPassword({ email: mail, password: pw }) : await sb.auth.signUp({ email: mail, password: pw, options: { data: { login: name } } });
+    if (r.error) throw r.error; if (!r.data.session) throw new Error('noconfirm'); ME = r.data.user; lsDel('shift_synced'); const how = await reconcile(); render(); toast(login ? (how === 'down' ? '登入了，雲端的記錄拿回來了' : '登入了') : '帳號建好了，記錄存到雲端了', 3200); }
+  catch (e) { toast(acErr(e), 4200); } }
+
+/* ---------- 按了以後做什麼 ---------- */
+const find = id => S.shifts.find(x => x.id === id);
+function saveForm(mk) {   // mk＝'done'：按的是「這班做完了」
+  readForm(); const f = F; if (!f.days.length) return toast('先選日期'); if (!P(f.p)) return toast('先選場地'); if (!f.s) return toast('幾點上班要填'); if (!(f.r > 0)) return toast('時薪要填');
+  if (f.e) { if (f.s === f.e) return toast('上班和下班時間不能一樣'); if (mins(f) <= 0) return toast('扣掉休息以後沒有時數，檢查一下'); }
+  else if (mk === 'done' || f.mark === 'done' || f.st === 'done') return toast('先填幾點下班');
+  let ch = 4, wait = false;
+  if (f.id) { const sh = find(f.id); if (!sh) return; const was = !sh.e; Object.assign(sh, { d: f.days[0], p: f.p, s: f.s, e: f.e, r: f.r, b: f.b, n: f.n });
+    if (sh.st === 'plan' && sh.e) { if (mk === 'done' || ((f.mark === 'done' || was) && ended(sh))) { sh.st = 'done'; ch = mins(sh) >= 480 ? 17 : 18; } else if (f.mark === 'done') wait = true; } }   // 補了下班時間、而且已經過了，就算做完
+  else for (const d of f.days) { const sh = { id: uid(), d, p: f.p, s: f.s, e: f.e, r: f.r, b: f.b, n: f.n, st: 'plan' }; if (sh.e && ended(sh)) sh.st = 'done'; S.shifts.push(sh); }
+  S.last = { p: f.p, s: f.s, e: f.e }; save(); sheetDirty = false; closeSheet(); render(); cheer(ch); if (wait) toast('下班時間還沒到，先記著，到時候再確認。', 3200); }
+const A = {
+  tab: d => setTab(d.tab),
+  add: d => openShift({ d: d.d || (V.tab === 'cal' && V.cal !== today().slice(0, 7) ? V.cal + '-01' : today()) }),
+  rush: () => { const n = NOW(), s = Math.round((n.getHours() * 60 + n.getMinutes()) / 30) * 30, L = S.last, dur = L && L.s && L.e ? ((toMin(L.e) - toMin(L.s) + 1440) % 1440) : 0; openShift({ d: today(), s: hhmm(s), e: dur ? hhmm(s + dur) : '' }); },
+  edit: d => openShift({ id: d.id }),
+  fix: d => openShift({ id: d.id, mark: 'done' }),
+  done: d => { const sh = find(d.id); if (!sh) return; sh.st = 'done'; save(); render(); cheer(mins(sh) >= 480 ? 17 : 18); },
+  cancel: d => { const sh = find(d.id); if (!sh || !confirm('這一班取消了嗎？記錄會留著，但不算錢。')) return; sh.st = 'cancel'; save(); render(); toast('記成取消了'); },
+  off: d => { const sh = find(d.id); if (!sh) return; const n = NOW(), e = hhmm(Math.round((n.getHours() * 60 + n.getMinutes()) / 5) * 5); if (e === sh.s) return toast('才剛開始，晚一點再按');
+    sh.e = e; sh.st = 'done'; save(); render(); cheer(mins(sh) >= 480 ? 17 : 18); toast(`記成 ${e} 下班，${hrs(mins(sh))} 小時。不對可以點進去改。`, 3600); },
+  rEdit: d => { const sh = find(d.id); if (!sh) return; if (!sh.s) openDay(sh.d); else openShift({ id: d.id }); },   // 只記時數的那種，開那天的視窗
+  rDel: d => { if (!find(d.id)) return; S.shifts = S.shifts.filter(x => x.id !== d.id); save(); render();
+    if (sheetOpen) { const pk = $('#sheet [data-act=paySave]'); if ($('#sheet [data-act=dNote]')) drawDay(); else if (pk && groups().some(g => g.k === pk.dataset.k)) openPay(pk.dataset.k); else closeSheet(); }
+    toast('刪掉了'); },
+  day: d => openDay(d.d),
+  dPlace: d => { DAYP = d.id; drawDay(); },
+  dHrs: d => { const day = d.d || DAY, m = Math.round((d.custom ? +$('#dH').value : +d.h) * 60); if (!(m > 0 && m <= 1440)) return toast('填上了幾小時，例如 4.5');
+    let sh = d.id ? find(d.id) : null;
+    if (sh) { sh.e = hhmm(toMin(sh.s) + m + (sh.b || 0)); sh.st = 'done'; }   // 排好的班：上班時間＋時數（＋休息）＝下班時間
+    else { if (S.places.length > 1 && !$('#dPl')) { openDay(day); return toast('先選場地，再點幾小時', 3000); }
+      const pl = P($('#dPl') ? DAYP : (S.last || {}).p) || S.places[0]; if (!pl) return toast('先加一個場地');
+      sh = S.shifts.find(x => x.d === day && x.m && x.st === 'done' && x.p === pl.id);   // 那天已經記過時數就直接改
+      if (sh) sh.m = m; else S.shifts.push(sh = { id: uid(), d: day, p: pl.id, s: '', e: '', r: pl.rate, b: 0, n: '', st: 'done', m });
+      S.last = { p: pl.id, s: (S.last || {}).s || '', e: (S.last || {}).e || '' }; }
+    save(); sheetDirty = false; closeSheet(); render(); cheer(m >= 480 ? 17 : 18); toast(`${md(day)} 記了 ${hrs(m)} 小時，${money(payOf(sh))} 元`, 3000); },
+  dPlan: d => { const st = d.custom ? $('#dS').value : d.s, pl = P(DAYP) || S.places[0]; if (!st) return toast('先選幾點上班'); if (!pl) return toast('先加一個場地');
+    if (S.shifts.some(x => live(x) && x.d === DAY && x.s === st)) return toast('這個時間已經排過了');
+    const day = DAY; S.shifts.push({ id: uid(), d: day, p: pl.id, s: st, e: '', r: pl.rate, b: pl.brk || 0, n: '', st: 'plan' }); S.last = { p: pl.id, s: st, e: '' }; save(); sheetDirty = false; closeSheet(); render(); cheer(4); toast(`${md(day)} ${st} 排好了`); },
+  dNote: d => { const day = DAY, old = S.notes[day], t = ($('#dN') ? $('#dN').value : '').trim().slice(0, 60), c = d.c != null ? +d.c : old ? old.c : 0; S.notes[day] = { t, c }; save(); sheetDirty = false; closeSheet(); render(); toast(`${md(day)} 做好記號了`); },   // 點顏色＝存（連同寫的字）；按「存」＝用原本的顏色
+  dNoteDel: () => { delete S.notes[DAY]; save(); sheetDirty = false; closeSheet(); render(); toast('記號拿掉了'); },
+  dDel: d => { if (!confirm('刪掉這筆時數？')) return; S.shifts = S.shifts.filter(x => x.id !== d.id); save(); sheetDirty = false; closeSheet(); render(); toast('刪掉了'); },
+  mon: d => { const [y, m] = V.cal.split('-').map(Number), x = new Date(y, m - 1 + (+d.n), 1); V.cal = ymd(x).slice(0, 7); render(); },
+  /* 記班表單 */
+  fDay: (d, el) => { const i = F.days.indexOf(d.d); if (i >= 0) F.days.splice(i, 1); else F.days.push(d.d); el.classList.toggle('on', i < 0); sheetDirty = true; calc(); },
+  fPlace: (d, el) => { readForm(); const p = P(d.id); if (!p) return; F.p = p.id; F.r = p.rate; F.b = p.brk || 0; $('#fR').value = p.rate; $('#fB').value = p.brk || ''; $$('#fPl .chip').forEach(c => c.classList.toggle('on', c === el)); sheetDirty = true; calc(); },
+  fNewPlace: () => { readForm(); const keep = F; openPlace(null, id => { F = keep; const p = P(id); F.p = id; F.r = p.rate; F.b = p.brk || 0; drawShift(); sheetDirty = true; }); },
+  fTime: d => { $('#fS').value = d.s; $('#fE').value = d.e; tShow('fS'); tShow('fE'); sheetDirty = true; readForm(); calc(); },
+  fMark: d => { if (d.st === 'done') return saveForm('done'); const sh = find(F.id); if (!sh) return; if (d.st === 'cancel' && !confirm('這一班取消了嗎？記錄會留著，但不算錢。')) return; sh.st = d.st; save(); sheetDirty = false; closeSheet(); render(); },
+  fDel: () => { if (!confirm('刪掉這一班？刪了就沒有了。')) return; S.shifts = S.shifts.filter(x => x.id !== F.id); save(); sheetDirty = false; closeSheet(); render(); toast('刪掉了'); },
+  fSave: () => saveForm(),
+  /* 貼班表文字 */
+  quick: () => openQuick(),
+  fQuick: () => { F = null; openQuick(); },
+  qPlace: (d, el) => { if (!P(d.id)) return; Q.p = d.id; $$('#qPl .chip').forEach(c => c.classList.toggle('on', c === el)); quickOut(); },
+  qNewPlace: () => { const keep = Q; openPlace(null, id => { Q = keep; Q.p = id; drawQuick(); sheetDirty = true; }); },
+  qTog: d => { const it = Q.res.items.find(x => x.k === d.k); if (!it) return; Q.pick[d.k] = !it.on; sheetDirty = true; quickOut(); },
+  qPaste: async () => { try { const t = await navigator.clipboard.readText(); if (!Q || !$('#qT')) return; if (!t.trim()) return toast('剪貼簿裡沒有字'); const ta = $('#qT'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + t; Q.text = ta.value; sheetDirty = true; qGrow(); quickOut(); } catch (e) { toast('貼不上來。長按上面的格子，選「貼上」。', 3600); } },
+  qSave: () => { const q = Q, pl = P(q.p), L = (q.res ? q.res.items : []).filter(it => it.on); if (!pl) return toast('先選場地'); if (!L.length) return toast('沒有可以記的班');
+    for (const it of L) { const sh = { id: uid(), d: it.d, p: pl.id, s: it.s, e: it.e, r: pl.rate, b: pl.brk || 0, n: '', st: 'plan' }; if (sh.e && mins(sh) <= 0) sh.b = 0; if (sh.e && ended(sh)) sh.st = 'done'; S.shifts.push(sh); }
+    S.last = { p: pl.id, s: (S.last || {}).s || '', e: (S.last || {}).e || '' }; save(); sheetDirty = false; closeSheet(); render(); cheer(4); toast(`記好 ${L.length} 班`); },
+  /* 場地 */
+  place: d => openPlace(d.id || null),
+  pCyc: (d, el) => { PF.cycle = d.c; $$('#pCyc .chip').forEach(c => c.classList.toggle('on', c === el)); $('#pCycTxt').textContent = CYCTXT[d.c]; sheetDirty = true; },
+  pCol: (d, el) => { PF.color = +d.i; $$('#pCol .sw').forEach(c => c.classList.toggle('on', c === el)); sheetDirty = true; },
+  pSave: () => { const name = $('#pN').value.trim(), rate = Math.round(+$('#pR').value || 0), brk = Math.max(0, Math.round(+$('#pB').value || 0)); if (!name) return toast('場地要有名字'); if (!(rate > 0)) return toast('時薪要填');
+    let p = PF.id ? P(PF.id) : null;
+    if (p) { if (p.cycle !== PF.cycle && Object.keys(S.pays).some(k => k.startsWith(p.id + '|')) && !confirm('改了發薪方式，這個場地之前記的「領到了」要重新對一次。確定要改嗎？')) return;
+      if (p.rate !== rate) { const fut = S.shifts.filter(sh => sh.p === p.id && sh.st === 'plan'); if (fut.length && confirm(`還沒做的 ${fut.length} 班，時薪也改成 ${rate} 元嗎？`)) fut.forEach(sh => { sh.r = rate; }); }
+      Object.assign(p, { name, rate, brk, cycle: PF.cycle, color: PF.color }); }
+    else S.places.push(p = { id: uid(), name, rate, brk, cycle: PF.cycle, color: PF.color });
+    save(); sheetDirty = false; const cb = PF.cb; PF = null; if (cb) cb(p.id); else { closeSheet(); render(); toast('存好了'); } },
+  pDel: () => { if (S.shifts.some(sh => sh.p === PF.id)) return toast('這個場地還有記錄，不能刪。可以改名字。', 3200); if (!confirm('刪掉這個場地？')) return; S.places = S.places.filter(p => p.id !== PF.id); save(); sheetDirty = false; closeSheet(); render(); },
+  /* 對帳 */
+  pay: d => openPay(d.k),
+  paySave: d => { const g = groups().find(x => x.k === d.k), v = $('#pAmt').value; if (!g) return; if (v === '' || !(+v >= 0)) return toast('填實際領到多少錢');
+    const amt = Math.round(+v); S.pays[d.k] = { amt, at: today(), n: $('#pNote').value.trim() }; save(); sheetDirty = false; closeSheet(); render();
+    if (amt === g.due) cheer(22); else if (amt < g.due) toast(`少了 ${money(g.due - amt)} 元。可以按「複製明細」傳給排班的人對一下。`, 4200); else toast(`比算的多 ${money(amt - g.due)} 元`, 3000); },
+  payUndo: d => { delete S.pays[d.k]; save(); sheetDirty = false; closeSheet(); render(); toast('改回還沒領'); },
+  copy: async d => { const g = groups().find(x => x.k === d.k); if (!g) return; if (!g.done.length) return toast('這一期還沒有做完的班'); toast(await copyText(detailText(g)) ? '明細複製了，可以直接貼到 LINE' : '複製失敗'); },
+  /* 帳號 */
+  acNew: () => acGo(false), acIn: () => acGo(true),
+  acEye: (d, el) => { const i = $('#aP'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? '藏起來' : '看密碼'; },
+  acSync: async () => { try { const r = await reconcile(); render(); toast({ up: '手機上的傳到雲端了', down: '換成雲端的記錄了', same: '兩邊一樣，不用動', keep: '先不動' }[r]); } catch (e) { toast(acErr(e), 4000); } },
+  acOut: async () => { if (!confirm('要登出嗎？手機上的記錄會留著。')) return; try { await sb.auth.signOut(); } catch (e) { } ME = null; lsDel('shift_synced'); lsDel('shift_dirty'); render(); toast('登出了'); },
+  /* 設定 */
+  goal: () => { S.goal = Math.max(0, Math.round(+$('#goal').value || 0)); save(); toast(S.goal ? '目標存好了' : '目標拿掉了'); },
+  exp: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `接班記帳本備份_${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('備份檔下載了'); },
+  expCopy: async () => toast(await copyText(JSON.stringify(S)) ? '備份文字複製了，貼到記事本或傳給自己存起來' : '複製失敗，改用下載備份檔', 3200),
+  imp: () => $('#impFile').click(),
+  impText: () => sheet('<h2>貼上備份文字</h2><textarea id="impTa" rows="6" placeholder="把之前複製的備份文字貼在這裡"></textarea><button class="btn wide" data-act="impDo">還原</button>'),
+  impDo: () => restore($('#impTa').value),
+  wipe: () => { if (!confirm(ME ? '要刪掉所有記錄嗎？你有登入，雲端的那一份也會一起清掉。' : '要刪掉所有記錄嗎？')) return; if (!confirm('真的要刪？刪了沒辦法復原。')) return; S = blank(); save(); render(); toast('全部清掉了'); },
+};
+document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) { const f = A[a.dataset.act]; if (f) f(a.dataset, a); return; } const r = e.target.closest('[data-edit]'), off = x => { x.classList.remove('arm'); const y = x.querySelector('.rx'); if (y) y.remove(); }; $$('.row.arm').forEach(x => { if (x !== r) off(x); });
+  if (r) { if (r.classList.contains('arm')) off(r); else { r.classList.add('arm'); r.insertAdjacentHTML('beforeend', `<span class="rx"><button type="button" data-act="rEdit" data-id="${r.dataset.edit}">改</button><button type="button" class="x" data-act="rDel" data-id="${r.dataset.edit}" aria-label="刪掉">✕</button></span>`); } } });   // 點一下記錄：右邊跳出「改」和「✕」；再點一下收起來
+document.addEventListener('change', e => { if (e.target.id === 'impFile' && e.target.files[0]) { const r = new FileReader(); r.onload = () => restore(String(r.result)); r.readAsText(e.target.files[0]); e.target.value = ''; } });
+$$('nav button').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
+
+/* ---------- 打字的時候：要打的格子不能被鍵盤蓋住 ---------- */
+const TXTIN = '#sheet textarea, #sheet input[type=text], #sheet input[type=number]'; let pdown = false;
+addEventListener('pointerdown', () => { pdown = true; }, true); addEventListener('pointerup', () => { pdown = false; }, true); addEventListener('pointercancel', () => { pdown = false; }, true);
+document.addEventListener('focusin', e => { const el = e.target; if (!sheetOpen || !el.matches || !el.matches(TXTIN)) return; const s = $('#sheet');
+  s.classList.add('kb');   // 視窗下面墊高，內容才捲得到鍵盤上面
+  const fit = () => { if (document.activeElement !== el || !sheetOpen) return; if (el.id === 'qT') { s.scrollTop = 0; return; } const r = el.getBoundingClientRect(); if (r.bottom > innerHeight * .45) s.scrollTop += r.top - s.getBoundingClientRect().top - 60; };
+  fit(); setTimeout(fit, 350); });
+document.addEventListener('focusout', () => { const chk = () => { if (pdown) return setTimeout(chk, 150); const a = document.activeElement; if (!(a && a.matches && a.matches(TXTIN))) $('#sheet').classList.remove('kb'); }; setTimeout(chk, 150); });
+
+
+/* ---------- 開始 ---------- */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheetOpen) render(); });
+setInterval(() => { if (!document.hidden && !sheetOpen && V.tab === 'home') render(); }, 60000);
+[2, 4, 5, 8, 17, 18, 21, 22, 23, 24].forEach(n => { new Image().src = `img/${pad(n)}.webp`; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+window.__shift = { get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
+render();
+if (lsGet('shift.auth')) sbInit().then(() => ME && reconcile()).then(() => { if (V.tab === 'set' || ME) render(); }).catch(() => { });   // 之前登入過：開 App 時跟雲端對一下
+try { indexedDB.deleteDatabase('shift_pic'); localStorage.removeItem('shift_pic_hide'); } catch (e) { }   // 之前放過的班表照片清掉（那個功能拿掉了）
+</script>
+</body>
+</html>

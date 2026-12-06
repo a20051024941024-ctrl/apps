@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>排班小幫手</title>
+<meta name="theme-color" content="#2b5ea7">
+<meta name="description" content="經理說哪天缺人，排班的人點一點就排好，員工先填不能上的時間、手機看自己的班、換班不用在群組喊，月底工時自動算。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="排班小幫手">
+<meta property="og:description" content="缺人需求、排班、不能上的時間、換班、月底工時，一個 App 搞定。">
+<meta property="og:url" content="https://a20051024941024-ctrl.github.io/apps/paiban/">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/paiban/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="排班小幫手">
+<style>
+:root{--bg:#f2f5fa;--card:#fff;--ink:#1e2633;--muted:#6b7686;--line:#dde4ee;--acc:#2b5ea7;--acc2:#e8f0fb;--ok:#2e9e5b;--okb:#e5f5ec;--bad:#d64545;--badb:#fdeaea;--warn:#c98a12;--warnb:#fdf3dd}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;overscroll-behavior:none}
+#app{max-width:560px;margin:0 auto;min-height:100dvh;padding-bottom:84px}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .badge{background:#ffffff26;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+header button{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:6px 10px;font:inherit;font-weight:800;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav .in{display:flex;max-width:560px;width:100%}
+nav button{flex:1;border:0;background:none;font:inherit;font-size:12px;font-weight:800;color:var(--muted);padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav button b{font-size:22px;line-height:1}
+nav button.on{color:var(--acc)}
+nav button .dot{position:absolute;top:4px;left:58%;background:var(--bad);color:#fff;border-radius:999px;font-size:10px;padding:1px 5px;font-style:normal}
+main{padding:12px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px #1e263314}
+.btn{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:800;background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--acc2);color:var(--acc)}
+.btn.red{background:var(--badb);color:var(--bad)}
+.btn.ok{background:var(--ok)}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5}
+.btn:active{transform:scale(.97)}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}.small{font-size:12px}
+label.f{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input[type=time]{min-height:46px}
+h2{font-size:17px;margin:2px 0 10px}
+h3{font-size:15px;margin:0 0 8px}
+/* 週 */
+.weekbar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.weekbar .t{flex:1;text-align:center;font-weight:900}
+.day{background:#fff;border-radius:16px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 3px #1e263314}
+.day .dh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f7f9fc;font-weight:900}
+.day .dh .d{font-size:15px}.day.today .dh{background:var(--acc2);color:var(--acc)}
+.day .dh .sum{margin-left:auto;font-size:12px}
+.need{padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.need .tm{font-weight:900;font-size:15px}
+.need .st{font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px}
+.st.ok{background:var(--okb);color:var(--ok)}.st.bad{background:var(--badb);color:var(--bad)}.st.warn{background:var(--warnb);color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:#eef2f7}
+.chip.me{background:var(--acc);color:#fff}
+.chip.miss{background:none;border:2px dashed #e7a6a6;color:var(--bad)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.empty b{display:block;font-size:40px;margin-bottom:6px}
+/* 成員列 */
+.mem{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:2px solid var(--line);margin-bottom:6px;background:#fff;cursor:pointer}
+.mem.on{border-color:var(--ok);background:var(--okb)}
+.mem.off{opacity:.75}
+.mem .av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;flex:none}
+.mem .nm{font-weight:900}
+.tag{font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:4px}
+.tag.bad{background:var(--badb);color:var(--bad)}.tag.warn{background:var(--warnb);color:var(--warn)}.tag.ok{background:var(--okb);color:var(--ok)}.tag.role{background:var(--acc2);color:var(--acc)}
+/* 月曆 */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{text-align:center;font-size:12px;color:var(--muted);font-weight:800}
+.cal button{aspect-ratio:1;border:0;border-radius:10px;background:#f3f6fa;font:inherit;font-weight:800;font-size:14px;position:relative;color:var(--ink)}
+.cal button.pick{background:var(--acc);color:#fff}
+.cal button.offd{background:var(--badb);color:var(--bad)}
+.cal button.part{background:var(--warnb);color:var(--warn)}
+.cal button.work::after{content:'';position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.cal button.past{opacity:.35}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--acc)}
+.cal button:disabled{opacity:.25}
+/* 底部視窗 */
+#mask{position:fixed;inset:0;background:#0006;z-index:20;display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:560px;margin:0 auto;background:var(--bg);border-radius:20px 20px 0 0;max-height:90dvh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s}
+#sheet.open{transform:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--muted)}
+.big{font-size:26px;font-weight:900}
+.seg{display:flex;background:#e6ebf2;border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;font:inherit;font-weight:800;padding:8px;border-radius:10px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+.step{display:flex;align-items:center;gap:8px}.step button{width:44px;height:44px;border-radius:12px;border:0;background:var(--acc2);color:var(--acc);font-size:22px;font-weight:900}.step b{min-width:40px;text-align:center;font-size:20px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1e2633ee;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:88vw;text-align:center}
+#turn{display:none}
+@media (orientation:landscape) and (max-height:500px){#turn{display:flex;position:fixed;inset:0;background:var(--bg);z-index:40;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:18px;padding:20px}}
+.demo{background:var(--warnb);color:var(--warn);font-weight:800;font-size:12px;text-align:center;padding:6px}
+</style>
+</head>
+<body>
+<div id="turn"><div>📱 這個 App 用直的<br><button class="btn" id="lockBtn" style="margin-top:14px">點我自動轉直的</button><div class="small muted" style="margin-top:10px">iPhone 不能自動轉，請關掉「螢幕方向鎖定」再把手機轉直</div></div></div>
+<div id="app"><header><h1 id="ttl">排班小幫手</h1><span class="badge" id="roleB" style="display:none"></span><button id="swT" style="display:none">切換</button></header><div id="demoBar"></div><main id="main"><div class="empty"><b>⏳</b>讀取中…</div></main></div>
+<nav id="nav" style="display:none"><div class="in">
+  <button data-tab="week" class="on"><b>📅</b>班表</button><button data-tab="me"><b>🙋</b>我的<i class="dot" id="dotMe" style="display:none"></i></button><button data-tab="pay" id="navPay"><b>📊</b>統計</button><button data-tab="team"><b>👥</b>團隊</button>
+</div></nav>
+<div id="mask"></div><div id="sheet"></div><div id="toast"></div>
+<script type="module">
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+function toast(t, ms = 2400) { const e = $('#toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, ms); }
+function beep() { try { const A = beep.a || (beep.a = new (window.AudioContext || window.webkitAudioContext)()); [880, 1320].forEach((f, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.1, A.currentTime + i * .12); g.gain.exponentialRampToValueAtTime(.001, A.currentTime + i * .12 + .25); o.connect(g).connect(A.destination); o.start(A.currentTime + i * .12); o.stop(A.currentTime + i * .12 + .3); }); } catch (e) { } }
+function notify(t, b) { beep(); toast(t + (b ? '：' + b : ''), 3500); try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(t, { body: b || '' }); } catch (e) { } }
+const err = m => { throw new Error(typeof m === 'string' ? m : (m && m.message) || '出錯了'); };
+async function busy(btn, f) { if (btn && btn.disabled) return; if (btn) btn.disabled = true; try { await f(); } catch (e) { console.error(e); toast('⚠️ ' + niceErr(e), 3600); } finally { if (btn) btn.disabled = false; } }
+function niceErr(e) { const m = (e && e.message) || String(e); if (/Failed to fetch|NetworkError|network/i.test(m)) return '網路不穩，再試一次'; if (/row-level security|permission/i.test(m)) return '你沒有權限做這件事'; return m.replace(/^.*?ERROR:\s*/, ''); }
+
+/* ---------- 日期、時間 ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const TODAY = () => ymd(new Date());
+const WK = '日一二三四五六';
+const dlabel = s => { const d = parse(s); return `${d.getMonth() + 1}/${d.getDate()}（${WK[d.getDay()]}）`; };
+const monday = s => { const d = parse(s), k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return ymd(d); };
+const hm = t => String(t || '').slice(0, 5);
+const mins = t => { const [h, m] = hm(t).split(':').map(Number); return h * 60 + m; };
+const span = (a, b, guess) => { const x = mins(a); if (!b) return [x, x + (guess || 1)]; let y = mins(b); if (y <= x) y += 1440; return [x, y]; };   /* 沒寫下班時間：跟別的班比只看開始時間一不一樣；跟「不能上」比當作做 4 小時 */
+const hours = (a, b) => { if (!b) return 0; const [x, y] = span(a, b); return (y - x) / 60; };
+const tr = n => hm(n.t1) + (n.t2 ? '–' + hm(n.t2) : ' 起');
+const overlap = (a1, a2, b1, b2, guess) => { const [x1, y1] = span(a1, a2, guess), [x2, y2] = span(b1, b2, guess); return x1 < y2 && x2 < y1; };
+const fmtH = h => (Math.round(h * 10) / 10).toString();
+const COLORS = ['#2b5ea7', '#2e9e5b', '#d9822b', '#8e44ad', '#c0392b', '#16a085', '#7f8c8d', '#b7950b', '#1f618d', '#a04000'];
+const colorOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+const ROLE = { admin: '排班', manager: '經理', staff: '員工' };
+
+/* ---------- 資料：試玩（存在這支手機）---------- */
+const Local = (() => {
+  const K = 'pb.demo', db = () => LS.get(K, { teams: [], members: [], needs: [], assigns: [], offs: [], swaps: [] }), save = d => { LS.set(K, d); subs.forEach(f => f()); };
+  const id = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now());
+  let me = LS.get('pb.demoUid', null); if (!me) { me = id(); LS.set('pb.demoUid', me); }
+  const subs = [], role = (d, t) => (d.members.find(m => m.team_id === t && m.user_id === me) || {}).role;
+  const need = (d, t, roles) => { if (!roles.includes(role(d, t))) err('你沒有權限做這件事'); };
+  return {
+    demo: true, uid: me, async init() { },
+    async teams() { const d = db(); return d.members.filter(m => m.user_id === me).map(m => ({ ...d.teams.find(t => t.id === m.team_id), role: m.role })).filter(t => t.id); },
+    async create(name, my) { const d = db(), t = { id: id(), name, code: Math.random().toString(36).slice(2, 8).toUpperCase(), owner: me, dl_dow: 4, dl_time: '23:00' }; d.teams.push(t); d.members.push({ team_id: t.id, user_id: me, name: my, role: 'admin', wage: 0, works: true }); save(d); return t; },
+    async join(code, my, no) { const d = db(), t = d.teams.find(x => x.code === code.trim().toUpperCase()); if (!t) err('找不到這個加入碼'); no = (no || '').trim().toUpperCase(); const m = d.members.find(x => x.team_id === t.id && x.user_id === me); if (m) { m.name = my; if (no) m.no = no; } else d.members.push({ team_id: t.id, user_id: me, name: my, role: 'staff', wage: 0, works: true, no }); save(d); return t; },
+    async load(t) { const d = db(), f = x => x.team_id === t; return { team: d.teams.find(x => x.id === t), members: d.members.filter(f), needs: d.needs.filter(f), assigns: d.assigns.filter(f), offs: d.offs.filter(f), swaps: d.swaps.filter(f) }; },
+    async addNeeds(t, rows) { const d = db(); need(d, t, ['admin', 'manager']); rows.forEach(r => d.needs.push({ id: id(), team_id: t, ...r })); save(d); },
+    async updNeed(t, nid, p) { const d = db(); need(d, t, ['admin', 'manager']); Object.assign(d.needs.find(n => n.id === nid), p); save(d); },
+    async delNeed(t, nid) { const d = db(); need(d, t, ['admin', 'manager']); d.needs = d.needs.filter(n => n.id !== nid); const gone = d.assigns.filter(a => a.need_id === nid).map(a => a.id); d.assigns = d.assigns.filter(a => a.need_id !== nid); d.swaps = d.swaps.filter(s => !gone.includes(s.assign_id)); save(d); },
+    async assign(t, rows) { const d = db(); need(d, t, ['admin']); rows.forEach(r => { if (!d.assigns.some(a => a.need_id === r.need_id && a.user_id === r.user_id)) d.assigns.push({ id: id(), team_id: t, ...r }); }); save(d); },
+    async unassign(t, aid) { const d = db(); need(d, t, ['admin']); d.assigns = d.assigns.filter(a => a.id !== aid); d.swaps = d.swaps.filter(s => s.assign_id !== aid); save(d); },
+    async pick(t, nid) { const d = db(), n = d.needs.find(x => x.id === nid); if (!n) err('找不到這個班'); if (n.day < TODAY()) err('這個班已經過了'); if (d.assigns.some(a => a.need_id === nid && a.user_id === me)) return; if (d.assigns.filter(a => a.need_id === nid).length >= n.cnt) err('這個班已經滿了'); d.assigns.push({ id: id(), team_id: t, need_id: nid, user_id: me }); save(d); },
+    async unpick(t, nid) { const d = db(), n = d.needs.find(x => x.id === nid); if (new Date() > deadline(monday(n.day)).at) err('這週已經截止了，不能自己取消，請用「想換班」'); d.assigns = d.assigns.filter(a => !(a.need_id === nid && a.user_id === me)); save(d); },
+    async addOff(t, r) { const d = db(); d.offs.push({ id: id(), team_id: t, user_id: me, ...r }); save(d); },
+    async delOff(t, oid) { const d = db(); d.offs = d.offs.filter(o => !(o.id === oid && o.user_id === me)); save(d); },
+    async swapAsk(t, aid, note) { const d = db(); if (!d.assigns.some(a => a.id === aid && a.user_id === me)) err('只能換自己的班'); d.swaps.push({ id: id(), team_id: t, assign_id: aid, from_user: me, to_user: null, note, status: 'open', created_at: new Date().toISOString() }); save(d); },
+    async swapTake(t, sid) { const d = db(), s = d.swaps.find(x => x.id === sid); if (!s || s.status !== 'open') err('這個換班已經有人接了或取消了'); if (s.from_user === me) err('不能接自己的班'); s.to_user = me; s.status = 'taken'; save(d); },
+    async swapDecide(t, sid, ok) { const d = db(), s = d.swaps.find(x => x.id === sid); if (s.from_user === me && !ok) { s.status = 'cancelled'; return save(d); } need(d, t, ['admin']); if (!ok) { s.status = s.status === 'taken' ? 'open' : 'no'; s.to_user = null; return save(d); } const a = d.assigns.find(x => x.id === s.assign_id); a.user_id = s.to_user; s.status = 'done'; save(d); },
+    async setMember(t, u, r, w, wk, no) { const d = db(); need(d, t, ['admin']); Object.assign(d.members.find(m => m.team_id === t && m.user_id === u), { role: r, wage: w, works: wk, no: no || '' }); save(d); },
+    async setTeam(t, name, dow, tm) { const d = db(); need(d, t, ['admin']); Object.assign(d.teams.find(x => x.id === t), { name, dl_dow: dow, dl_time: tm }); save(d); },
+    async remove(t, u) { const d = db(); if (u !== me) need(d, t, ['admin']); d.members = d.members.filter(m => !(m.team_id === t && m.user_id === u)); d.assigns = d.assigns.filter(a => !(a.team_id === t && a.user_id === u)); d.offs = d.offs.filter(o => !(o.team_id === t && o.user_id === u)); save(d); },
+    async rename(t, n, no) { const d = db(), m = d.members.find(m => m.team_id === t && m.user_id === me); m.name = n; if (no != null) m.no = no.trim().toUpperCase(); save(d); },
+    subscribe(f) { subs.push(f); addEventListener('storage', e => { if (e.key === K) f(); }); },
+    account: () => ({ anon: true }), async setLogin() { err('試玩模式不能設定登入'); }, async login() { err('試玩模式不能登入'); },
+    /* 範例資料：讓第一次打開的人看得到排好的樣子 */
+    async seed() {
+      const d = db(); const t = { id: id(), name: '範例飲料店', code: 'DEMO01', owner: me, dl_dow: 4, dl_time: '23:00' }; d.teams.push(t);
+      const ppl = [[me, '我', 'admin', 190], [id(), '王經理', 'manager', 0], [id(), '小明', 'staff', 190], [id(), '小華', 'staff', 190], [id(), '阿美', 'staff', 196], [id(), '志豪', 'staff', 190], [id(), '佳佳', 'staff', 200]];
+      ppl.forEach(([u, n, r, w], i) => d.members.push({ team_id: t.id, user_id: u, name: n, role: r, wage: w, works: r !== 'manager', no: (i < 4 ? 'C' : i < 6 ? 'A' : 'B') + pad(i < 4 ? i + 14 : i + 1) }));
+      const mon = monday(TODAY());
+      for (let i = 0; i < 7; i++) { const day = addD(mon, i), we = i >= 5;
+        const a = { id: id(), team_id: t.id, day, t1: '11:30', t2: null, cnt: we ? 3 : 2, note: '' }, b = { id: id(), team_id: t.id, day, t1: '17:30', t2: null, cnt: we ? 3 : 2, note: i === 4 ? '週五晚上人比較多' : '' }; d.needs.push(a, b);
+        if (i < 4) { [[a, 2], [a, 3], [b, 4], [b, 2]].forEach(([n, k]) => d.assigns.push({ id: id(), team_id: t.id, need_id: n.id, user_id: ppl[k][0] })); } }
+      d.offs.push({ id: id(), team_id: t.id, user_id: ppl[3][0], day: addD(mon, 5), t1: null, t2: null, note: '家庭聚餐' }, { id: id(), team_id: t.id, user_id: ppl[6][0], day: addD(mon, 4), t1: '18:00', t2: '22:00', note: '補習' });
+      save(d); return t;
+    }
+  };
+})();
+
+/* ---------- 資料：雲端（大家一起用）---------- */
+const SUPABASE_URL = 'https://mfaskrjcxofwkusrzkhb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_XfsYJu9TUcctWxQX57P2Vw_JPoD1EfK';   /* publishable key 本來就放在網頁上；能看能改什麼由資料庫權限決定 */
+const LOGIN_DOMAIN = 'player.tide-village.app';
+async function loginMail(name) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('paiban:' + String(name).trim().toLowerCase())); return 'b' + [...new Uint8Array(b)].slice(0, 20).map(x => x.toString(16).padStart(2, '0')).join('') + '@' + LOGIN_DOMAIN; }
+const Cloud = (() => {
+  let sb, user; const subs = [];
+  const chk = r => { if (r.error) err(r.error); return r.data; };
+  const T = n => sb.from(n);
+  return {
+    demo: false, uid: null,
+    async init() {
+      const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+      sb = mod.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'paiban.auth' } });
+      let { data } = await sb.auth.getSession(); if (!data.session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; data = { session: r.data.session }; }
+      user = data.session.user; this.uid = user.id;
+      const probe = await T('pb_teams').select('id').limit(1); if (probe.error) { if (/42P01|does not exist|schema cache|PGRST20/i.test((probe.error.code || '') + probe.error.message)) { this.noSql = true; return; } throw probe.error; }
+      sb.channel('pb').on('postgres_changes', { event: '*', schema: 'public', table: 'pb_needs' }, p => subs.forEach(f => f(p)))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pb_assigns' }, p => subs.forEach(f => f(p)))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pb_offs' }, p => subs.forEach(f => f(p)))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pb_swaps' }, p => subs.forEach(f => f(p)))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pb_members' }, p => subs.forEach(f => f(p))).subscribe();
+    },
+    async teams() { const ms = chk(await T('pb_members').select('role, team_id, pb_teams(*)').eq('user_id', this.uid)); return ms.filter(m => m.pb_teams).map(m => ({ ...m.pb_teams, role: m.role })); },
+    async create(name, my) { return chk(await sb.rpc('pb_create', { p_name: name, p_me: my })); },
+    async join(code, my, no) { return chk(await sb.rpc('pb_join', { p_code: code, p_me: my, p_no: no || '' })); },
+    async load(t) {
+      const from = addD(TODAY(), -62), to = addD(TODAY(), 120);
+      const [team, members, needs, offs, swaps] = await Promise.all([T('pb_teams').select('*').eq('id', t).single(), T('pb_members').select('*').eq('team_id', t), T('pb_needs').select('*').eq('team_id', t).gte('day', from).lte('day', to).order('day').limit(3000), T('pb_offs').select('*').eq('team_id', t).gte('day', from).lte('day', to).limit(3000), T('pb_swaps').select('*').eq('team_id', t).order('created_at', { ascending: false }).limit(300)]);
+      const N = chk(needs), ids = new Set(N.map(n => n.id));
+      const assigns = chk(await T('pb_assigns').select('*').eq('team_id', t).limit(5000)).filter(a => ids.has(a.need_id));
+      return { team: chk(team), members: chk(members), needs: N, assigns, offs: chk(offs), swaps: chk(swaps) };
+    },
+    async addNeeds(t, rows) { chk(await T('pb_needs').insert(rows.map(r => ({ team_id: t, ...r })))); },
+    async updNeed(t, id, p) { chk(await T('pb_needs').update(p).eq('id', id)); },
+    async delNeed(t, id) { chk(await T('pb_needs').delete().eq('id', id)); },
+    async assign(t, rows) { chk(await T('pb_assigns').upsert(rows.map(r => ({ team_id: t, ...r })), { onConflict: 'need_id,user_id', ignoreDuplicates: true })); },
+    async unassign(t, id) { chk(await T('pb_assigns').delete().eq('id', id)); },
+    async pick(t, nid) { const r = await sb.rpc('pb_pick', { p_need: nid }); if (r.error && /function|schema cache|PGRST202/i.test(r.error.message)) err('排班的人還沒貼最新的 300 那段 SQL'); chk(r); },
+    async unpick(t, nid) { chk(await sb.rpc('pb_unpick', { p_need: nid })); },
+    async addOff(t, r) { chk(await T('pb_offs').insert({ team_id: t, ...r })); },
+    async delOff(t, id) { chk(await T('pb_offs').delete().eq('id', id)); },
+    async swapAsk(t, aid, note) { chk(await T('pb_swaps').insert({ team_id: t, assign_id: aid, note })); },
+    async swapTake(t, id) { chk(await sb.rpc('pb_swap_take', { p_swap: id })); },
+    async swapDecide(t, id, ok) { chk(await sb.rpc('pb_swap_decide', { p_swap: id, p_ok: ok })); },
+    async setMember(t, u, r, w, wk, no) { chk(await sb.rpc('pb_set_member', { p_team: t, p_user: u, p_role: r, p_wage: w, p_works: wk, p_no: no || '' })); },
+    async setTeam(t, name, dow, tm) { chk(await sb.rpc('pb_set_team', { p_team: t, p_name: name, p_dow: dow, p_time: tm })); },
+    async remove(t, u) { chk(await sb.rpc('pb_remove', { p_team: t, p_user: u })); },
+    async rename(t, n, no) { chk(await sb.rpc('pb_rename', { p_team: t, p_name: n, p_no: no ?? null })); },
+    subscribe(f) { subs.push(f); },
+    account: () => ({ anon: !user || user.is_anonymous, login: user && user.user_metadata && user.user_metadata.login }),
+    async setLogin(name, pw) { const { data, error } = await sb.auth.updateUser({ email: await loginMail(name), password: pw, data: { login: name } }); if (error) { if (/already|registered|exists/i.test(error.message)) err('這個登入名稱已經有人用了，換一個'); err(error); } user = data.user; },
+    async login(name, pw) { const { error } = await sb.auth.signInWithPassword({ email: await loginMail(name), password: pw }); if (error) { if (/invalid|credentials/i.test(error.message)) err('名稱或密碼不對'); err(error); } },
+  };
+})();
+
+/* ---------- 狀態 ---------- */
+let DB = Cloud;
+const V = { tab: 'week', team: LS.get('pb.team', null), wk: monday(TODAY()), payM: TODAY().slice(0, 7), offM: TODAY().slice(0, 7), D: null, role: null, me: null };
+const isAdmin = () => V.role === 'admin', canNeed = () => V.role === 'admin' || V.role === 'manager';
+const memName = u => (V.D.members.find(m => m.user_id === u) || {}).name || '（已離開）';
+
+/* ---------- 底部視窗、返回鍵 ---------- */
+let sheetOpen = false, sheetDirty = false, skipPop = false;
+function sheet(html) { const s = $('#sheet'); s.innerHTML = html; $('#mask').style.display = 'block'; requestAnimationFrame(() => s.classList.add('open')); if (!sheetOpen) { sheetOpen = true; history.pushState({ pb: 'sheet' }, ''); } sheetDirty = false; s.oninput = () => sheetDirty = true; }
+function closeSheet(fromBack) { if (!sheetOpen) return; sheetOpen = false; $('#sheet').classList.remove('open'); $('#mask').style.display = 'none'; setTimeout(() => { if (!sheetOpen) $('#sheet').innerHTML = ''; }, 260); if (!fromBack) { skipPop = true; history.back(); } }
+$('#mask').onclick = () => { if (sheetDirty && !confirm('還沒存，確定要關掉嗎？')) return; closeSheet(); };
+history.pushState({ pb: 'base' }, '');
+let backAt = 0;
+addEventListener('popstate', () => {
+  if (skipPop) { skipPop = false; return; }
+  if (sheetOpen) { if (sheetDirty && !confirm('還沒存，確定要關掉嗎？')) { history.pushState({ pb: 'sheet' }, ''); return; } closeSheet(true); return; }
+  if (V.tab !== 'week' && V.D) { setTab('week'); history.pushState({ pb: 'base' }, ''); return; }
+  if (Date.now() - backAt < 2000) { history.back(); return; }
+  backAt = Date.now(); toast('再按一次返回鍵離開'); history.pushState({ pb: 'base' }, '');
+});
+
+/* ---------- 啟動 ---------- */
+async function boot() {
+  const q = new URLSearchParams(location.search), wantDemo = location.hash === '#demo';
+  if (q.get('join')) V.joinCode = q.get('join');
+  if (wantDemo) DB = Local;
+  else { try { await Cloud.init(); if (Cloud.noSql) DB = Local, V.noSql = true; } catch (e) { console.error(e); $('#main').innerHTML = `<div class="empty"><b>📶</b>連不上，可能是網路不穩<br><br><button class="btn" onclick="location.reload()">重新整理</button><br><br><a href="#demo" onclick="setTimeout(()=>location.reload())">先用試玩模式看看</a></div>`; return; } }
+  $('#demoBar').innerHTML = DB.demo ? `<div class="demo">試玩模式：資料只存在這支手機${V.noSql ? '（管理員還沒貼 300 那段 SQL）' : ''}</div>` : '';
+  DB.subscribe(onChange);
+  await openTeam();
+}
+async function openTeam() {
+  const ts = await DB.teams(); V.teams = ts;
+  if (!ts.length || V.joinCode) return startScreen();
+  const t = ts.find(x => x.id === V.team) || ts[0]; V.team = t.id; LS.set('pb.team', t.id);
+  await reload(); $('#nav').style.display = ''; render();
+}
+async function reload() {
+  V.D = await DB.load(V.team); V.me = V.D.members.find(m => m.user_id === DB.uid); V.role = V.me ? V.me.role : null;
+  if (!V.me) { V.team = null; LS.set('pb.team', null); return openTeam(); }
+  $('#ttl').textContent = V.D.team.name; $('#roleB').style.display = ''; $('#roleB').textContent = ROLE[V.role] + '・' + V.me.name;
+  $('#swT').style.display = ''; $('#navPay').style.display = isAdmin() ? '' : 'none';
+  const openSw = V.D.swaps.filter(s => (s.status === 'open' && s.from_user !== DB.uid) || (s.status === 'taken' && isAdmin())).length;
+  $('#dotMe').style.display = openSw ? '' : 'none'; $('#dotMe').textContent = openSw;
+}
+let chT = 0;
+function onChange(p) {
+  if (p && p.new && V.D && p.new.team_id === V.team) {
+    const n = p.new;
+    if (p.table === 'pb_assigns' && p.eventType === 'INSERT' && n.user_id === DB.uid) { const nd = V.D.needs.find(x => x.id === n.need_id); notify('📅 你有新的班', nd ? `${dlabel(nd.day)} ${tr(nd)}` : ''); }
+    if (p.table === 'pb_needs' && p.eventType === 'INSERT' && isAdmin() && n.created_by !== DB.uid) notify('📣 有新的缺人需求', `${dlabel(n.day)} ${tr(n)} 要 ${n.cnt} 人`);
+    if (p.table === 'pb_swaps') { if (p.eventType === 'INSERT' && n.from_user !== DB.uid) notify('🔄 有人想換班', n.note || '到「我的」看看能不能接'); if (n.status === 'taken' && isAdmin()) notify('🔄 有人接了換班', '到「我的」按同意'); if (n.status === 'done' && (n.from_user === DB.uid || n.to_user === DB.uid)) notify('✅ 換班成功', '班表已經改好了'); }
+  }
+  clearTimeout(chT); chT = setTimeout(async () => { if (!V.team || !V.D) return; try { await reload(); if (!sheetOpen && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); } catch (e) { console.error(e); } }, 300);
+}
+function setTab(t) { V.tab = t; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); scrollTo(0, 0); }
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
+$('#swT').onclick = () => teamSheet();
+
+/* ---------- 第一次：開團隊或加入 ---------- */
+function startScreen() {
+  $('#nav').style.display = 'none'; $('#ttl').textContent = '排班小幫手'; $('#roleB').style.display = 'none'; $('#swT').style.display = V.teams && V.teams.length ? '' : 'none';
+  const code = V.joinCode || '';
+  $('#main').innerHTML = `
+    <div class="card"><h2>👋 歡迎</h2><div class="muted small">排班的人丟出要排的班 → 員工自己選想上的 → 沒人選的再由排班的人補。員工也可以先填哪天、幾點不能上，換班不用在群組喊。</div></div>
+    <div class="card"><h3>🙋 我是員工／經理：加入團隊</h3><label class="f">排班的人給你的加入碼</label><input id="jc" maxlength="8" value="${esc(code)}" placeholder="例如 7F3K2A" style="text-transform:uppercase;letter-spacing:3px;font-weight:900">
+      <label class="f">你的名字（大家看到的）</label><input id="jn" maxlength="20" placeholder="例如 小明"><label class="f">團編（可不填）</label><input id="jno" maxlength="10" placeholder="例如 C16" style="text-transform:uppercase"><br><br><button class="btn full" id="jGo">加入</button></div>
+    <div class="card"><h3>🗓️ 我是排班的人：開一個新團隊</h3><label class="f">店名或團隊名</label><input id="cn" maxlength="30" placeholder="例如 XX 飲料店 中正店"><label class="f">你的名字</label><input id="cm" maxlength="20" placeholder="例如 阿凱"><br><br><button class="btn full ghost" id="cGo">開團隊</button></div>
+    ${DB.demo ? '<div class="card"><h3>👀 先看範例</h3><div class="muted small">放好一週的缺人需求、已經排好一半的範例飲料店，可以直接點點看。</div><br><button class="btn full ghost" id="sGo">打開範例</button></div>' : `<div class="card"><h3>🔑 換手機了？</h3><div class="muted small">在舊手機的「我的」設定過登入名稱和密碼，這裡登入就能拿回來。</div><br><button class="btn full ghost" id="lGo">用名稱和密碼登入</button></div>`}`;
+  $('#jGo').onclick = e => busy(e.target, async () => { const c = $('#jc').value.trim(), n = $('#jn').value.trim(); if (!c) return toast('請打加入碼'); if (!n) return toast('請打你的名字'); const t = await DB.join(c, n, $('#jno').value.trim()); V.team = t.id; LS.set('pb.team', t.id); V.joinCode = null; history.replaceState(history.state, '', location.pathname + location.hash); toast('加入「' + t.name + '」了 🎉'); await openTeam(); });
+  $('#cGo').onclick = e => busy(e.target, async () => { const c = $('#cn').value.trim(), n = $('#cm').value.trim(); if (!c) return toast('請打店名'); if (!n) return toast('請打你的名字'); const t = await DB.create(c, n); V.team = t.id; LS.set('pb.team', t.id); V.joinCode = null; await openTeam(); setTab('team'); toast('開好了！把加入碼給同事 👇', 3500); });
+  const sg = $('#sGo'); if (sg) sg.onclick = e => busy(e.target, async () => { const t = await DB.seed(); V.team = t.id; LS.set('pb.team', t.id); await openTeam(); });
+  const lg = $('#lGo'); if (lg) lg.onclick = loginSheet;
+}
+
+/* ---------- 計算 ---------- */
+function needInfo(n) { const as = V.D.assigns.filter(a => a.need_id === n.id); return { as, miss: Math.max(0, n.cnt - as.length) }; }
+function offFor(u, day, t1, t2) { return V.D.offs.find(o => o.user_id === u && o.day === day && (!o.t1 || !t1 || overlap(o.t1, o.t2, t1, t2, 240))); }
+function busyFor(u, n) { return V.D.assigns.some(a => a.user_id === u && a.need_id !== n.id && (() => { const m = V.D.needs.find(x => x.id === a.need_id); return m && m.day === n.day && overlap(m.t1, m.t2, n.t1, n.t2); })()); }
+function weekShifts(u, wk) { return V.D.assigns.filter(a => { if (a.user_id !== u) return false; const n = V.D.needs.find(x => x.id === a.need_id); return n && n.day >= wk && n.day < addD(wk, 7); }).length; }
+function weekHours(u, wk) { let h = 0; V.D.assigns.forEach(a => { if (a.user_id !== u) return; const n = V.D.needs.find(x => x.id === a.need_id); if (n && n.day >= wk && n.day < addD(wk, 7)) h += hours(n.t1, n.t2); }); return h; }
+/* 每週回報截止：例如週四 23:00 前回報「下週」不能上的時間，沒回報就當作都可以 */
+const WKN = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+function deadline(wk) { const t = V.D.team, dow = t.dl_dow ?? 4; const day = addD(wk, -7 + (dow + 6) % 7); return { day, time: hm(t.dl_time || '23:00'), at: new Date(day + 'T' + hm(t.dl_time || '23:00')) }; }
+const locked = day => !isAdmin() && new Date() > deadline(monday(day)).at;
+const dlText = wk => { const d = deadline(wk); return `${dlabel(d.day)} ${d.time}`; };
+const byDay = list => { const o = []; list.forEach(n => { const l = o.find(x => x[0] === n.day); if (l) l[1].push(n); else o.push([n.day, [n]]); }); return o; };
+const grpOf = m => { const g = String(m.no || '').match(/^[A-Za-z]+/); return g ? g[0].toUpperCase() : ''; };
+const groups = () => [...new Set(V.D.members.map(grpOf).filter(Boolean))].sort();
+const sortMem = (a, b) => (a.no || '~').localeCompare(b.no || '~', 'zh-Hant', { numeric: true }) || a.name.localeCompare(b.name, 'zh-Hant');
+const offText = o => o.t1 ? `${hm(o.t1)}–${hm(o.t2)} 不能` : '整天不能';
+
+/* ---------- 畫面 ---------- */
+function render() { if (!V.D) return; const m = $('#main'); ({ week: vWeek, me: vMe, pay: vPay, team: vTeam }[V.tab] || vWeek)(m); }
+
+function vWeek(m) {
+  if (V.byP == null) V.byP = LS.get('pb.byP', false);
+  const wk = V.wk, days = [...Array(7)].map((_, i) => addD(wk, i)), today = TODAY();
+  const wn = V.D.needs.filter(n => n.day >= wk && n.day < addD(wk, 7)); const tot = wn.reduce((s, n) => s + n.cnt, 0), miss = wn.reduce((s, n) => s + needInfo(n).miss, 0);
+  m.innerHTML = `<div class="weekbar"><button class="btn sm ghost" id="pw">‹ 上週</button><div class="t">${dlabel(wk).replace(/（.）/, '')} – ${dlabel(addD(wk, 6)).replace(/（.）/, '')}${wk === monday(today) ? '<div class="small muted">這週</div>' : `<div class="small"><a href="#" id="tw">回到這週</a></div>`}</div><button class="btn sm ghost" id="nw">下週 ›</button></div>
+    ${wn.length && canNeed() ? `<div class="card row" style="padding:10px 14px"><div class="grow"><b>${tot - miss}</b> / ${tot} 個位置排好了${miss ? `　<span class="st bad">還缺 ${miss}</span>` : '　<span class="st ok">全部排好 ✓</span>'}</div>${isAdmin() && miss ? '<button class="btn sm" id="auto">⚡ 自動排</button>' : ''}</div>` : ''}
+    <div class="seg" id="vs" style="margin-bottom:10px"><button data-v="0" class="${V.byP ? '' : 'on'}">每天</button><button data-v="1" class="${V.byP ? 'on' : ''}">每個人</button></div>
+    ${wk > monday(today) && (isAdmin() || V.role === 'manager') ? `<div class="small muted" style="margin:-4px 2px 10px">📮 這週不能上的時間，回報截止 ${dlText(wk)}；目前 ${new Set(V.D.offs.filter(o => o.day >= wk && o.day < addD(wk, 7)).map(o => o.user_id)).size} 人有填，沒填的當作都可以上</div>` : ''}
+    ${V.byP ? byPerson(wk) : `${canNeed() ? `<button class="btn full ghost" id="addN" style="margin-bottom:10px">＋ ${V.role === 'manager' ? '說哪天缺人' : '丟出要排的班'}</button>` : ''}
+    ${days.map(d => { const ns = wn.filter(n => n.day === d).sort((a, b) => mins(a.t1) - mins(b.t1)); const offs = V.D.offs.filter(o => o.day === d); if (!ns.length && !canNeed()) return '';
+      return `<div class="day ${d === today ? 'today' : ''}"><div class="dh"><span class="d">${dlabel(d)}</span>${d === today ? '<span class="small">今天</span>' : ''}<span class="sum muted">${offs.length && (isAdmin() || V.role === 'manager') ? `🚫 ${offs.length} 人不能` : ''}</span></div>
+        ${ns.length ? ns.map(n => { const { as, miss } = needInfo(n), mine = as.some(a => a.user_id === DB.uid);
+          const canPick = n.day >= today && V.me.works && !mine && miss, canUn = n.day >= today && mine && new Date() <= deadline(monday(n.day)).at, off = canPick && offFor(DB.uid, n.day, n.t1, n.t2);
+          return `<div class="need" data-need="${n.id}" style="${mine ? 'background:#f3f7fd' : ''}"><div class="row" style="align-items:flex-start"><span class="tm" style="min-width:74px">${tr(n)}</span>
+            <div class="grow" style="min-width:0"><div class="chips" style="margin:0">${as.map(a => `<span class="chip ${a.user_id === DB.uid ? 'me' : ''}">${esc(memName(a.user_id))}</span>`).join('')}${miss ? `<span class="st bad" style="align-self:center">缺 ${miss}</span>` : ''}</div>${n.note ? `<div class="small muted" style="margin-top:3px">📝 ${esc(n.note)}</div>` : ''}${off ? `<div class="small" style="color:var(--warn);margin-top:3px">⚠️ 你說這天${offText(off)}</div>` : ''}</div>
+            ${canPick ? `<button class="btn sm ok" data-pk="${n.id}">我要上</button>` : canUn ? `<button class="btn sm red" data-un="${n.id}">取消</button>` : ''}</div></div>`; }).join('') : `<div class="need muted small" style="cursor:default">沒有班</div>`}</div>`; }).join('')}
+    ${!wn.length ? `<div class="empty">${canNeed() ? '這週還沒有班，按上面「＋」加' : '這週還沒有班'}</div>` : ''}`}`;
+  $('#vs').onclick = e => { const b = e.target.closest('button'); if (!b) return; V.byP = b.dataset.v === '1'; LS.set('pb.byP', V.byP); render(); };
+  $('#pw').onclick = () => { V.wk = addD(V.wk, -7); render(); }; $('#nw').onclick = () => { V.wk = addD(V.wk, 7); render(); };
+  const tw = $('#tw'); if (tw) tw.onclick = e => { e.preventDefault(); V.wk = monday(today); render(); };
+  const an = $('#addN'); if (an) an.onclick = () => needForm();
+  const gsb = $('#gs'); if (gsb) gsb.onclick = e => { const b = e.target.closest('button'); if (!b) return; V.grp = b.dataset.g; LS.set('pb.grp', V.grp); render(); };
+  const xi = $('#xImg'); if (xi) xi.onclick = e => busy(e.target, () => exportImg(wk));
+  m.querySelectorAll('[data-pk]').forEach(b => b.onclick = e => { e.stopPropagation(); busy(b, async () => { await DB.pick(V.team, b.dataset.pk); await reload(); render(); toast('選好了 ✅'); }); });
+  m.querySelectorAll('[data-un]').forEach(b => b.onclick = e => { e.stopPropagation(); busy(b, async () => { if (!confirm('取消這個班？')) return; await DB.unpick(V.team, b.dataset.un); await reload(); render(); toast('取消了'); }); });
+  m.querySelectorAll('[data-pp]').forEach(el => el.onclick = () => { const n = V.D.needs.find(x => x.id === el.dataset.pp); if (n) needSheet(n); });
+  const au = $('#auto'); if (au) au.onclick = autoPlan;
+  m.querySelectorAll('[data-need]').forEach(el => el.onclick = () => needSheet(V.D.needs.find(n => n.id === el.dataset.need)));
+}
+
+/* 依人看：一個人一格，跟紙本班表一樣 */
+function byPerson(wk) {
+  const gs = groups(); if (V.grp == null) V.grp = LS.get('pb.grp', ''); if (V.grp && !gs.includes(V.grp)) V.grp = '';
+  const ms = V.D.members.filter(m => !V.grp || grpOf(m) === V.grp).sort(sortMem);
+  const rows = ms.map(m => ({ m, list: V.D.assigns.filter(a => a.user_id === m.user_id).map(a => V.D.needs.find(n => n.id === a.need_id)).filter(n => n && n.day >= wk && n.day < addD(wk, 7)).sort((a, b) => a.day.localeCompare(b.day) || mins(a.t1) - mins(b.t1)), offs: V.D.offs.filter(o => o.user_id === m.user_id && o.day >= wk && o.day < addD(wk, 7)) }));
+  const on = rows.filter(r => r.list.length), off = rows.filter(r => !r.list.length);
+  return `${gs.length ? `<div class="seg" id="gs" style="margin-bottom:10px"><button data-g="" class="${V.grp ? '' : 'on'}">全部</button>${gs.map(g => `<button data-g="${g}" class="${V.grp === g ? 'on' : ''}">${g} 團</button>`).join('')}</div>` : ''}<button class="btn full" id="xImg" style="margin-bottom:10px">🖼️ 匯出${V.grp ? ' ' + V.grp + ' 團' : ''}班表圖片（像紙本）</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${on.map(({ m, list }) => `<div class="card" style="margin:0;padding:10px;${m.user_id === DB.uid ? 'box-shadow:inset 0 0 0 2px var(--acc)' : ''}"><div class="row" style="gap:6px"><span class="small muted" style="font-weight:800">${esc(m.no || '')}</span><b class="grow">${esc(m.name)}</b><span class="small muted">${list.length} 班</span></div>
+    ${byDay(list).map(([day, ns]) => `<div class="small" style="display:flex;gap:8px;padding:3px 0;border-top:1px solid var(--line)"><span style="min-width:58px">${dlabel(day).replace('（', ' ').replace('）', '')}</span>${ns.map(n => `<span data-pp="${n.id}" style="cursor:pointer"><b>${hm(n.t1)}</b><span class="muted">${n.t2 ? '–' + hm(n.t2) : ''}</span></span>`).join('')}</div>`).join('')}</div>`).join('')}</div>
+    ${on.length ? '' : '<div class="empty"><b>🗓️</b>這週還沒排人</div>'}
+    ${off.length ? `<div class="card" style="margin-top:10px"><div class="small muted"><b>這週沒排班（${off.length}）：</b>${off.map(r => esc((r.m.no ? r.m.no + ' ' : '') + r.m.name) + (r.offs.length ? '🚫' : '')).join('、')}</div><div class="small muted" style="margin-top:4px">🚫＝有填不能上的時間</div></div>` : ''}`;
+}
+
+/* 匯出圖片：跟紙本班表一樣，一個人一格（編號、名字、日期、上班、下班）*/
+async function exportImg(wk) {
+  const ms = V.D.members.filter(m => (m.works || V.D.assigns.some(a => a.user_id === m.user_id)) && (!V.grp || grpOf(m) === V.grp)).sort(sortMem);
+  const data = ms.map(m => ({ m, list: V.D.assigns.filter(a => a.user_id === m.user_id).map(a => V.D.needs.find(n => n.id === a.need_id)).filter(n => n && n.day >= wk && n.day < addD(wk, 7)).sort((a, b) => a.day.localeCompare(b.day) || mins(a.t1) - mins(b.t1)) }));
+  const COLS = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(data.length * 1.6)))), rowsN = Math.max(5, ...data.map(d => byDay(d.list).length)), BW = 380, LH = 34, BH = 46 + rowsN * LH + 8, PAD = 40, TOP = 120;
+  const gridR = Math.ceil(data.length / COLS), W = PAD * 2 + COLS * BW, H = TOP + gridR * BH + 150;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = "'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif";
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.textBaseline = 'middle';
+  const md = d => `${+d.slice(5, 7)}月${+d.slice(8)}日`;
+  g.font = `900 52px ${F}`; g.textAlign = 'center'; g.fillText(`${md(wk)}~${md(addD(wk, 6))}`, W / 2, 62);
+  g.font = `700 24px ${F}`; g.textAlign = 'left'; g.fillStyle = '#555'; g.fillText(V.D.team.name + (V.grp ? `　${V.grp} 團` : ''), PAD, 62);
+  data.forEach(({ m, list }, i) => {
+    const x = PAD + (i % COLS) * BW, y = TOP + Math.floor(i / COLS) * BH;
+    g.strokeStyle = '#111'; g.lineWidth = 3; g.strokeRect(x, y, BW, BH);
+    g.fillStyle = '#111'; g.font = `800 24px ${F}`; g.textAlign = 'left'; g.fillText(m.no || '', x + 12, y + 24);
+    g.font = `900 26px ${F}`; g.fillText(m.name, x + 110, y + 24);
+    g.font = `700 20px ${F}`; g.fillStyle = '#666'; g.textAlign = 'right'; g.fillText(list.length ? list.length + ' 班' : '', x + BW - 12, y + 24);
+    g.strokeStyle = '#999'; g.lineWidth = 1;
+    for (let r = 0; r <= rowsN; r++) { const yy = y + 46 + r * LH; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + BW, yy); g.stroke(); }
+    [150, 265].forEach(cx => { g.beginPath(); g.moveTo(x + cx, y + 46); g.lineTo(x + cx, y + BH); g.stroke(); });
+    g.fillStyle = '#111'; g.textAlign = 'left';
+    byDay(list).forEach(([day, ns], r) => { const yy = y + 46 + r * LH + LH / 2; g.font = `700 21px ${F}`; g.fillText(md(day) + WK[parse(day).getDay()], x + 8, yy);
+      const cells = ns.some(n => n.t2) && ns.length === 1 ? [hm(ns[0].t1), hm(ns[0].t2)] : ns.map(n => n.t2 ? tr(n) : hm(n.t1));
+      cells.slice(0, 2).forEach((t, k) => { g.font = `800 ${t.length > 5 ? 17 : 24}px ${F}`; g.fillText(t, x + (k ? 275 : 160), yy); }); if (cells.length > 2) { g.font = `700 16px ${F}`; g.fillText('+' + (cells.length - 2), x + BW - 30, yy); } });
+  });
+  const d = deadline(addD(wk, 7));
+  g.fillStyle = '#111'; g.textAlign = 'left'; const rule = `於每${WKN[V.D.team.dl_dow ?? 4]}${d.time}前，回報下週無法上班日期，未回報者，一律視同皆可上班`; let fs = 30; g.font = `800 ${fs}px ${F}`; while (g.measureText(rule).width > W - PAD * 2 && fs > 14) { fs--; g.font = `800 ${fs}px ${F}`; } g.fillText(rule, PAD, H - 85);
+  const now = new Date(); g.font = `600 20px ${F}`; g.fillStyle = '#777'; g.textAlign = 'right'; g.fillText(`${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}　排班小幫手`, W - PAD, H - 35);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), name = `${V.D.team.name}${V.grp ? '-' + V.grp + '團' : ''}-班表-${md(wk)}.png`;
+  try { const f = new File([blob], name, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('班表圖片存好了（在下載資料夾）');
+}
+
+/* 點一個時段：排班的人排人；經理改需求；員工看誰上 */
+function needSheet(n) {
+  if (!n) return; const draw = () => {
+    const { as, miss } = needInfo(n), wk = monday(n.day);
+    const ms = V.D.members.filter(m => m.works || as.some(a => a.user_id === m.user_id)).map(m => { const a = as.find(x => x.user_id === m.user_id), off = offFor(m.user_id, n.day, n.t1, n.t2), bz = busyFor(m.user_id, n); return { m, a, off, bz, h: weekShifts(m.user_id, wk), score: (a ? -100 : 0) + (off ? 50 : 0) + (bz ? 40 : 0) }; }).sort((x, y) => x.score - y.score || x.h - y.h);
+    sheet(`<div class="row"><h2 class="grow" style="margin:0">${dlabel(n.day)} ${tr(n)}</h2>${canNeed() ? '<button class="btn sm ghost" id="eN">✏️ 改</button>' : ''}</div>
+      <div class="muted small" style="margin:4px 0 10px">要 ${n.cnt} 人・${n.t2 ? fmtH(hours(n.t1, n.t2)) + ' 小時' : '下班時間不固定'}${n.note ? '・📝 ' + esc(n.note) : ''}　${miss ? `<span class="st bad">還缺 ${miss}</span>` : '<span class="st ok">滿了</span>'}</div>
+      ${isAdmin() ? `<div class="small muted" style="margin-bottom:6px">點名字就排進去／拿掉。綠色是已經排了。</div>${ms.map(({ m, a, off, bz, h }) => `<div class="mem ${a ? 'on' : ''} ${off || bz ? 'off' : ''}" data-u="${m.user_id}"><div class="av" style="background:${colorOf(m.user_id)}">${esc(m.name.slice(0, 1))}</div><div class="grow"><div class="nm">${m.no ? `<span class="small muted">${esc(m.no)}</span> ` : ''}${esc(m.name)}${m.role !== 'staff' ? `<span class="tag role">${ROLE[m.role]}</span>` : ''}${off ? `<span class="tag bad">⛔ ${offText(off)}${off.note ? '・' + esc(off.note) : ''}</span>` : ''}${bz ? '<span class="tag warn">同時段有別的班</span>' : ''}</div><div class="small muted">這週已排 ${h} 班</div></div><b style="font-size:22px">${a ? '✅' : '＋'}</b></div>`).join('')}`
+        : `<h3>上這個班的人</h3>${as.length ? as.map(a => `<div class="mem" style="cursor:default"><div class="av" style="background:${colorOf(a.user_id)}">${esc(memName(a.user_id).slice(0, 1))}</div><div class="nm grow">${esc(memName(a.user_id))}</div></div>`).join('') : '<div class="muted">還沒排人</div>'}`}
+      <br><button class="btn full ghost" id="cl">關閉</button>`);
+    $('#cl').onclick = () => closeSheet();
+    const e = $('#eN'); if (e) e.onclick = () => { closeSheet(); setTimeout(() => needForm(n), 250); };
+    $('#sheet').querySelectorAll('[data-u]').forEach(el => el.onclick = () => busy(null, async () => { const r = ms.find(x => x.m.user_id === el.dataset.u);
+      if (r.a) await DB.unassign(V.team, r.a.id);
+      else { if (!miss && !confirm(`已經滿 ${n.cnt} 人了，還要再多排 ${r.m.name} 嗎？`)) return; if (r.off && !confirm(`${r.m.name} 說這天${offText(r.off)}${r.off.note ? '（' + r.off.note + '）' : ''}，還是要排嗎？`)) return; if (r.bz && !confirm(`${r.m.name} 同時段已經有別的班了，還是要排嗎？`)) return; await DB.assign(V.team, [{ need_id: n.id, user_id: r.m.user_id }]); }
+      await reload(); draw(); render(); }));
+  }; draw();
+}
+
+/* 經理／排班的人：加缺人需求（可以一次選好幾天）*/
+function needForm(n) {
+  const edit = !!n; const x = n ? { days: [n.day], t1: hm(n.t1), t2: hm(n.t2), cnt: n.cnt, note: n.note || '', noEnd: !n.t2 } : { days: [], t1: '11:30', t2: '17:30', cnt: 2, note: '', noEnd: LS.get('pb.noEnd', true) };
+  let calM = (n ? n.day : TODAY()).slice(0, 7);
+  const presets = [...new Set(V.D.needs.map(m => tr(m)))].slice(0, 6);
+  const draw = () => {
+    const first = parse(calM + '-01'), start = addD(calM + '-01', -((first.getDay() + 6) % 7)), cells = [...Array(42)].map((_, i) => addD(start, i)), today = TODAY();
+    sheet(`<h2>${edit ? '✏️ 改缺人需求' : '📣 哪天缺人？'}</h2>
+      ${edit ? `<div class="big" style="font-size:18px">${dlabel(n.day)}</div>` : `<div class="small muted">點日期可以選好幾天（同樣的時段、人數）</div>
+      <div class="weekbar" style="margin:8px 0"><button class="btn sm ghost" id="pm">‹</button><div class="t">${+calM.slice(0, 4)} 年 ${+calM.slice(5)} 月</div><button class="btn sm ghost" id="nm">›</button></div>
+      <div class="cal">${[...'一二三四五六日'].map(w => `<div class="h">${w}</div>`).join('')}${cells.map(d => `<button data-d="${d}" class="${x.days.includes(d) ? 'pick' : ''} ${d === today ? 'today' : ''}" ${d.slice(0, 7) !== calM || d < today ? 'disabled' : ''}>${+d.slice(8)}</button>`).join('')}</div>
+      <div class="small" style="margin-top:6px;font-weight:800;color:var(--acc)">${x.days.length ? '選了 ' + x.days.length + ' 天：' + x.days.slice().sort().map(d => d.slice(5).replace('-', '/')).join('、') : '還沒選日期'}</div>`}
+      <label class="f">幾點到幾點</label>${presets.length ? `<div class="chips" style="margin:0 0 8px">${presets.map(p => `<button class="chip" data-pre="${p}" style="border:0">${p}</button>`).join('')}</div>` : ''}
+      <div class="row"><input type="time" id="t1" value="${x.t1}" step="900">${x.noEnd ? '<span class="grow small muted">起（做到結束）</span>' : `<span>到</span><input type="time" id="t2" value="${x.t2}" step="900">`}</div>
+      <label class="row small" style="margin-top:8px;font-weight:800;gap:8px"><input type="checkbox" id="ne" style="width:auto" ${x.noEnd ? 'checked' : ''}> 不寫下班時間（只寫幾點開始）</label>
+      <label class="f">要幾個人</label><div class="step"><button id="m1">－</button><b id="cv">${x.cnt}</b><button id="p1">＋</button><span class="small muted">人</span></div>
+      <label class="f">備註（可不填）</label><input id="nt" maxlength="60" value="${esc(x.note)}" placeholder="例如：週年慶、外送比較多">
+      <br><br><div class="row">${edit ? '<button class="btn red" id="dl">刪掉</button>' : ''}<button class="btn ghost grow" id="cx">取消</button><button class="btn grow" id="ok">${edit ? '存好' : '送出'}</button></div>`);
+    const keep = () => { x.t1 = $('#t1').value; if ($('#t2')) x.t2 = $('#t2').value; x.note = $('#nt').value; };
+    $('#ne').onchange = e => { keep(); x.noEnd = e.target.checked; LS.set('pb.noEnd', x.noEnd); draw(); sheetDirty = true; };
+    const sh = $('#sheet'), dirty = sheetDirty;
+    sh.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { keep(); const d = b.dataset.d; x.days = x.days.includes(d) ? x.days.filter(y => y !== d) : [...x.days, d]; draw(); sheetDirty = true; });
+    sh.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { keep(); const [a, c] = b.dataset.pre.replace(' 起', '').split('–'); x.t1 = a; if (c) { x.t2 = c; x.noEnd = false; } else x.noEnd = true; draw(); sheetDirty = true; });
+    const pm = $('#pm'); if (pm) { pm.onclick = () => { keep(); const d = parse(calM + '-01'); d.setMonth(d.getMonth() - 1); calM = ymd(d).slice(0, 7); draw(); }; $('#nm').onclick = () => { keep(); const d = parse(calM + '-01'); d.setMonth(d.getMonth() + 1); calM = ymd(d).slice(0, 7); draw(); }; }
+    $('#m1').onclick = () => { keep(); x.cnt = Math.max(1, x.cnt - 1); draw(); sheetDirty = true; }; $('#p1').onclick = () => { keep(); x.cnt = Math.min(50, x.cnt + 1); draw(); sheetDirty = true; };
+    $('#cx').onclick = () => closeSheet();
+    const dl = $('#dl'); if (dl) dl.onclick = e => busy(e.target, async () => { const k = needInfo(n).as.length; if (!confirm(k ? `這個時段已經排了 ${k} 個人，刪掉的話他們的班也會一起不見，確定？` : '確定刪掉這個缺人需求？')) return; await DB.delNeed(V.team, n.id); closeSheet(); await reload(); render(); toast('刪掉了'); });
+    $('#ok').onclick = e => busy(e.target, async () => { keep(); if (!x.days.length) return toast('請先點日期'); if (!x.t1 || (!x.noEnd && !x.t2)) return toast('請填時間'); if (!x.noEnd && x.t1 === x.t2) return toast('開始和結束時間一樣'); const t2 = x.noEnd ? null : x.t2;
+      if (edit) await DB.updNeed(V.team, n.id, { t1: x.t1, t2, cnt: x.cnt, note: x.note.trim() });
+      else await DB.addNeeds(V.team, x.days.map(d => ({ day: d, t1: x.t1, t2, cnt: x.cnt, note: x.note.trim() })));
+      sheetDirty = false; closeSheet(); await reload(); if (!edit) V.wk = monday(x.days.slice().sort()[0]); render(); toast(edit ? '改好了' : `送出了 ${x.days.length} 天 ✅${isAdmin() ? '' : '，排班的人會收到通知'}`); });
+    sheetDirty = dirty;
+  }; draw();
+}
+
+/* 一鍵自動排：先排「這週排得少」的人，避開不能上和同時段有班的 */
+function autoPlan() {
+  const wk = V.wk, ns = V.D.needs.filter(n => n.day >= wk && n.day < addD(wk, 7) && n.day >= TODAY()).sort((a, b) => a.day.localeCompare(b.day) || mins(a.t1) - mins(b.t1));
+  const ppl = V.D.members.filter(m => m.works), hrs = Object.fromEntries(ppl.map(m => [m.user_id, weekShifts(m.user_id, wk)])), plan = [], left = [];
+  const taken = V.D.assigns.map(a => ({ u: a.user_id, n: V.D.needs.find(x => x.id === a.need_id) })).filter(x => x.n);
+  for (const n of ns) { let miss = needInfo(n).miss;
+    const cand = ppl.filter(m => !V.D.assigns.some(a => a.need_id === n.id && a.user_id === m.user_id) && !offFor(m.user_id, n.day, n.t1, n.t2) && !taken.some(t => t.u === m.user_id && t.n.day === n.day && overlap(t.n.t1, t.n.t2, n.t1, n.t2))).sort((a, b) => hrs[a.user_id] - hrs[b.user_id]);
+    for (const m of cand) { if (!miss) break; plan.push({ need_id: n.id, user_id: m.user_id, n }); taken.push({ u: m.user_id, n }); hrs[m.user_id] += 1; miss--; }
+    if (miss) left.push({ n, miss }); }
+  sheet(`<h2>⚡ 自動排這週</h2><div class="muted small">只排今天以後「還缺人」的時段；會避開說不能上的人、同時段已經有班的人，先排這週班比較少的人，盡量平均。</div><br>
+    ${plan.length ? `<div class="card"><b>會排 ${plan.length} 個人次</b>${plan.map(p => `<div class="small" style="margin-top:4px">${dlabel(p.n.day)} ${tr(p.n)}　→　<b>${esc(memName(p.user_id))}</b></div>`).join('')}</div>` : '<div class="card">沒有可以排的人了 😢</div>'}
+    ${left.length ? `<div class="card" style="background:var(--badb)"><b style="color:var(--bad)">還是排不到人：</b>${left.map(l => `<div class="small" style="margin-top:4px">${dlabel(l.n.day)} ${tr(l.n)} 缺 ${l.miss}</div>`).join('')}<div class="small muted" style="margin-top:6px">可以手動點時段，排「說不能上」的人之前先問一下他</div></div>` : ''}
+    <div class="row"><button class="btn ghost grow" id="cx">取消</button>${plan.length ? '<button class="btn grow" id="ok">就這樣排</button>' : ''}</div>`);
+  $('#cx').onclick = () => closeSheet();
+  const ok = $('#ok'); if (ok) ok.onclick = e => busy(e.target, async () => { await DB.assign(V.team, plan.map(p => ({ need_id: p.need_id, user_id: p.user_id }))); closeSheet(); await reload(); render(); toast(`排好 ${plan.length} 個人次 ✅`); });
+}
+
+/* ---------- 我的：我的班、換班、不能上的時間 ---------- */
+function vMe(m) {
+  const today = TODAY(), my = V.D.assigns.filter(a => a.user_id === DB.uid).map(a => ({ a, n: V.D.needs.find(x => x.id === a.need_id) })).filter(x => x.n && x.n.day >= today).sort((x, y) => x.n.day.localeCompare(y.n.day) || mins(x.n.t1) - mins(y.n.t1));
+  const swOf = aid => V.D.swaps.find(s => s.assign_id === aid && ['open', 'taken'].includes(s.status));
+  const swaps = V.D.swaps.filter(s => ['open', 'taken'].includes(s.status)).map(s => ({ s, a: V.D.assigns.find(a => a.id === s.assign_id) })).filter(x => x.a).map(x => ({ ...x, n: V.D.needs.find(n => n.id === x.a.need_id) })).filter(x => x.n && x.n.day >= today);
+  const others = swaps.filter(x => x.s.from_user !== DB.uid && (x.s.status === 'open' || isAdmin() || x.s.to_user === DB.uid));
+  const calM = V.offM, first = parse(calM + '-01'), start = addD(calM + '-01', -((first.getDay() + 6) % 7)), cells = [...Array(42)].map((_, i) => addD(start, i));
+  const myOff = V.D.offs.filter(o => o.user_id === DB.uid), workDays = new Set(my.map(x => x.n.day));
+  const acct = DB.account();
+  m.innerHTML = `
+    <div class="card"><h3>📅 我接下來的班</h3>${my.length ? my.slice(0, 12).map(({ a, n }) => { const sw = swOf(a.id); return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><div class="grow"><b>${dlabel(n.day)}</b> ${tr(n)}${n.day === today ? ' <span class="st ok">今天</span>' : ''}<div class="small muted">${n.t2 ? fmtH(hours(n.t1, n.t2)) + ' 小時' : '做到結束'}${n.note ? '・' + esc(n.note) : ''}${sw ? `・🔄 ${sw.status === 'open' ? '等人接' : esc(memName(sw.to_user)) + ' 要接，等排班的人同意'}` : ''}</div></div>${sw ? `<button class="btn sm red" data-cs="${sw.id}">不換了</button>` : `<button class="btn sm ghost" data-sw="${a.id}">想換班</button>`}</div>`; }).join('') : '<div class="muted small">還沒有排到班</div>'}</div>
+    ${others.length ? `<div class="card"><h3>🔄 換班</h3>${others.map(({ s, n }) => { const bz = busyFor(DB.uid, n) || V.D.assigns.some(a => a.need_id === n.id && a.user_id === DB.uid), off = offFor(DB.uid, n.day, n.t1, n.t2);
+      return `<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(memName(s.from_user))}</b> 想換掉 <b>${dlabel(n.day)} ${tr(n)}</b>${s.note ? `<div class="small muted">「${esc(s.note)}」</div>` : ''}
+        <div class="row" style="margin-top:6px">${s.status === 'open' ? (bz ? '<span class="small muted grow">你那時候已經有班</span>' : `<span class="grow small muted">${off ? '⚠️ 你說那天' + offText(off) : ''}</span><button class="btn sm ok" data-tk="${s.id}">我接</button>`) : `<span class="grow small"><b>${esc(memName(s.to_user))}</b> 要接</span>${isAdmin() ? `<button class="btn sm red" data-no="${s.id}">不同意</button><button class="btn sm ok" data-yes="${s.id}">同意</button>` : '<span class="small muted">等排班的人同意</span>'}`}</div></div>`; }).join('')}</div>` : ''}
+    <div class="card"><h3>🚫 哪天、幾點不能上班</h3><div class="small muted">先填好，排班的人排的時候就會看到。點日期可以設定。</div>
+      <div class="small" style="margin-top:8px;background:var(--warnb);color:var(--warn);border-radius:10px;padding:8px;font-weight:800">📮 下週（${dlabel(addD(monday(today), 7)).replace(/（.）/, '')} 起）請在 <b>${dlText(addD(monday(today), 7))}</b> 前填好，沒填的一律當作都可以上班</div>
+      <div class="weekbar" style="margin:10px 0 8px"><button class="btn sm ghost" id="pm">‹</button><div class="t">${+calM.slice(0, 4)} 年 ${+calM.slice(5)} 月</div><button class="btn sm ghost" id="nm">›</button></div>
+      <div class="cal">${[...'一二三四五六日'].map(w => `<div class="h">${w}</div>`).join('')}${cells.map(d => { const os = myOff.filter(o => o.day === d); return `<button data-od="${d}" class="${os.some(o => !o.t1) ? 'offd' : os.length ? 'part' : ''} ${workDays.has(d) ? 'work' : ''} ${d === today ? 'today' : ''}" ${d.slice(0, 7) !== calM || d < today ? 'disabled' : ''}>${+d.slice(8)}</button>`; }).join('')}</div>
+      <div class="small muted" style="margin-top:8px"><span class="st bad">紅</span> 整天不能　<span class="st warn">黃</span> 某幾點不能　<span style="color:var(--acc)">●</span> 有班</div>
+      ${myOff.filter(o => o.day >= today).length ? `<div style="margin-top:10px">${myOff.filter(o => o.day >= today).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 10).map(o => `<div class="row small" style="padding:5px 0;border-top:1px solid var(--line)"><span class="grow"><b>${dlabel(o.day)}</b> ${offText(o)}${o.note ? '・' + esc(o.note) : ''}</span><button class="btn sm red" data-do="${o.id}">取消</button></div>`).join('')}</div>` : ''}</div>
+    <div class="card"><h3>🙂 我</h3><div class="row"><div class="grow"><label class="f">我的名字</label><input id="myN" maxlength="20" value="${esc(V.me.name)}"></div><div style="width:110px"><label class="f">團編</label><input id="myNo" maxlength="10" value="${esc(V.me.no || '')}" placeholder="C16" style="text-transform:uppercase"></div></div><button class="btn sm full" id="myNs" style="margin-top:8px">存好</button>
+      ${'Notification' in window && Notification.permission !== 'granted' ? '<br><button class="btn full ghost" id="ntf">🔔 開通知（被排班、有人換班時手機會響）</button>' : ''}
+      ${DB.demo ? '' : acct.anon ? `<br><div class="small muted">🔑 設定登入名稱和密碼，換手機才拿得回來：</div><label class="f">登入名稱</label><input id="ln" maxlength="20" autocomplete="username"><label class="f">密碼（至少 6 個字）</label><input id="lp" type="password" maxlength="60" autocomplete="new-password"><br><br><button class="btn full ghost" id="lgs">設定</button>` : `<div class="small muted" style="margin-top:10px">🔑 登入名稱：<b>${esc(acct.login || '')}</b>（換手機用這個登入）</div>`}</div>`;
+  m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const x = my.find(y => y.a.id === b.dataset.sw); sheet(`<h2>🔄 想換掉這個班</h2><div class="big" style="font-size:18px">${dlabel(x.n.day)} ${tr(x.n)}</div><label class="f">原因（同事會看到，可不填）</label><input id="sn" maxlength="60" placeholder="例如：那天要考試"><div class="small muted" style="margin-top:8px">丟出來之後，同事按「我接」，排班的人同意了班表就會自動換。</div><br><div class="row"><button class="btn ghost grow" id="cx">取消</button><button class="btn grow" id="ok">丟出來</button></div>`); $('#cx').onclick = () => closeSheet(); $('#ok').onclick = e => busy(e.target, async () => { await DB.swapAsk(V.team, x.a.id, $('#sn').value.trim()); sheetDirty = false; closeSheet(); await reload(); render(); toast('丟出來了，同事會收到通知'); }); });
+  m.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => busy(b, async () => { await DB.swapDecide(V.team, b.dataset.cs, false); await reload(); render(); }));
+  m.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => busy(b, async () => { await DB.swapTake(V.team, b.dataset.tk); await reload(); render(); toast('接了！等排班的人同意'); }));
+  m.querySelectorAll('[data-yes]').forEach(b => b.onclick = () => busy(b, async () => { await DB.swapDecide(V.team, b.dataset.yes, true); await reload(); render(); toast('換好了，班表已經改了 ✅'); }));
+  m.querySelectorAll('[data-no]').forEach(b => b.onclick = () => busy(b, async () => { await DB.swapDecide(V.team, b.dataset.no, false); await reload(); render(); }));
+  $('#pm').onclick = () => { const d = parse(V.offM + '-01'); d.setMonth(d.getMonth() - 1); V.offM = ymd(d).slice(0, 7); render(); };
+  $('#nm').onclick = () => { const d = parse(V.offM + '-01'); d.setMonth(d.getMonth() + 1); V.offM = ymd(d).slice(0, 7); render(); };
+  m.querySelectorAll('[data-od]').forEach(b => b.onclick = () => offSheet(b.dataset.od));
+  m.querySelectorAll('[data-do]').forEach(b => b.onclick = () => busy(b, async () => { await DB.delOff(V.team, b.dataset.do); await reload(); render(); }));
+  $('#myNs').onclick = e => busy(e.target, async () => { const n = $('#myN').value.trim(); if (!n) return toast('請打名字'); await DB.rename(V.team, n, $('#myNo').value.trim()); await reload(); render(); toast('改好了'); });
+  const nt = $('#ntf'); if (nt) nt.onclick = () => Notification.requestPermission().then(() => render());
+  const lg = $('#lgs'); if (lg) lg.onclick = e => busy(e.target, async () => { const n = $('#ln').value.trim(), p = $('#lp').value; if (!n) return toast('請打登入名稱'); if (p.length < 6) return toast('密碼至少 6 個字'); await DB.setLogin(n, p); render(); toast('設定好了 🔑 換手機用這個登入'); });
+}
+function offSheet(day) {
+  if (locked(day)) { sheet(`<h2>🔒 ${dlabel(day)}</h2><div class="card">這週的回報已經在 <b>${dlText(monday(day))}</b> 截止了。<br><br>真的不能上的話，請直接跟排班的人說，或排到班之後按「想換班」。</div><button class="btn full ghost" id="cx">知道了</button>`); $('#cx').onclick = () => closeSheet(); return; }
+  const os = V.D.offs.filter(o => o.user_id === DB.uid && o.day === day); let mode = 'all';
+  const work = V.D.assigns.filter(a => a.user_id === DB.uid).map(a => V.D.needs.find(n => n.id === a.need_id)).filter(n => n && n.day === day);
+  const draw = () => { sheet(`<h2>🚫 ${dlabel(day)}</h2>
+    ${work.length ? `<div class="card" style="background:var(--warnb)">⚠️ 你這天已經有班：${work.map(n => tr(n)).join('、')}。不能上的話，到上面按「想換班」。</div>` : ''}
+    ${os.length ? `<div class="card">${os.map(o => `<div class="row small" style="padding:4px 0"><span class="grow">${offText(o)}${o.note ? '・' + esc(o.note) : ''}</span><button class="btn sm red" data-do="${o.id}">取消</button></div>`).join('')}</div>` : ''}
+    <div class="seg"><button data-m="all" class="${mode === 'all' ? 'on' : ''}">整天不能</button><button data-m="part" class="${mode === 'part' ? 'on' : ''}">只有幾點不能</button></div>
+    ${mode === 'part' ? '<label class="f">幾點到幾點不能</label><div class="row"><input type="time" id="o1" value="18:00" step="900"><span>到</span><input type="time" id="o2" value="22:00" step="900"></div>' : ''}
+    <label class="f">原因（可不填，排班的人看得到）</label><input id="on" maxlength="40" placeholder="例如：補習、考試、家裡有事">
+    <br><br><div class="row"><button class="btn ghost grow" id="cx">關閉</button><button class="btn grow" id="ok">送出</button></div>`);
+    $('#sheet').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+    $('#sheet').querySelectorAll('[data-do]').forEach(b => b.onclick = () => busy(b, async () => { await DB.delOff(V.team, b.dataset.do); await reload(); closeSheet(); render(); toast('取消了'); }));
+    $('#cx').onclick = () => closeSheet();
+    $('#ok').onclick = e => busy(e.target, async () => { const r = { day, t1: null, t2: null, note: $('#on').value.trim() }; if (mode === 'part') { r.t1 = $('#o1').value; r.t2 = $('#o2').value; if (!r.t1 || !r.t2 || r.t1 === r.t2) return toast('請填時間'); } await DB.addOff(V.team, r); sheetDirty = false; closeSheet(); await reload(); render(); toast('送出了，排班的人會看到'); });
+  }; draw();
+}
+
+/* ---------- 工時：月底算錢 ---------- */
+function monthRows(M) {
+  const rows = V.D.members.map(m => { let h = 0, c = 0, u = 0; V.D.assigns.forEach(a => { if (a.user_id !== m.user_id) return; const n = V.D.needs.find(x => x.id === a.need_id); if (n && n.day.slice(0, 7) === M) { h += hours(n.t1, n.t2); c++; if (!n.t2) u++; } }); return { m, h, c, u }; }).filter(r => r.c || r.m.works);
+  return rows.sort((a, b) => sortMem(a.m, b.m));
+}
+function vPay(m) {
+  const M = V.payM, rows = monthRows(M), th = rows.reduce((s, r) => s + r.h, 0), tc = rows.reduce((s, r) => s + r.c, 0);
+  m.innerHTML = `<div class="weekbar"><button class="btn sm ghost" id="pm">‹</button><div class="t">${+M.slice(0, 4)} 年 ${+M.slice(5)} 月</div><button class="btn sm ghost" id="nm">›</button></div>
+    <div class="card row"><div class="grow"><div class="small muted">總班數</div><div class="big">${tc} <span class="small">班</span></div></div><div class="grow"><div class="small muted">有寫下班時間的時數</div><div class="big">${fmtH(th)} <span class="small">小時</span></div></div></div>
+    <div class="card"><table><tr><th>團編</th><th>名字</th><th>班數</th><th>小時</th></tr>${rows.map(r => `<tr><td class="muted">${esc(r.m.no || '')}</td><td style="text-align:left"><b>${esc(r.m.name)}</b></td><td><b>${r.c}</b></td><td>${r.h ? fmtH(r.h) : '<span class="muted">—</span>'}</td></tr>`).join('')}</table>
+      <div class="small muted" style="margin-top:8px">照「排進去的班」算。${rows.some(r => r.u) ? `只寫開始時間的班（${rows.reduce((s, r) => s + r.u, 0)} 個）只算班數，不算小時。` : ''}</div></div>
+    <div class="row"><button class="btn ghost grow" id="x1">⬇️ 班數統計（Excel）</button><button class="btn ghost grow" id="x2">⬇️ 這個月班表（Excel）</button></div>`;
+  const mv = k => { const d = parse(V.payM + '-01'); d.setMonth(d.getMonth() + k); V.payM = ymd(d).slice(0, 7); render(); };
+  $('#pm').onclick = () => mv(-1); $('#nm').onclick = () => mv(1);
+  $('#x1').onclick = () => csv(`${V.D.team.name}-${M}-班數.csv`, [['團編', '名字', '班數', '小時'], ...rows.map(r => [r.m.no || '', r.m.name, r.c, r.h ? fmtH(r.h) : '']), ['', '合計', tc, fmtH(th)]]);
+  $('#x2').onclick = () => { const ns = V.D.needs.filter(n => n.day.slice(0, 7) === M).sort((a, b) => a.day.localeCompare(b.day) || mins(a.t1) - mins(b.t1)); csv(`${V.D.team.name}-${M}-班表.csv`, [['日期', '星期', '時段', '要幾人', '排了誰', '還缺', '備註'], ...ns.map(n => { const { as, miss } = needInfo(n); return [n.day, WK[parse(n.day).getDay()], hm(n.t1) + (n.t2 ? '-' + hm(n.t2) : '起'), n.cnt, as.map(a => memName(a.user_id)).join('、'), miss, n.note || '']; })]); };
+}
+function csv(name, rows) {
+  const s = '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('下載好了，用 Excel 就能打開');
+}
+
+/* ---------- 團隊 ---------- */
+function vTeam(m) {
+  const t = V.D.team, link = location.origin + location.pathname + '?join=' + t.code, ms = V.D.members.slice().sort(sortMem);
+  m.innerHTML = `<div class="card"><h3>📨 邀請同事</h3><div class="small muted">把加入碼或連結傳到群組，同事打開就能加入（一開始是員工，經理要在下面改）。</div>
+      <div class="big" style="letter-spacing:6px;text-align:center;margin:10px 0;color:var(--acc)">${esc(t.code)}</div><div class="row"><button class="btn ghost grow" id="cpC">複製加入碼</button><button class="btn grow" id="shL">分享連結</button></div></div>
+    <div class="card"><h3>👥 成員（${ms.length} 人）</h3>${ms.map(x => `<div class="mem" data-m="${x.user_id}" style="${isAdmin() ? '' : 'cursor:default'}"><div class="av" style="background:${colorOf(x.user_id)}">${esc(x.name.slice(0, 1))}</div><div class="grow"><div class="nm">${x.no ? `<span class="small muted">${esc(x.no)}</span> ` : ''}${esc(x.name)}${x.user_id === DB.uid ? '（我）' : ''}<span class="tag role">${ROLE[x.role]}</span>${x.works ? '' : '<span class="tag warn">不排班</span>'}</div></div>${isAdmin() ? '<span class="muted">›</span>' : ''}</div>`).join('')}
+      <div class="small muted" style="margin-top:6px">排班：丟出要排的班、排人、看統計　經理：可以說哪天缺人　員工：自己選班、填不能上、換班</div></div>
+    ${isAdmin() ? `<div class="card"><h3>⚙️ 團隊設定</h3><label class="f">店名</label><input id="tn" maxlength="30" value="${esc(t.name)}">
+      <label class="f">員工回報「下週不能上的時間」截止</label><div class="row"><select id="dd">${WKN.map((w, i) => `<option value="${i}" ${(t.dl_dow ?? 4) === i ? 'selected' : ''}>每${w}</option>`).join('')}</select><input type="time" id="dt" value="${hm(t.dl_time || '23:00')}" step="900"></div>
+      <div class="small muted" style="margin-top:6px">過了截止時間，員工就不能再改下週；沒填的當作都可以上。</div><br><button class="btn full" id="tSave">存好</button></div>` : ''}
+    <button class="btn full ghost" id="sw" style="margin-bottom:8px">🔁 切換或加入別的團隊</button><button class="btn full red" id="lv">離開這個團隊</button>`;
+  $('#cpC').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(t.code).then(() => toast('複製了：' + t.code), () => toast(t.code)); };
+  $('#shL').onclick = async () => { const text = `加入「${t.name}」的排班：打開連結，打上你的名字就好（加入碼 ${t.code}）`; try { if (navigator.share) return await navigator.share({ title: '排班小幫手', text, url: link }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text + '\n' + link); toast('複製好了，貼到群組就行'); } catch (e) { prompt('複製這段', text + '\n' + link); } };
+  if (isAdmin()) m.querySelectorAll('[data-m]').forEach(el => el.onclick = () => memberSheet(V.D.members.find(x => x.user_id === el.dataset.m)));
+  $('#sw').onclick = teamSheet;
+  const ts = $('#tSave'); if (ts) ts.onclick = e => busy(e.target, async () => { const n = $('#tn').value.trim(); if (!n) return toast('請打店名'); await DB.setTeam(V.team, n, +$('#dd').value, $('#dt').value || '23:00'); await reload(); render(); toast('存好了'); });
+  $('#lv').onclick = e => busy(e.target, async () => { if (!confirm(`確定離開「${t.name}」？你之後的班會被拿掉。`)) return; await DB.remove(V.team, DB.uid); V.team = null; LS.set('pb.team', null); V.D = null; await openTeam(); });
+}
+function memberSheet(x) {
+  sheet(`<h2>${esc(x.name)}</h2><label class="f">角色</label><div class="seg" id="rs">${['admin', 'manager', 'staff'].map(r => `<button data-r="${r}" class="${x.role === r ? 'on' : ''}">${ROLE[r]}</button>`).join('')}</div>
+    <label class="f">團編（可不填，例如 C16：C 團 16 號）</label><input id="no" maxlength="10" value="${esc(x.no || '')}" placeholder="例如 C16" style="text-transform:uppercase">
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="wk" ${x.works ? 'checked' : ''} style="width:auto"> 要排班（經理或老闆不用上班的話取消）</label>
+    <br><div class="row">${x.user_id !== DB.uid ? '<button class="btn red" id="rm">移除</button>' : ''}<button class="btn ghost grow" id="cx">取消</button><button class="btn grow" id="ok">存好</button></div>`);
+  let role = x.role; $('#rs').onclick = e => { const b = e.target.closest('button'); if (!b) return; role = b.dataset.r; $('#rs').querySelectorAll('button').forEach(y => y.classList.toggle('on', y === b)); sheetDirty = true; };
+  $('#cx').onclick = () => closeSheet();
+  $('#ok').onclick = e => busy(e.target, async () => { await DB.setMember(V.team, x.user_id, role, x.wage || 0, $('#wk').checked, $('#no').value.trim()); sheetDirty = false; closeSheet(); await reload(); render(); toast('存好了'); });
+  const rm = $('#rm'); if (rm) rm.onclick = e => busy(e.target, async () => { if (!confirm(`把 ${x.name} 移出團隊？他之後的班會被拿掉。`)) return; await DB.remove(V.team, x.user_id); closeSheet(); await reload(); render(); });
+}
+function teamSheet() {
+  const ts = V.teams || [];
+  sheet(`<h2>🔁 我的團隊</h2>${ts.map(t => `<div class="mem" data-t="${t.id}"><div class="grow"><div class="nm">${esc(t.name)}${t.id === V.team ? '（現在）' : ''}</div><div class="small muted">${ROLE[t.role]}</div></div><span>›</span></div>`).join('')}
+    <br><button class="btn full ghost" id="nw">＋ 加入或開新團隊</button>${DB.demo ? '' : '<br><br><button class="btn full ghost" id="lg">🔑 用名稱和密碼登入（換手機）</button>'}`);
+  $('#sheet').querySelectorAll('[data-t]').forEach(el => el.onclick = () => busy(null, async () => { V.team = el.dataset.t; LS.set('pb.team', V.team); closeSheet(); await reload(); setTab('week'); }));
+  $('#nw').onclick = () => { closeSheet(); V.D = null; startScreen(); };
+  const lg = $('#lg'); if (lg) lg.onclick = () => { closeSheet(); setTimeout(loginSheet, 250); };
+}
+function loginSheet() {
+  sheet(`<h2>🔑 登入</h2><div class="small muted">用在舊手機「我的」設定的登入名稱和密碼。忘記密碼的話，請排班的人把你移除再重新加入。</div><label class="f">登入名稱</label><input id="ln" maxlength="20" autocomplete="username"><label class="f">密碼</label><input id="lp" type="password" maxlength="60" autocomplete="current-password"><br><br><div class="row"><button class="btn ghost grow" id="cx">取消</button><button class="btn grow" id="ok">登入</button></div>`);
+  $('#cx').onclick = () => closeSheet();
+  $('#ok').onclick = e => busy(e.target, async () => { await DB.login($('#ln').value.trim(), $('#lp').value); sheetDirty = false; closeSheet(); location.reload(); });
+}
+
+/* ---------- 直的 ---------- */
+async function lockPortrait() { try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('portrait'); return true; } catch (e) { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); return false; } }
+$('#lockBtn').onclick = async () => { if (!(await lockPortrait())) toast('這支手機不能自動轉，請自己把手機轉直'); };
+const ANDROID = /Android/i.test(navigator.userAgent), STANDALONE = matchMedia('(display-mode: standalone)').matches; let locking = false;
+addEventListener('pointerdown', async () => { if (locking || document.fullscreenElement || !ANDROID || STANDALONE) return; locking = true; await lockPortrait(); locking = false; }, true);
+
+window.__pb = { V, get DB() { return DB; } };
+boot();
+</script>
+</body>
+</html>

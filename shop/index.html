@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3f7a3a">
+<title>伺服器市集</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="伺服器市集">
+<style>
+:root{--bg:#f3efe4;--card:#fffdf7;--ink:#2a2a22;--soft:#6d6a5c;--line:#e3dccb;--g:#3f7a3a;--g2:#5fa052;--dirt:#8a5a35;--red:#c9473b;--gold:#d39b1f;--blue:#2f73c9;--r:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;box-shadow:0 3px 0 #2d5a2a}
+header h1{margin:0;font-size:18px;font-weight:900;letter-spacing:.5px;flex:1;display:flex;align-items:center;gap:8px}
+header .back{background:#ffffff26;border:0;border-radius:8px;color:#fff;padding:6px 10px;font-weight:800}
+.mode{font-size:11px;font-weight:800;background:#ffd86a;color:#5a3d00;border-radius:6px;padding:2px 7px}
+main{padding:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}
+.muted{color:var(--soft);font-size:13px}.small{font-size:12px}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:800;background:var(--g);color:#fff;box-shadow:0 3px 0 #2d5a2a;cursor:pointer}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #2d5a2a}
+.btn.full{width:100%}.btn.ghost{background:#fff;color:var(--g);border:2px solid var(--g);box-shadow:none}.btn.red{background:var(--red);box-shadow:0 3px 0 #8e2e25}.btn.gold{background:var(--gold);box-shadow:0 3px 0 #9a7012}.btn.blue{background:var(--blue);box-shadow:0 3px 0 #1f4f8e}
+.btn.sm{padding:7px 11px;font-size:13px}
+.btn[disabled]{opacity:.5}
+input,select,textarea{font-size:16px;width:100%;border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--g2)}
+textarea{min-height:76px;resize:vertical}
+label.f{display:block;margin:10px 0 4px;font-weight:800;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;background:#eee8d8;color:#5a5440}
+.tag.svc{background:#e3eefc;color:#1f4f8e}.tag.new{background:#ffe7c2;color:#8a5200}.tag.ok{background:#dcf1d6;color:#2d5a2a}.tag.bad{background:#f8dcd8;color:#8e2e25}.tag.wait{background:#efe6ff;color:#5a3d9a}
+.thumb{width:64px;height:64px;border-radius:10px;object-fit:contain;background:#e9e2cf;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}
+.msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}.msg{background:#eee8d8;border-radius:12px;padding:6px 10px;max-width:85%;align-self:flex-start}.msg.me{background:#d7ecc9;align-self:flex-end}
+.thumb.big{width:100%;height:170px;border-radius:12px;font-size:60px}img.thumb.big{height:auto;max-height:340px;min-height:120px}
+.price{font-weight:900;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.cur{width:16px;height:16px;flex:none}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fffdf7;border-top:2px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav .in{display:flex;width:100%;max-width:560px}
+nav button{flex:1;border:0;background:none;padding:8px 0 9px;font-size:11.5px;font-weight:800;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav button b{font-size:21px;line-height:1}
+nav button.on{color:var(--g)}
+nav .dot{position:absolute;top:4px;left:56%;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+#cartBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));width:min(536px,calc(100% - 24px));z-index:25;display:none}
+.sheet{position:fixed;inset:0;z-index:50;background:#0007;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .box{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:2px 0 10px;font-size:18px}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;background:#2a2a22;color:#fff;border-radius:10px;padding:10px 16px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+.steps{display:flex;gap:4px;margin:10px 0}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--g2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcard{background:var(--card);border:2px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.pcard .thumb{width:100%;height:120px;border-radius:0;font-size:46px}
+.pcard .b{padding:8px 9px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pcard .nm{font-weight:800;font-size:14px;line-height:1.3}
+.qty{display:flex;align-items:center;gap:4px}.qty .qn{width:42px;padding:5px 1px;text-align:center;font-weight:900;border-radius:8px}.qty button{width:28px;height:30px;flex:none;padding:0;border-radius:8px;border:2px solid var(--line);background:#fff;font-weight:900}
+.empty{text-align:center;color:var(--soft);padding:30px 10px}
+.empty b{font-size:44px;display:block;margin-bottom:6px}
+.seg{display:flex;background:#e9e2cf;border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 0;font-weight:800;color:var(--soft)}.seg button.on{background:#fff;color:var(--ink)}
+.coord{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px}.coord:has(input[style*="none"]) select{grid-column:1/-1}
+.banner{background:#fff4cf;border:2px solid #f0d77a;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:10px}
+hr{border:0;border-top:2px dashed var(--line);margin:10px 0}
+.photoPick{display:flex;align-items:center;gap:10px}
+.gal{display:flex;gap:6px;overflow-x:auto}.gal img{width:120px;height:90px;object-fit:contain;background:#e9e2cf;border-radius:10px;flex:none}.gal .x{position:relative}.gal .x button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#000a;color:#fff}
+.link{display:block;background:#e3eefc;color:#1f4f8e;border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none;word-break:break-all}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px}.kv b{color:var(--soft);font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><button class="back" id="back" hidden>‹ 返回</button><h1 id="title">伺服器市集</h1><span class="mode" id="mode" hidden>試玩</span></header>
+  <main id="main"><div class="empty"><b>⛏️</b>載入中…</div></main>
+</div>
+<div id="cartBar"></div>
+<nav><div class="in">
+  <button data-tab="home" class="on"><b>🏪</b>逛市集</button>
+  <button data-tab="board"><b>📋</b>委託板<span class="dot" id="dotB" hidden></span></button>
+  <button data-tab="orders"><b>📦</b>訂單<span class="dot" id="dotO" hidden></span></button>
+  <button id="navBp"><b>📐</b>建築圖</button>
+  <button data-tab="shop"><b>🧰</b>我的店<span class="dot" id="dotS" hidden></span></button>
+  <button data-tab="me"><b>🙂</b>我</button>
+</div></nav>
+<div class="sheet" id="sheet"><div class="box" id="sheetBox"></div></div>
+<div id="toast"></div>
+<input type="file" id="filePick" accept="image/*" hidden>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}</script>
+<script type="module">
+/* =========================================================
+   伺服器市集：給麥塊原味生存伺服器用的交易 App
+   - 賣家開店（馬上開門，管理員可以下架）、上架商品或委託（蓋建築、紅石機器…），自己拍遊戲截圖、自己定價
+   - 價格用遊戲裡的東西（鑽石、綠寶石、鐵錠…），付錢、交貨在遊戲裡做
+   - 買家下單，訂單存在雲端，店家每改一步買家馬上看到
+   - 還沒貼 SQL 的時候是「試玩模式」：資料只存在這支手機
+   ========================================================= */
+const SUPABASE_URL = 'https://mfaskrjcxofwkusrzkhb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_XfsYJu9TUcctWxQX57P2Vw_JPoD1EfK';   /* 這把 publishable key 本來就是放在網頁上的；能改什麼由資料庫的權限決定 */
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- 遊戲裡的貨幣（圖示是自己畫的簡單形狀） ---------- */
+const CUR = { diamond: ['鑽石', '#4fd6d0', 'gem'], emerald: ['綠寶石', '#2fbf5a', 'hex'], iron: ['鐵錠', '#cfd3d6', 'ingot'], gold: ['金錠', '#f2c230', 'ingot'], netherite: ['獄髓錠', '#4a4044', 'ingot'], copper: ['銅錠', '#e07a45', 'ingot'], lapis: ['青金石', '#2f5fd0', 'dot'], redstone: ['紅石', '#d8312a', 'dot'], twd: ['新台幣', '#4caf6a', 'cash'] };
+const CUR_ORDER = ['diamond', 'emerald', 'iron', 'gold', 'netherite', 'copper', 'lapis', 'redstone', 'twd'];
+function curIcon(k) { if (!CUR[k]) return `<svg class="cur" viewBox="0 0 16 16"><path d="M2 5 8 2l6 3v6l-6 3-6-3Z" fill="#c8a46a" stroke="#7a5a2a" stroke-width="1.2"/><path d="M2 5l6 3 6-3M8 8v6" fill="none" stroke="#7a5a2a" stroke-width="1.1"/></svg>`; const [, c, sh] = CUR[k], d = shade(c, -0.35), l = shade(c, 0.35);
+  const body = sh === 'cash' ? `<rect x="1" y="4" width="14" height="8" rx="1.5" fill="${c}" stroke="${d}" stroke-width="1.2"/><circle cx="8" cy="8" r="2.2" fill="${l}"/>` : sh === 'gem' ? `<path d="M8 1 15 7 8 15 1 7Z" fill="${c}" stroke="${d}" stroke-width="1.2"/><path d="M8 1 5 7h6Z" fill="${l}"/>` : sh === 'hex' ? `<path d="M8 1 14 4.5v7L8 15 2 11.5v-7Z" fill="${c}" stroke="${d}" stroke-width="1.2"/><path d="M8 4 11 6v4L8 12 5 10V6Z" fill="${l}"/>` : sh === 'ingot' ? `<path d="M3 6h10l2 6H1Z" fill="${c}" stroke="${d}" stroke-width="1.2"/><path d="M4.5 7.2h7l.6 1.6H3.9Z" fill="${l}"/>` : `<circle cx="8" cy="8" r="6" fill="${c}" stroke="${d}" stroke-width="1.2"/><circle cx="6" cy="6" r="2" fill="${l}"/>`;
+  return `<svg class="cur" viewBox="0 0 16 16" aria-label="${CUR[k] ? CUR[k][0] : ''}">${body}</svg>`; }
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k); return `rgb(${f(r)},${f(g)},${f(b)})`; }
+const curName = k => CUR[k] ? CUR[k][0] : String(k || '');
+const money = (n, k) => `<span class="price">${curIcon(k)}${n}<span class="small muted">${esc(curName(k))}</span></span>`;
+const payOpts = p => [{ price: p.price, cur: p.cur }].concat((p.alts || []).filter(a => a && a.cur));
+const moneyOr = p => payOpts(p).map(o => money(o.price, o.cur)).join('<span class="small muted" style="margin:0 2px">或</span>');
+const moneyAll = tot => { const ks = CUR_ORDER.filter(k => tot[k]).concat(Object.keys(tot).filter(k => !CUR[k] && tot[k])); return ks.length ? ks.map(k => money(tot[k], k)).join(' ') : '<span class="price">免費</span>'; };
+
+const CATS = [['res', '⛏️', '資源礦物'], ['block', '🧱', '方塊建材'], ['tool', '🪓', '工具'], ['gear', '🛡️', '武器盔甲'], ['book', '📕', '附魔書'], ['potion', '🧪', '藥水'], ['food', '🍞', '食物'], ['farm', '🌾', '農作物'], ['mob', '🐑', '生物'], ['redstone', '⚙️', '紅石機器'], ['build', '🏠', '建築委託'], ['trim', '📜', '鍛造模板'], ['sherd', '🏺', '陶器碎片'], ['other', '📦', '其他']];
+const WORK_CATS = ['redstone', 'build', 'other'];   /* 要人「做」的分類：才需要材料、教學連結 */
+const CAT = Object.fromEntries(CATS.map(c => [c[0], c]));
+const DIMS = ['世界出生點', '主世界', '地獄', '終界'], SPAWN = '世界出生點';
+const ST = { new: ['等店家接單', 'new'], accepted: ['店家處理中', 'wait'], ready: ['可以交貨了', 'ok'], done: ['交易完成', 'ok'], cancelled: ['已取消', 'bad'] };
+const STS = { accepted: '施工中', ready: '完工，等你驗收' };   /* 委託單的說法 */
+const METH = { pickup: ['🤝', '約時間當面交'], chest: ['📦', '到店裡的取貨箱拿'], delivery: ['🚚', '送到我的座標'] };
+
+/* ---------- 小工具 ---------- */
+function toast(t, ms = 2400) { const e = $('#toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, ms); }
+function ago(t) { const s = (Date.now() - new Date(t).getTime()) / 1000; return s < 60 ? '剛剛' : s < 3600 ? Math.floor(s / 60) + ' 分鐘前' : s < 86400 ? Math.floor(s / 3600) + ' 小時前' : new Date(t).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' }); }
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('手機空間不夠，存不進去'); } } };
+const uid4 = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+function beep() { try { const A = beep.a || (beep.a = new (window.AudioContext || window.webkitAudioContext)()); [880, 1175, 1568].forEach((f, i) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.12, A.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.001, A.currentTime + i * 0.12 + 0.25); o.connect(g).connect(A.destination); o.start(A.currentTime + i * 0.12); o.stop(A.currentTime + i * 0.12 + 0.3); }); } catch (e) {} try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} }
+function notify(t, b) { beep(); toast(t + (b ? '：' + b : ''), 3500); try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(t, { body: b || '' }); } catch (e) {} }
+/* 照片縮小：最長邊 1080，存成 jpg */
+async function shrink(file, max = 1080, q = 0.82) { const url = URL.createObjectURL(file); try { const img = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = url; }); const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', q)); } finally { URL.revokeObjectURL(url); } }
+const blobUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+function pickPhoto() { return new Promise(res => { const f = $('#filePick'); f.value = ''; f.onchange = () => res(f.files && f.files[0] || null); f.click(); }); }
+const coordStr = (d, x, y, z) => [d, x, y, z].every(v => String(v).trim() !== '') ? `${d} ${x} ${y} ${z}` : '';
+const coordParse = s => { if (String(s || '').startsWith(SPAWN)) return { d: SPAWN, x: '', y: '', z: '' }; const m = String(s || '').match(/^(主世界|地獄|終界)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/); return m ? { d: m[1], x: m[2], y: m[3], z: m[4] } : { d: '主世界', x: '', y: '', z: '' }; };
+const coordInputs = (pre, s) => { const c = coordParse(s); return `<div class="coord"><select id="${pre}D" onchange="['X','Y','Z'].forEach(k=>document.getElementById('${pre}'+k).style.display=this.value==='${SPAWN}'?'none':'')">${DIMS.map(d => `<option ${d === c.d ? 'selected' : ''}>${d}</option>`).join('')}</select>${['X', 'Y', 'Z'].map(k => `<input id="${pre}${k}" inputmode="numeric" placeholder="${k}" value="${esc(c[k.toLowerCase()])}" style="${c.d === SPAWN ? 'display:none' : ''}">`).join('')}</div>`; };
+const coordRead = pre => $('#' + pre + 'D').value === SPAWN ? SPAWN : coordStr($('#' + pre + 'D').value, $('#' + pre + 'X').value.trim(), $('#' + pre + 'Y').value.trim(), $('#' + pre + 'Z').value.trim());
+/* 用什麼付：常見的幾種＋「其他」自己打（例如鞘翅、橡木原木） */
+const curPick = (id, v) => { const custom = v && !CUR[v]; return `<select id="${id}" onchange="document.getElementById('${id}T').style.display=this.value==='_'?'':'none'">${CUR_ORDER.map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${k === 'twd' ? '💵 新台幣（真錢）' : CUR[k][0]}</option>`).join('')}<option value="_" ${custom ? 'selected' : ''}>其他（自己打）</option></select><input id="${id}T" maxlength="20" placeholder="例如：鞘翅、橡木原木" value="${custom ? esc(v) : ''}" style="margin-top:6px;${custom ? '' : 'display:none'}">`; };
+const curRead = id => { const v = document.getElementById(id).value; return v === '_' ? (document.getElementById(id + 'T').value.trim() || '') : v; };
+/* 原創像素圖示（自己一格一格排的，不是遊戲的圖）：只寫填色，描邊程式自動加 */
+const PPAL = { a:'#8a5a35', A:'#b07a48', b:'#5b3a22', g:'#9aa3ab', G:'#d5dbe0', h:'#6d757c', r:'#c8432f', R:'#e2654e', w:'#f2ead8', W:'#fffaf0', y:'#e0b44a', Y:'#f5d77a', e:'#3f9a4a', E:'#6cc46f', c:'#4fbfd6', C:'#a8ecf5', p:'#8f5cc8', P:'#c49cf0', k:'#4a4044', K:'#6d6266', t:'#d98b4a', T:'#f0b277', s:'#e9e4da', S:'#ffffff', n:'#5a3a22', l:'#7a8a3a' };
+const PIX = {"res":"..............|...GGGGGGG....|..GggggggggG..|.Ggh.....hggG.|.gh...aa...hg.|......aa......|.....aa.......|.....aa.......|....aa........|....aa........|...aa.........|...aa.........|..bb..........|..............","block":"..............|.RRRRRrRRRRRr.|.rrrrrrrrrrrr.|.RRrRRRRRrRRR.|.rrrrrrrrrrrr.|.RRRRRrRRRRRr.|.rrrrrrrrrrrr.|.RRrRRRRRrRRR.|.rrrrrrrrrrrr.|.RRRRRrRRRRRr.|.rrrrrrrrrrrr.|..............|..............|..............","tool":"..............|.....GGGG.....|....GggggGa...|...Ggggggaa...|...gggggaa....|...ggggaag....|....hhaaggh...|.....aa.hh....|....aa........|....aa........|...aa.........|...aa.........|..bb..........|..............","gear":"..............|..aaaaaaaaaa..|..aGggggggGa..|..agggggggga..|..agggyyggga..|..aggyyyyyga..|..agggyyggga..|..agggyyggga..|...agggggga...|...aggggga....|....agggga....|.....agga.....|......aa......|..............","book":"..............|..rrrrrrrrr...|..rRRRRRRRRr..|..rRRRRRRRRr..|..rRRyyyRRRr..|..rRRyRyRRRr..|..rRRyyyRRRr..|..rRRRRRRRRr..|..rRRRRRRRRr..|..rRRRRRRRRr..|..rrrrrrrrrrW.|...WwwwwwwwwW.|....WWWWWWWW..|..............","potion":"..............|......aa......|......aa......|.....GGGG.....|......CC......|.....CCCC.....|....CCCCCC....|...CPPPPPPC...|...PPPPPPPP...|...PPpPPPPP...|...PPPPPPpP...|....PPPPPP....|.....pppp.....|..............","food":"..............|..............|....TTTTTT....|...TttttttT...|..TtTttTttTt..|..tttTttTttt..|.Ttttttttttta.|.ttttttttttta.|.aaaaaaaaaaaa.|..aaaaaaaaaa..|..............|..............|..............|..............","farm":"..............|...y....y.....|..yYy..yYy..y.|..yYy..yYy.yYy|...y.y..y..yYy|...yYy.yy...y.|....y.yYy..y..|....l..y..l...|.....l.l.l....|.....l.l.l....|......lll.....|......lll.....|......lll.....|..............","mob":"..............|..............|....SSSSSS....|..SSsSSsSSSS..|.SSSSSSSSSSkk.|.SsSSSSSSSSKkk|.SSSSSsSSSSkKk|..SSSSSSSSSkk.|...SSSSSSSS...|...kk....kk...|...kk....kk...|..............|..............|..............","redstone":"..............|.....rr.......|..rr.rr.rr....|..rrrRRrrr....|...rR..Rr.....|.rrR....Rrr...|.rrR....Rrr...|...rR..Rr.....|..rrrRRrrr....|..rr.rr.rr....|.....rr.......|..............|..............|..............","build":"..............|......rr......|.....rRRr.....|....rRRRRr....|...rRRRRRRr...|..rRRRRRRRRr..|.rrrrrrrrrrrr.|..AAAAAAAAAA..|..AccAAAAccA..|..AccAaaAccA..|..AAAAaaAAAA..|..AAAAaaAAAA..|..............|..............","other":"..............|..............|..aaaaaaaaaa..|.aAAAAAAAAAAa.|.aAAAAAAAAAAa.|.bbbbbyybbbbb.|.aAAAAyyAAAAa.|.aAAAAAAAAAAa.|.aAAAAAAAAAAa.|.aAAAAAAAAAAa.|.aaaaaaaaaaaa.|..............|..............|..............","trim":"..............|...ssssssss...|..sGGGGGGGGs..|..sGccGGccGs..|..sGcGccGcGs..|..sGGccccGGs..|..sGGGccGGGs..|..sGGccccGGs..|..sGcGccGcGs..|..sGccGGccGs..|..sGGGGGGGGs..|...hhhhhhhh...|..............|..............","sherd":"..............|..............|.......tt.....|......tTTt....|.....tTTTTt...|....tTTnnTTt..|...tTTnTTnTTt.|..tTTTnnnnTTt.|.tTTTTTnnTTTt.|.ttTTTTTTTTt..|..tttttTTTt...|.......ttt....|..............|..............","diamond":"..............|..............|....CCCCCC....|...CSSccccC...|..CSccccccccC.|..cccccccccc..|...cccccccc...|....cccccc....|.....cccc.....|......cc......|..............|..............|..............|..............","emerald":"..............|......EE......|.....EEeE.....|....EESeee....|...EESeeeee...|...EEeeeeee...|...eeeeeeee...|....eeeeee....|.....eeee.....|......ee......|..............|..............|..............|..............","iron":"..............|..............|..............|.....GGGGGGG..|....GSGGGGGg..|...GSGGGGGgg..|..GGGGGGGggg..|..ggggggggg...|..hhhhhhhh....|..............|..............|..............|..............|..............","sword":"..............|...........GG.|..........GSG.|.........GSG..|........GSG...|.......GSG....|......GSG.....|..y..GSG......|...yGSG.......|....yG........|...aay........|..aa..y.......|.bb...........|..............","apple":"..............|.......a.E....|.......aEE....|....RRraRR....|...RSRRRRRr...|..RSRRRRRRRr..|..RRRRRRRRRr..|..RRRRRRRRrr..|..rRRRRRRRrr..|...rrRRRRrr...|....rrrrrr....|..............|..............|..............","meat":"..............|..............|....rrrrr.....|...rRRRRRr....|..rRRwRRRRr...|..rRRRRRwRr...|..rRRRRRRRr...|...rRRRRRrsss.|....rrrrrsSSs.|.........sss..|..............|..............|..............|..............","fish":"..............|..............|..............|....cccccc....|...cCCCCCCc..c|..cSkCCCCCCccc|..cCCCCCCCCccc|...cCCCCCCc..c|....cccccc....|..............|..............|..............|..............|..............","wood":"..............|....aaaaaa....|...aTTTTTTa...|..aTtTTTTtTa..|..aTTtttTTTa..|..aaTTTTTTaa..|..aaaaaaaaaa..|..abaabaabaa..|..aabaabaaba..|..abaabaabaa..|..aabaabaaba..|...aaaaaaaa...|..............|.............."};
+const PIX_VAR = { gold: ['iron', { G: '#f5d77a', S: '#fffaf0', g: '#e0b44a', h: '#a87a1e' }], copper: ['iron', { G: '#f0b277', S: '#ffe2c4', g: '#d98b4a', h: '#9a5a2a' }], netherite: ['iron', { G: '#6d6266', S: '#9a8e92', g: '#4a4044', h: '#2e2629' }] };
+const PIX_C = {};
+function pixSrc(key) { if (PIX_C[key]) return PIX_C[key]; let map = PIX[key], pal = PPAL; if (!map && PIX_VAR[key]) { map = PIX[PIX_VAR[key][0]]; pal = Object.assign({}, PPAL, PIX_VAR[key][1]); } if (!map) map = PIX.other;
+  const M = map.split('|'), H = M.length + 2, W = M[0].length + 2, cell = (x, y) => (y >= 1 && y <= M.length && x >= 1 && x <= M[0].length) ? M[y - 1][x - 1] : '.'; let r = '';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const ch = cell(x, y); if (ch !== '.' && pal[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[ch]}"/>`;
+    else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const c = cell(x + dx, y + dy); return c !== '.' && pal[c]; })) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="#3b2416"/>`; }
+  return (PIX_C[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${r}</svg>`)); }
+/* 名字裡有這些字就用對應的像素圖（越前面越優先，所以「鑽石劍」是劍）；都沒有就用分類的圖 */
+const PIX_KEY = [['模板', 'trim'], ['碎片', 'sherd'], ['陶片', 'sherd'], ['機', 'redstone'], ['塔', 'redstone'], ['書', 'book'], ['劍', 'sword'], ['盾', 'gear'], ['盔甲', 'gear'], ['頭盔', 'gear'], ['胸甲', 'gear'], ['鎬', 'res'], ['斧', 'tool'], ['鏟', 'tool'], ['鋤', 'tool'], ['剪刀', 'tool'], ['藥水', 'potion'],
+  ['麵包', 'food'], ['蘋果', 'apple'], ['牛排', 'meat'], ['豬排', 'meat'], ['肉', 'meat'], ['魚', 'fish'], ['鮭', 'fish'], ['鱈', 'fish'], ['小麥', 'farm'], ['甘蔗', 'farm'], ['胡蘿蔔', 'farm'], ['馬鈴薯', 'farm'], ['羊', 'mob'], ['村民', 'mob'],
+  ['紅石', 'redstone'], ['房', 'build'], ['屋', 'build'], ['城堡', 'build'], ['倉庫', 'build'], ['鑽石', 'diamond'], ['綠寶石', 'emerald'], ['獄髓', 'netherite'], ['金錠', 'gold'], ['金', 'gold'], ['鐵', 'iron'], ['銅', 'copper'],
+  ['原木', 'wood'], ['木頭', 'wood'], ['木', 'wood'], ['磚', 'block'], ['石', 'block'], ['玻璃', 'block'], ['箱', 'other']];
+function pixFor(name, cat) { const n = String(name || ''); for (const [k, v] of PIX_KEY) if (n.includes(k)) return v; return PIX[cat] ? cat : 'other'; }
+const pixImg = (key, px, extra = '') => `<img src="${pixSrc(key)}" alt="" style="width:${px}px;height:${px}px;image-rendering:pixelated;flex:none;${extra}">`;
+/* 沒有照片時，照名字自動配一個圖示（手機內建的表情圖示；越前面越優先，所以「鑽石劍」會是劍） */
+const AUTO_ICON = [['模板', '📜'], ['碎片', '🏺'], ['陶片', '🏺'], ['鞘翅', '🪽'], ['圖騰', '🗿'], ['附魔書', '📕'], ['書架', '📚'], ['書', '📖'], ['劍', '🗡️'], ['斧', '🪓'], ['鎬', '⛏️'], ['鋤', '🌾'], ['鏟', '🪏'], ['弓', '🏹'], ['弩', '🏹'], ['箭', '➶'], ['三叉戟', '🔱'], ['盾', '🛡️'],
+  ['頭盔', '🪖'], ['靴', '🥾'], ['胸甲', '🦺'], ['護腿', '👖'], ['盔甲', '🦺'], ['藥水', '🧪'], ['釣竿', '🎣'], ['船', '🛶'], ['礦車', '🛒'], ['鐵軌', '🛤️'], ['鞍', '🐎'], ['地圖', '🗺️'], ['指南針', '🧭'], ['時鐘', '🕰️'], ['桶', '🪣'], ['床', '🛏️'],
+  ['火把', '🔥'], ['燈籠', '🏮'], ['炸藥', '🧨'], ['TNT', '🧨'], ['煙火', '🎆'], ['火箭', '🎆'], ['終界珍珠', '🔮'], ['珍珠', '🔮'], ['經驗', '✨'],
+  ['金蘋果', '🍏'], ['蘋果', '🍎'], ['麵包', '🍞'], ['蛋糕', '🎂'], ['餅乾', '🍪'], ['牛排', '🥩'], ['肉', '🍖'], ['雞', '🍗'], ['魚', '🐟'], ['胡蘿蔔', '🥕'], ['紅蘿蔔', '🥕'], ['馬鈴薯', '🥔'], ['小麥', '🌾'], ['甘蔗', '🎋'], ['西瓜', '🍉'], ['南瓜', '🎃'], ['蜂蜜', '🍯'], ['糖', '🍬'], ['蘑菇', '🍄'], ['可可', '🍫'],
+  ['村民', '🧑‍🌾'], ['馬', '🐴'], ['狗', '🐕'], ['狼', '🐺'], ['貓', '🐈'], ['羊', '🐑'], ['牛', '🐄'], ['豬', '🐖'], ['蜜蜂', '🐝'], ['蛋', '🥚'], ['骨', '🦴'], ['羊毛', '🧶'], ['線', '🧵'], ['皮革', '🟫'],
+  ['房子', '🏠'], ['屋', '🏠'], ['城堡', '🏰'], ['建築', '🏗️'], ['農場', '🌾'], ['刷怪', '👾'], ['刷鐵', '🤖'], ['機', '⚙️'], ['紅石', '🔴'],
+  ['鑽石', '💎'], ['綠寶石', '💚'], ['獄髓', '⬛'], ['金', '🪙'], ['鐵', '🔩'], ['銅', '🟠'], ['煤', '⚫'], ['青金石', '🔵'], ['石英', '⬜'], ['黑曜石', '🟪'], ['紫水晶', '🔮'],
+  ['樹苗', '🌱'], ['花', '🌸'], ['葉', '🍃'], ['竹', '🎍'], ['仙人掌', '🌵'], ['木', '🪵'], ['原木', '🪵'], ['玻璃', '🪟'], ['冰', '🧊'], ['雪', '❄️'], ['沙', '🏖️'], ['泥', '🟫'], ['土', '🟫'], ['磚', '🧱'], ['石', '🪨'], ['羽毛', '🪶'], ['粉', '✨']];
+const pixIcon = (cat, px) => pixImg(PIX[cat] ? cat : 'other', px);
+const autoIcon = name => { const n = String(name || ''); for (const [k, e] of AUTO_ICON) if (n.includes(k)) return e; return ''; };
+function thumb(photo, cat, cls = '', name = '') { return photo ? `<img class="thumb ${cls}" src="${esc(photo)}" alt="" loading="lazy">` : `<div class="thumb ${cls}"><img src="${pixSrc(pixFor(name, cat))}" alt="" style="width:64%;height:64%;object-fit:contain;image-rendering:pixelated"></div>`; }
+
+/* =========================================================
+   資料：雲端（Supabase）或試玩（這支手機）
+   ========================================================= */
+const API = { mode: 'local', uid: null };
+
+/* ---- 試玩模式：資料存在這支手機（同一支手機開兩個分頁也會同步） ---- */
+const Local = (() => { const K = 'mcshop.demo', bc = 'BroadcastChannel' in window ? new BroadcastChannel('mcshop') : null; let subs = [];
+  const db = () => LS.get(K, { stores: [], products: [], orders: [], admins: [], profiles: {} }), put = d => { LS.set(K, d); bc && bc.postMessage(1); subs.forEach(f => f()); };
+  if (bc) bc.onmessage = () => subs.forEach(f => f());
+  const me = () => API.uid, now = () => new Date().toISOString(), err = m => { throw new Error(m); };
+  return {
+    async init() { let u = LS.get('mcshop.uid', null); if (!u) { u = uid4(); LS.set('mcshop.uid', u); } API.uid = u; },
+    async profile() { return db().profiles[me()] || { name: '', phone: '', home: '' }; },
+    async saveProfile(p) { const d = db(); d.profiles[me()] = Object.assign({}, d.profiles[me()], p); put(d); },
+    async stores() { return db().stores.filter(s => s.status === 'open'); },
+    async store(id) { return db().stores.find(s => s.id === id) || null; },
+    async myStore() { return db().stores.find(s => s.owner === me()) || null; },
+    async createStore(s) { const d = db(); if (d.stores.find(x => x.owner === me())) err('你已經有一間店了'); const n = Object.assign({ id: uid4(), owner: me(), status: 'open', paused: false, created_at: now() }, s); d.stores.push(n); put(d); return n; },
+    async updateStore(id, s) { const d = db(), x = d.stores.find(v => v.id === id && v.owner === me()); if (!x) err('找不到店'); delete s.status; delete s.owner; Object.assign(x, s); put(d); return x; },
+    async products(storeId, all) { const d = db(); return d.products.filter(p => p.store_id === storeId && (all || p.active)).sort((a, b) => a.sort - b.sort || (a.created_at < b.created_at ? -1 : 1)); },
+    async allProducts() { const d = db(), open = new Set(d.stores.filter(s => s.status === 'open').map(s => s.id)); return d.products.filter(p => p.active && open.has(p.store_id)); },
+    async saveProduct(p) { const d = db(), s = d.stores.find(v => v.id === p.store_id && v.owner === me()); if (!s) err('只有店主可以上架'); if (p.id) { Object.assign(d.products.find(v => v.id === p.id), p); } else { p = Object.assign({ id: uid4(), active: true, sort: 0, created_at: now() }, p); d.products.push(p); } put(d); return p; },
+    async deleteProduct(id) { const d = db(); d.products = d.products.filter(p => p.id !== id); put(d); },
+    async upload(blob) { return await blobUrl(await shrink(blob, 640, 0.75)); },
+    async placeOrder(storeId, items, method, address, note, name, phone) { const d = db(), s = d.stores.find(v => v.id === storeId); if (!s || s.status !== 'open') err('這家店目前沒有營業'); if (s.paused) err('這家店暫停接單中'); if (!name) err('請填遊戲 ID');
+      const arr = [], tot = {}; for (const it of items) { const p = d.products.find(v => v.id === it.id); if (!p || !p.active) err('有商品已經下架了'); const q = Math.max(1, Math.min(999, it.qty | 0)); if (p.stock != null) { if (p.stock < q) err(`「${p.name}」只剩 ${p.stock} 個`); p.stock -= q; } arr.push({ id: p.id, name: p.name, cat: p.category, kind: p.kind, eta: p.eta, price: p.price, cur: p.cur, unit: p.unit, qty: q, photo: p.photo, note: it.note || '', mats: it.mats || '' }); const op = payOpts(p)[Math.max(0, Math.min(payOpts(p).length - 1, it.pay | 0))]; arr[arr.length - 1].price = op.price; arr[arr.length - 1].cur = op.cur; tot[op.cur] = (tot[op.cur] || 0) + op.price * q; }
+      let fee = 0; if (method === 'delivery' && s.delivery_fee > 0) { fee = s.delivery_fee; tot[s.fee_cur] = (tot[s.fee_cur] || 0) + fee; }
+      const o = { id: uid4(), no: Math.random().toString(16).slice(2, 8).toUpperCase(), store_id: storeId, buyer: me(), buyer_name: name, buyer_phone: phone, items: arr, fee, totals: tot, method, address, note, status: 'new', reason: '', log: [{ s: 'new', t: now() }], created_at: now(), updated_at: now() }; d.orders.push(o); d.profiles[me()] = Object.assign({}, d.profiles[me()], { name, phone }); put(d); return o; },
+    async myOrders() { return db().orders.filter(o => o.buyer === me()).sort((a, b) => a.created_at < b.created_at ? 1 : -1); },
+    async storeOrders(storeId) { return db().orders.filter(o => o.store_id === storeId).sort((a, b) => a.created_at < b.created_at ? 1 : -1); },
+    async order(id) { return db().orders.find(o => o.id === id) || null; },
+    async setStatus(id, st, reason) { const d = db(), o = d.orders.find(v => v.id === id); if (!o) err('找不到訂單'); const s = d.stores.find(v => v.id === o.store_id), own = s && s.owner === me();
+      const ok = own ? (o.status === 'new' && ['accepted', 'cancelled'].includes(st)) || (o.status === 'accepted' && ['ready', 'cancelled'].includes(st)) || (o.status === 'ready' && ['done', 'cancelled'].includes(st)) : o.buyer === me() && o.status === 'new' && st === 'cancelled';
+      if (!ok) err('這張訂單現在不能改成這個狀態'); if (st === 'cancelled') for (const it of o.items) { const p = d.products.find(v => v.id === it.id); if (p && p.stock != null) p.stock += it.qty; }
+      o.status = st; o.reason = reason || ''; o.updated_at = now(); o.log.push({ s: st, t: now(), by: own ? 'store' : 'buyer' }); put(d); return o; },
+    async adminState() { const d = db(); return { has_admin: d.admins.length > 0, me: d.admins.includes(me()) }; },
+    async claimAdmin() { const d = db(); if (d.admins.length) err('已經有管理員了'); d.admins.push(me()); put(d); },
+    async adminStores() { return db().stores.slice().reverse(); },
+    async adminSet(id, st) { const d = db(); if (!d.admins.includes(me())) err('只有管理員可以審核'); d.stores.find(s => s.id === id).status = st; put(d); },
+    async reqs() { return (db().reqs || []).slice().sort((a, b) => a.created_at < b.created_at ? 1 : -1); },
+    async req(id) { return (db().reqs || []).find(r => r.id === id) || null; },
+    async saveReq(r) { const d = db(); d.reqs = d.reqs || []; if (r.id) { const x = d.reqs.find(v => v.id === r.id && v.owner === me()); if (!x) err('只有發委託的人可以改'); ['status', 'owner', 'taker', 'log'].forEach(k => delete r[k]); Object.assign(x, r, { updated_at: now() }); put(d); return x; }
+      const n = Object.assign({ id: uid4(), owner: me(), status: 'open', taker: null, taker_name: '', price: null, price_cur: '', log: [{ s: 'open', t: now() }], created_at: now(), updated_at: now() }, r); d.reqs.push(n); put(d); return n; },
+    async offers(reqId) { return (db().offers || []).filter(o => o.req_id === reqId).sort((a, b) => a.created_at < b.created_at ? -1 : 1); },
+    async saveOffer(o) { const d = db(); d.offers = d.offers || []; const r = (d.reqs || []).find(v => v.id === o.req_id); if (!r || r.status !== 'open') err('這個委託已經有人接了'); if (r.owner === me()) err('不能接自己的委託');
+      const x = d.offers.find(v => v.req_id === o.req_id && v.user_id === me()); if (x) Object.assign(x, o); else d.offers.push(Object.assign({ id: uid4(), user_id: me(), created_at: now() }, o)); put(d); },
+    async delOffer(id) { const d = db(); d.offers = (d.offers || []).filter(o => !(o.id === id && o.user_id === me())); put(d); },
+    async reqAccept(reqId, offerId) { const d = db(), r = d.reqs.find(v => v.id === reqId), o = d.offers.find(v => v.id === offerId); if (!r || r.owner !== me()) err('只有發委託的人可以選'); if (r.status !== 'open') err('這個委託已經有人接了');
+      Object.assign(r, { status: 'taken', taker: o.user_id, taker_name: o.name, taker_contact: o.contact, price: o.price, price_cur: o.cur, updated_at: now() }); r.log.push({ s: 'taken', t: now(), who: o.name }); put(d); },
+    async reqStatus(reqId, st) { const d = db(), r = d.reqs.find(v => v.id === reqId), own = r.owner === me(), tk = r.taker === me();
+      const ok = (own && st === 'cancelled' && ['open', 'taken'].includes(r.status)) || (own && st === 'done' && ['taken', 'delivered'].includes(r.status)) || (tk && st === 'delivered' && r.status === 'taken') || (tk && st === 'open' && r.status === 'taken'); if (!ok) err('這個委託現在不能改成這個狀態');
+      if (st === 'open') { d.offers = d.offers.filter(o => !(o.req_id === reqId && o.user_id === r.taker)); Object.assign(r, { taker: null, taker_name: '', taker_contact: '', price: null, price_cur: '' }); r.log.push({ s: 'giveup', t: now() }); } else r.log.push({ s: st, t: now() }); r.status = st; r.updated_at = now(); put(d); },
+    async msgs(oid) { return (db().msgs || []).filter(m => m.order_id === oid); },
+    async sendMsg(oid, who, name, body) { const d = db(); d.msgs = d.msgs || []; const m = { id: uid4(), order_id: oid, sender: me(), who, name, body, created_at: now() }; d.msgs.push(m); LS.set(K, d); bc && bc.postMessage(1); subs.forEach(f => f({ table: 'shop_msgs', new: m })); return m; },
+    async adminResetPw() { err('試玩模式不能重設密碼'); },
+    subscribe(f) { subs.push(f); },
+    account: () => ({ anon: true }), async setLogin() { err('試玩模式不能設定登入'); }, async login() { err('試玩模式不能登入'); }, async bindEmail() { err('試玩模式不能綁 Email，等管理員貼上 SQL 之後再綁'); }, async loginEmail() { err('試玩模式不能用 Email 登入'); },
+  }; })();
+
+/* ---- 雲端模式 ---- */
+const Cloud = (() => { let sb = null, user = null, subs = [], ch = null; const err = e => { throw new Error(friendly(e)); };
+  function friendly(e) { const m = String(e && e.message || e); if (/JWT|session|not authenticated/i.test(m)) return '登入過期了，重新整理一下'; if (/Failed to fetch|NetworkError/i.test(m)) return '網路不穩，再試一次'; if (/rate|seconds/i.test(m)) return '太頻繁了，等一下再試'; return m; }
+  const T = t => sb.from(t), chk = ({ data, error }) => { if (error) err(error); return data; };
+  return {
+    async init() { const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm'); sb = mod.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit', storageKey: 'mcshop.auth', lock: async (n, t, fn) => await fn() } });
+      let { data } = await sb.auth.getSession(); if (!data.session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; data = { session: r.data.session }; }
+      user = data.session.user; API.uid = user.id;
+      try { const g = await sb.auth.getUser(); if (g.data && g.data.user) user = g.data.user; } catch (e) {}   /* 在別的瀏覽器點了確認信，這裡也要看到已經綁好 */
+      const t = await T('shop_stores').select('id').limit(1); if (t.error) { const missing = /42P01|PGRST20|does not exist|schema cache/i.test((t.error.code || '') + ' ' + (t.error.message || '')); const e = new Error(missing ? 'nosql' : 'net'); if (missing) Cloud.noSql = true; throw e; }
+      sb.auth.onAuthStateChange((ev, s) => { if (s && s.user && s.user.id !== API.uid) location.reload(); else if (s && s.user) user = s.user; });
+      ch = sb.channel('shop-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'shop_orders' }, p => subs.forEach(f => f(p))).on('postgres_changes', { event: '*', schema: 'public', table: 'shop_requests' }, p => subs.forEach(f => f(p))).on('postgres_changes', { event: '*', schema: 'public', table: 'shop_offers' }, p => subs.forEach(f => f(p))).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'shop_msgs' }, p => subs.forEach(f => f(p))).subscribe();
+      setInterval(() => { if (!document.hidden) subs.forEach(f => f(null)); }, 20000); },
+    async profile() { const d = chk(await T('shop_profiles').select('*').eq('user_id', API.uid).maybeSingle()); return d || { name: '', phone: '', home: '' }; },
+    async saveProfile(p) { chk(await T('shop_profiles').upsert(Object.assign({ user_id: API.uid, updated_at: new Date().toISOString() }, p))); },
+    async stores() { return chk(await T('shop_stores').select('*').eq('status', 'open').order('created_at')); },
+    async store(id) { return chk(await T('shop_stores').select('*').eq('id', id).maybeSingle()); },
+    async myStore() { return chk(await T('shop_stores').select('*').eq('owner', API.uid).order('created_at').limit(1).maybeSingle()); },
+    async createStore(s) { return chk(await T('shop_stores').insert(Object.assign({ owner: API.uid, status: 'open' }, s)).select().single()); },
+    async updateStore(id, s) { delete s.status; delete s.owner; return chk(await T('shop_stores').update(s).eq('id', id).select().single()); },
+    async products(storeId, all) { let q = T('shop_products').select('*').eq('store_id', storeId); if (!all) q = q.eq('active', true); return chk(await q.order('sort').order('created_at')); },
+    async allProducts() { return chk(await T('shop_products').select('*').eq('active', true).order('created_at', { ascending: false }).limit(400)); },
+    async saveProduct(p) { if (p.id) { const id = p.id; const c = Object.assign({}, p); delete c.id; delete c.created_at; return chk(await T('shop_products').update(c).eq('id', id).select().single()); } return chk(await T('shop_products').insert(p).select().single()); },
+    async deleteProduct(id) { chk(await T('shop_products').delete().eq('id', id)); },
+    async upload(blob) { const b = await shrink(blob), path = `${API.uid}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`; const r = await sb.storage.from('shop').upload(path, b, { contentType: 'image/jpeg', upsert: false }); if (r.error) err(r.error); return sb.storage.from('shop').getPublicUrl(path).data.publicUrl; },
+    async placeOrder(storeId, items, method, address, note, name, phone) { return chk(await sb.rpc('shop_place_order', { p_store: storeId, p_items: items, p_method: method, p_address: address, p_note: note, p_name: name, p_phone: phone })); },
+    async myOrders() { return chk(await T('shop_orders').select('*').eq('buyer', API.uid).order('created_at', { ascending: false }).limit(100)); },
+    async storeOrders(storeId) { return chk(await T('shop_orders').select('*').eq('store_id', storeId).order('created_at', { ascending: false }).limit(200)); },
+    async order(id) { return chk(await T('shop_orders').select('*').eq('id', id).maybeSingle()); },
+    async setStatus(id, st, reason) { return chk(await sb.rpc('shop_set_status', { p_order: id, p_status: st, p_reason: reason || '' })); },
+    async adminState() { return chk(await sb.rpc('shop_admin_state')); },
+    async claimAdmin() { chk(await sb.rpc('shop_claim_admin')); },
+    async adminStores() { return chk(await T('shop_stores').select('*').order('created_at', { ascending: false }).limit(300)); },
+    async adminSet(id, st) { chk(await sb.rpc('shop_admin_set', { p_store: id, p_status: st })); },
+    async reqs() { return chk(await T('shop_requests').select('*').order('created_at', { ascending: false }).limit(200)); },
+    async req(id) { return chk(await T('shop_requests').select('*').eq('id', id).maybeSingle()); },
+    async saveReq(r) { if (r.id) { const id = r.id, c = Object.assign({}, r); ['id', 'status', 'owner', 'taker', 'log', 'created_at'].forEach(k => delete c[k]); return chk(await T('shop_requests').update(c).eq('id', id).select().single()); }
+      return chk(await T('shop_requests').insert(Object.assign({ owner: API.uid, log: [{ s: 'open', t: new Date().toISOString() }] }, r)).select().single()); },
+    async offers(reqId) { return chk(await T('shop_offers').select('*').eq('req_id', reqId).order('created_at')); },
+    async saveOffer(o) { chk(await T('shop_offers').upsert(Object.assign({ user_id: API.uid }, o), { onConflict: 'req_id,user_id' })); },
+    async delOffer(id) { chk(await T('shop_offers').delete().eq('id', id)); },
+    async reqAccept(reqId, offerId) { chk(await sb.rpc('shop_req_accept', { p_req: reqId, p_offer: offerId })); },
+    async reqStatus(reqId, st) { chk(await sb.rpc('shop_req_status', { p_req: reqId, p_status: st })); },
+    async msgs(oid) { const r = await T('shop_msgs').select('*').eq('order_id', oid).order('created_at').limit(300); if (r.error && /42P01|PGRST20|does not exist|schema cache/i.test((r.error.code || '') + r.error.message)) return null; return chk(r); },
+    async sendMsg(oid, who, name, body) { return chk(await T('shop_msgs').insert({ order_id: oid, who, name, body }).select().single()); },
+    async adminResetPw(login, pw) { const r = await sb.rpc('shop_admin_reset_pw', { p_login: login, p_pw: pw }); if (r.error && /function|schema cache|PGRST202/i.test(r.error.message)) err('管理員還沒貼 299 那段 SQL'); return chk(r); },
+    subscribe(f) { subs.push(f); },
+    account: () => ({ anon: !user || !user.email, email: user && user.email, pending: user && user.new_email, login: user && user.user_metadata && user.user_metadata.login }),
+    async refreshUser() { const g = await sb.auth.getUser(); if (g.data && g.data.user) user = g.data.user; return user; },
+    async setLogin(name, pw) { const { error } = await sb.auth.updateUser({ email: await loginMail(name), password: pw, data: { login: name } }); if (error) { if (/already|registered|exists/i.test(error.message)) err('這個登入名稱已經有人用了，換一個'); err(error); } await this.refreshUser(); if (!user.email) err('還沒有生效：請管理員到 Supabase 把「Confirm email」關掉'); },
+    async login(name, pw) { const { error } = await sb.auth.signInWithPassword({ email: await loginMail(name), password: pw }); if (error) { if (/invalid|credentials/i.test(error.message)) err('名稱或密碼不對'); err(error); } },
+    async bindEmail(email) { const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: location.origin + location.pathname }); if (error) err(error); },
+    async loginEmail(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } }); if (error) err(error); },
+  }; })();
+
+/* =========================================================
+   畫面
+   ========================================================= */
+const V = { tab: 'home', stack: [], cart: LS.get('mcshop.cart', { store: null, items: [] }), cat: '', q: '', sseg: 'orders', oseg: 'live', prof: null, store: null, seenO: LS.get('mcshop.seenO', {}), seenS: LS.get('mcshop.seenS', 0), seenM: LS.get('mcshop.seenM', {}), chatHook: null };
+const saveCart = () => LS.set('mcshop.cart', V.cart);
+let DB = null;
+function setTitle(t, back) { $('#title').textContent = t; $('#back').hidden = !back; }
+function go(view, arg) { V.stack.push([view, arg]); render(); scrollTo(0, 0); }
+function goBack() { V.stack.pop(); render(); }
+$('#back').onclick = goBack;
+document.querySelectorAll('nav button[data-tab]').forEach(b => b.onclick = () => { V.tab = b.dataset.tab; V.stack = []; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); render(); scrollTo(0, 0); });
+function sheet(html) { $('#sheetBox').innerHTML = html; $('#sheet').classList.add('on'); }
+function closeSheet() { $('#sheet').classList.remove('on'); }
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') { if ($('#sheetBox').querySelector('#sOk,#fOk,#rOk,#oOk,#send') && !confirm('還沒儲存，確定要關掉嗎？')) return; closeSheet(); } };
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message || String(e), 3500); } finally { if (btn) btn.disabled = false; } }
+
+let rBusy = false, rAgain = false;
+async function render() { if (rBusy) { rAgain = true; return; } rBusy = true; try { do { rAgain = false; await render1(); } while (rAgain); } finally { rBusy = false; } }
+async function render1() { const top = V.stack[V.stack.length - 1]; const m = $('#main'); cartBar();
+  try { if (top) { const [v, a] = top; await VIEWS[v](m, a); } else await VIEWS[V.tab](m); } catch (e) { if (rAgain) return; console.error(e); m.innerHTML = `<div class="empty"><b>😵</b>${esc(e.message || e)}<br><br><button class="btn" onclick="location.reload()">重新整理</button></div>`; } }
+
+/* ---------- 購物車列 ---------- */
+function cartTotals(items) { const t = {}; for (const it of items) t[it.cur] = (t[it.cur] || 0) + it.price * it.qty; return t; }
+function cartBar() { const b = $('#cartBar'), n = V.cart.items.reduce((a, i) => a + i.qty, 0), top = V.stack[V.stack.length - 1];
+  if (!n || V.tab !== 'home' || !top || top[0] !== 'store' || top[1] !== V.cart.store) { b.style.display = 'none'; return; }
+  b.style.display = 'block'; b.innerHTML = `<button class="btn full" id="toCheckout" style="display:flex;justify-content:space-between;align-items:center"><span>🧺 ${n} 項</span><span>${moneyAll(cartTotals(V.cart.items))}</span><span>結帳 ›</span></button>`; $('#toCheckout').onclick = checkout; }
+function addCart(store, p, d = 1) { if (V.cart.store && V.cart.store !== store.id && V.cart.items.length) { if (!confirm('購物車裡是別家店的東西，要清掉換成這家嗎？')) return; V.cart = { store: null, items: [] }; }
+  V.cart.store = store.id; const it = V.cart.items.find(i => i.id === p.id); if (it) it.qty = Math.max(0, Math.min(999, it.qty + d)); else if (d > 0) V.cart.items.push({ id: p.id, name: p.name, price: p.price, cur: p.cur, unit: p.unit, kind: p.kind, photo: p.photo, cat: p.category, qty: Math.min(999, d), note: '', mats: p.mats || '', opts: payOpts(p), pay: 0 });
+  V.cart.items = V.cart.items.filter(i => i.qty > 0); if (!V.cart.items.length) V.cart.store = null; saveCart(); }
+
+const VIEWS = {
+  /* ---------- 逛市集 ---------- */
+  async home(m) { setTitle('伺服器市集'); const [stores, prods] = await Promise.all([DB.stores(), DB.allProducts()]); const sById = Object.fromEntries(stores.map(s => [s.id, s]));
+    const q = V.q.trim(), cat = V.cat; let list = prods.filter(p => sById[p.store_id]); if (cat) list = list.filter(p => p.category === cat); if (q) list = list.filter(p => (p.name + p.descr + sById[p.store_id].name).toLowerCase().includes(q.toLowerCase()));
+    const showStores = !q && !cat;
+    m.innerHTML = `${API.mode === 'local' ? `<div class="banner">🧪 <b>試玩模式</b>：資料只存在這支手機。管理員貼上資料庫設定之後，大家就會看到同一個市集、同一張訂單。</div>` : ''}
+      <input id="q" placeholder="🔍 找東西：鐵、附魔書、刷怪塔、房子…" value="${esc(V.q)}">
+      <div class="chips" style="margin-top:8px"><span class="chip ${!cat ? 'on' : ''}" data-cat="">全部</span>${CATS.map(c => `<span class="chip ${cat === c[0] ? 'on' : ''}" data-cat="${c[0]}" style="display:inline-flex;align-items:center;gap:5px">${pixImg(c[0], 18)}${c[2]}</span>`).join('')}</div>
+      ${showStores ? `<h3 style="margin:6px 2px 8px">🏪 店家（${stores.length}）</h3>${stores.length ? stores.map(s => `<div class="card row" data-store="${s.id}" style="cursor:pointer">${thumb(s.photo, s.kind)}<div class="grow"><b>${esc(s.name)}</b> ${s.paused ? '<span class="tag bad">暫停接單</span>' : ''}<div class="muted">${esc((CAT[s.kind] || CAT.other)[2])}${s.address ? ' · 📍' + esc(s.address) : ''}</div><div class="small muted" style="margin-top:2px">${esc(s.intro).slice(0, 60)}</div></div><span style="font-size:20px;color:var(--soft)">›</span></div>`).join('') : `<div class="empty"><b>🏗️</b>還沒有店家開門<br>到「我的店」開第一間店吧</div>`}` : ''}
+      <h3 style="margin:14px 2px 8px">${showStores ? '🆕 最新上架' : '找到 ' + list.length + ' 個'}</h3>
+      ${list.length ? `<div class="grid">${list.slice(0, showStores ? 12 : 200).map(p => pcard(p, sById[p.store_id], true)).join('')}</div>` : `<div class="empty"><b>🔎</b>沒有找到</div>`}`;
+    const qi = $('#q'); qi.oninput = () => { V.q = qi.value; clearTimeout(qi.t); qi.t = setTimeout(() => { const pos = qi.selectionStart; render().then(() => { const n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }); }, 350); };
+    m.querySelectorAll('[data-cat]').forEach(e => e.onclick = () => { V.cat = e.dataset.cat; render(); });
+    m.querySelectorAll('[data-store]').forEach(e => e.onclick = () => go('store', e.dataset.store));
+    m.querySelectorAll('[data-pstore]').forEach(e => e.onclick = () => go('store', e.dataset.pstore)); },
+
+  /* ---------- 一間店 ---------- */
+  async store(m, id) { const [s, ps] = await Promise.all([DB.store(id), DB.products(id)]); if (!s) { m.innerHTML = '<div class="empty"><b>🚪</b>找不到這家店</div>'; return; } setTitle(s.name, true); V.curStore = s;
+    const cats = [...new Set(ps.map(p => p.category))], cur = V.scat && cats.includes(V.scat) ? V.scat : '';
+    const meth = ['pickup', 'chest', 'delivery'].filter(k => s[k]).map(k => `<span class="tag">${METH[k][0]} ${METH[k][1].replace('我的', '買家')}</span>`).join(' ');
+    m.innerHTML = `<div class="card">${thumb(s.photo, s.kind, 'big')}<h2 style="margin:10px 0 4px">${esc(s.name)} ${s.paused ? '<span class="tag bad">暫停接單</span>' : ''}</h2><div class="muted" style="white-space:pre-wrap">${esc(s.intro)}</div>
+      <div class="kv" style="margin-top:8px">${s.address ? `<b>📍 店在</b><span>${esc(s.address)}</span>` : ''}${s.hours ? `<b>🕒 上線</b><span>${esc(s.hours)}</span>` : ''}${s.phone ? `<b>💬 找老闆</b><span>${esc(s.phone)}</span>` : ''}${s.delivery && s.delivery_fee ? `<b>🚚 送貨費</b><span>${money(s.delivery_fee, s.fee_cur)}</span>` : ''}</div><div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">${meth}</div></div>
+      ${cats.length > 1 ? `<div class="chips"><span class="chip ${!cur ? 'on' : ''}" data-sc="">全部</span>${cats.map(c => `<span class="chip ${cur === c ? 'on' : ''}" data-sc="${c}" style="display:inline-flex;align-items:center;gap:5px">${pixImg(PIX[c] ? c : 'other', 18)}${(CAT[c] || CAT.other)[2]}</span>`).join('')}</div>` : ''}
+      ${ps.length ? `<div class="grid">${ps.filter(p => !cur || p.category === cur).map(p => pcard(p, s)).join('')}</div>` : '<div class="empty"><b>📭</b>老闆還沒上架東西</div>'}<div style="height:70px"></div>`;
+    m.querySelectorAll('[data-sc]').forEach(e => e.onclick = () => { V.scat = e.dataset.sc; render(); });
+    m.querySelectorAll('[data-add]').forEach(e => e.onclick = ev => { ev.stopPropagation(); const p = ps.find(x => x.id === e.dataset.add); if (s.paused) return toast('這家店暫停接單中'); if (s.owner === API.uid && API.mode === 'cloud') return toast('這是你自己的店'); addCart(s, p, +e.dataset.d); render(); });
+    m.querySelectorAll('[data-set]').forEach(e => { e.onclick = ev => ev.stopPropagation(); e.onchange = () => { const p = ps.find(x => x.id === e.dataset.set), it = V.cart.items.find(i => i.id === p.id), want = Math.max(0, Math.min(999, parseInt(e.value) || 0)); addCart(s, p, want - (it ? it.qty : 0)); render(); }; });
+    m.querySelectorAll('[data-pinfo]').forEach(e => e.onclick = () => { const p = ps.find(x => x.id === e.dataset.pinfo); productInfo(s, p); }); },
+
+  /* ---------- 委託板：大家發「我想要有人幫我做…」，會做的人出價來接 ---------- */
+  async board(m) { setTitle('委託板'); let rs; try { rs = await DB.reqs(); } catch (e) { m.innerHTML = `<div class="empty"><b>🧩</b>委託板還沒開通<br><span class="small">管理員要先貼 295 那個 SQL</span></div>`; return; }
+    const seg = V.bseg || 'open', mine = r => r.owner === API.uid || r.taker === API.uid;
+    const L = seg === 'open' ? rs.filter(r => r.status === 'open') : seg === 'going' ? rs.filter(r => ['taken', 'delivered'].includes(r.status)) : rs.filter(mine);
+    V.seenB = Object.fromEntries(rs.map(r => [r.id, r.status + ':' + r.updated_at])); LS.set('mcshop.seenB', V.seenB); dots();
+    m.innerHTML = `<button class="btn full gold" id="newReq">📋 我要發委託</button><div style="height:10px"></div>
+      <div class="seg"><button data-bs="open" class="${seg === 'open' ? 'on' : ''}">徵求中（${rs.filter(r => r.status === 'open').length}）</button><button data-bs="going" class="${seg === 'going' ? 'on' : ''}">進行中</button><button data-bs="mine" class="${seg === 'mine' ? 'on' : ''}">跟我有關</button></div>
+      ${L.length ? L.map(rcard).join('') : `<div class="empty"><b>📋</b>${seg === 'open' ? '現在沒有人在徵求<br>想找人幫忙蓋東西、做機器、挖資源，就發一個委託吧' : '沒有'}</div>`}`;
+    $('#newReq').onclick = () => reqForm(null);
+    m.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => { V.bseg = b.dataset.bs; render(); });
+    m.querySelectorAll('[data-req]').forEach(e => e.onclick = () => go('req', e.dataset.req)); },
+
+  async req(m, id) { const r = await DB.req(id); if (!r) { m.innerHTML = '<div class="empty"><b>❓</b>找不到這個委託</div>'; return; } setTitle('委託', true);
+    const os = await DB.offers(id), own = r.owner === API.uid, tk = r.taker === API.uid, myOffer = os.find(o => o.user_id === API.uid), RS = REQST[r.status];
+    const idx = { open: 0, taken: 1, delivered: 2, done: 3 }[r.status] ?? -1;
+    m.innerHTML = `<div class="card"><div class="row"><div class="grow"><span class="tag">${(CAT[r.cat] || CAT.other)[1]} ${(CAT[r.cat] || CAT.other)[2]}</span> <span class="tag ${RS[1]}">${RS[0]}</span></div><span class="muted small">${ago(r.created_at)}</span></div>
+        <h2 style="margin:8px 0 4px">${esc(r.title)}</h2><div class="muted small">發委託：${esc(r.owner_name)}${r.contact ? '（' + esc(r.contact) + '）' : ''}</div>
+        ${r.status !== 'cancelled' ? `<div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i <= idx ? 'on' : ''}"></i>`).join('')}</div><div class="row small muted" style="justify-content:space-between"><span>徵求中</span><span>有人接了</span><span>完工</span><span>驗收完成</span></div>` : ''}
+        ${r.descr ? `<div style="white-space:pre-wrap;margin-top:10px">${esc(r.descr)}</div>` : ''}
+        ${r.link ? `<div style="margin-top:10px"><a class="link" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer nofollow">🔗 教學／參考連結<br><span class="small" style="font-weight:600">${esc(r.link)}</span></a></div>` : ''}
+        ${(r.photos || []).length ? `<div class="gal" style="margin-top:10px">${r.photos.map(u => `<img src="${esc(u)}" data-big="${esc(u)}" alt="">`).join('')}</div>` : ''}
+        <div class="kv" style="margin-top:10px"><b>預算</b><span>${r.budget ? money(r.budget, r.cur) : '可以談'}</span>${r.address ? `<b>地點</b><span>${esc(r.address)}</span>` : ''}${r.deadline ? `<b>希望</b><span>${esc(r.deadline)}</span>` : ''}${r.mats ? `<b>材料</b><span>${r.mats === 'buyer' ? '我出材料' : '接的人出材料'}</span>` : ''}${r.taker ? `<b>接的人</b><span>${esc(r.taker_name)}${r.taker_contact ? '（' + esc(r.taker_contact) + '）' : ''}・${money(r.price, r.price_cur)}</span>` : ''}</div></div>
+      <div id="ract" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <h3 style="margin:6px 2px 8px">🙋 想接的人（${os.length}）</h3>
+      ${os.length ? os.map(o => `<div class="card"><div class="row"><div class="grow"><b>${esc(o.name)}</b> ${o.user_id === r.taker ? '<span class="tag ok">接下了</span>' : ''}<div class="muted small">${esc(o.contact || '')} · ${ago(o.created_at)}</div></div>${money(o.price, o.cur)}</div>${o.msg ? `<div style="white-space:pre-wrap;margin-top:6px">${esc(o.msg)}</div>` : ''}
+        ${own && r.status === 'open' ? `<button class="btn sm" style="margin-top:8px" data-pick="${o.id}">選這個人</button>` : ''}${o.user_id === API.uid && r.status === 'open' ? `<button class="btn sm ghost" style="margin-top:8px" data-unoffer="${o.id}">收回出價</button>` : ''}</div>`).join('') : `<div class="empty" style="padding:16px"><b>🙋</b>還沒有人出價</div>`}`;
+    const A = $('#ract'), btn = (txt, cls, fn) => { const e = document.createElement('button'); e.className = 'btn ' + cls; e.style.flex = '1'; e.textContent = txt; e.onclick = () => busy(e, fn); A.appendChild(e); };
+    const st = (s, ask) => async () => { if (ask && !confirm(ask)) return; await DB.reqStatus(r.id, s); toast('已更新'); render(); };
+    if (own) { if (r.status === 'open') { btn('✏️ 修改', 'ghost', async () => reqForm(r)); btn('取消委託', 'red', st('cancelled', '確定要取消這個委託？')); }
+      if (r.status === 'taken' || r.status === 'delivered') { btn('驗收完成', '', st('done', r.status === 'taken' ? '對方還沒按完工，確定已經做好了嗎？' : '')); if (r.status === 'taken') btn('取消委託', 'ghost', st('cancelled', '確定要取消？記得先跟接的人講好')); } }
+    else if (tk) { if (r.status === 'taken') { btn('🔨 我做好了（完工）', 'gold', st('delivered')); btn('放棄', 'ghost', st('open', '確定要放棄？委託會回到徵求中')); } }
+    else if (r.status === 'open') btn(myOffer ? '✏️ 改我的出價' : '🙋 我來接', '', async () => offerForm(r, myOffer));
+    m.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => busy(b, async () => { if (!confirm('就選這個人？其他人就不能再出價了')) return; await DB.reqAccept(r.id, b.dataset.pick); toast('選好了！記得在遊戲裡跟對方約'); render(); }));
+    m.querySelectorAll('[data-unoffer]').forEach(b => b.onclick = () => busy(b, async () => { await DB.delOffer(b.dataset.unoffer); toast('收回了'); render(); }));
+    m.querySelectorAll('[data-big]').forEach(i => i.onclick = () => { sheet(`<img src="${esc(i.dataset.big)}" style="width:100%;border-radius:12px" alt=""><br><br><button class="btn full" id="bpFrom">📐 把這張變成建築圖</button><div style="height:8px"></div><button class="btn full ghost" onclick="document.getElementById('sheet').classList.remove('on')">關閉</button>`); $('#bpFrom').onclick = () => bpOpen(i.dataset.big); }); },
+
+  /* ---------- 我的訂單（買家） ---------- */
+  async orders(m) { setTitle('我的訂單'); const [os, stores] = await Promise.all([DB.myOrders(), DB.stores()]); const sn = Object.fromEntries(stores.map(s => [s.id, s.name]));
+    const live = os.filter(o => !['done', 'cancelled'].includes(o.status)), old = os.filter(o => ['done', 'cancelled'].includes(o.status)), list = V.oseg === 'live' ? live : old;
+    for (const o of os) V.seenO[o.id] = o.status; LS.set('mcshop.seenO', V.seenO); dots();
+    m.innerHTML = `<div class="seg"><button data-os="live" class="${V.oseg === 'live' ? 'on' : ''}">進行中（${live.length}）</button><button data-os="old" class="${V.oseg === 'old' ? 'on' : ''}">完成／取消</button></div>
+      ${list.length ? list.map(o => ocard(o, sn[o.store_id] || '店家', false)).join('') : `<div class="empty"><b>📦</b>${V.oseg === 'live' ? '沒有進行中的訂單<br>去逛逛吧' : '還沒有紀錄'}</div>`}`;
+    m.querySelectorAll('[data-os]').forEach(b => b.onclick = () => { V.oseg = b.dataset.os; render(); });
+    m.querySelectorAll('[data-order]').forEach(e => e.onclick = () => go('order', e.dataset.order)); },
+
+  /* ---------- 一張訂單 ---------- */
+  async order(m, id) { const o = await DB.order(id); if (!o) { m.innerHTML = '<div class="empty"><b>❓</b>找不到這張訂單</div>'; return; } const s = await DB.store(o.store_id), mine = s && s.owner === API.uid; setTitle('訂單 #' + o.no, true);
+    const svc = o.items.some(i => i.kind === 'service'), stIdx = { new: 0, accepted: 1, ready: 2, done: 3 }[o.status] ?? -1;
+    const stName = k => (svc && STS[k]) || ST[k][0];
+    m.innerHTML = `<div class="card"><div class="row"><div class="grow"><div class="muted small">${mine ? '買家 ' + esc(o.buyer_name) : esc(s ? s.name : '')}</div><h2 style="margin:2px 0">${stName(o.status)}</h2></div><span class="tag ${ST[o.status][1]}">#${esc(o.no)}</span></div>
+        ${o.status !== 'cancelled' ? `<div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i <= stIdx ? 'on' : ''}"></i>`).join('')}</div><div class="row small muted" style="justify-content:space-between"><span>送出</span><span>${svc ? '施工中' : '處理中'}</span><span>${svc ? '完工' : '可交貨'}</span><span>完成</span></div>` : `<div class="muted" style="margin-top:6px">${o.reason ? '原因：' + esc(o.reason) : ''}</div>`}
+        ${o.status === 'ready' && !mine ? `<div class="banner" style="margin:10px 0 0">${o.method === 'chest' ? '📦 東西放進店裡的取貨箱了，上線去拿' : o.method === 'delivery' ? '🚚 店家準備送過去了，記得上線' : '🤝 店家準備好了，上線跟老闆約時間交易'}${s && s.phone ? '<br>💬 老闆：' + esc(s.phone) : ''}</div>` : ''}</div>
+      <div class="card">${o.items.map(i => `<div class="row" style="margin-bottom:8px">${thumb(i.photo, i.cat, '', i.name)}<div class="grow"><b>${esc(i.name)}</b> ${i.kind === 'service' ? '<span class="tag svc">委託</span>' : ''}<div class="muted small">${esc(i.unit || '')} × ${i.qty}${i.eta ? ' · 約 ' + esc(i.eta) : ''}${i.mats ? ' · ' + (i.mats === 'buyer' ? '材料買家出' : '材料店家出') : ''}</div>${i.note ? `<div class="small" style="white-space:pre-wrap;margin-top:2px">📝 ${esc(i.note)}</div>` : ''}</div>${money(i.price * i.qty, i.cur)}</div>`).join('')}
+        ${o.fee ? `<div class="row muted small"><span class="grow">🚚 送貨費</span>${money(o.fee, s ? s.fee_cur : 'diamond')}</div>` : ''}<hr><div class="row"><b class="grow">要付</b>${moneyAll(o.totals || {})}</div><div class="muted small" style="margin-top:4px">${(o.totals || {}).twd ? '💵 真錢的部分自己跟老闆講好怎麼付，App 不經手錢' : '付款在遊戲裡交給老闆'}</div></div>
+      <div class="card kv"><b>交貨</b><span>${METH[o.method][0]} ${METH[o.method][1]}</span>${o.address ? `<b>座標</b><span>${esc(o.address)}</span>` : ''}${o.note ? `<b>備註</b><span style="white-space:pre-wrap">${esc(o.note)}</span>` : ''}${mine ? `<b>買家</b><span>${esc(o.buyer_name)}${o.buyer_phone ? '（' + esc(o.buyer_phone) + '）' : ''}</span>` : s && s.phone ? `<b>找老闆</b><span>${esc(s.phone)}</span>` : ''}${s && s.address ? `<b>店在</b><span>${esc(s.address)}</span>` : ''}<b>下單</b><span>${new Date(o.created_at).toLocaleString('zh-TW')}</span></div>
+      <div class="card"><b>紀錄</b>${(o.log || []).map(l => `<div class="row small" style="margin-top:6px"><span class="tag ${ST[l.s][1]}">${stName(l.s)}</span><span class="muted">${new Date(l.t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${l.by === 'buyer' ? '（買家）' : ''}</span></div>`).join('')}</div>
+      <div class="card" id="chat"><b>💬 ${mine ? '跟買家' : '跟老闆'}說話</b><div id="msgs" class="msgs"><div class="muted small">讀取中…</div></div><div class="row" style="gap:6px;margin-top:8px"><input id="msgIn" class="grow" maxlength="300" placeholder="${mine ? '例如：好了，在店門口的箱子' : '例如：我在 100, 64, -200 等你'}" enterkeyhint="send"><button class="btn sm" id="msgGo">傳送</button></div></div>
+      <div id="oact" style="display:flex;gap:8px;flex-wrap:wrap"></div>`;
+    const who = mine ? 'store' : 'buyer', box = $('#msgs');
+    const drawMsgs = async () => { const L = await DB.msgs(o.id).catch(() => []); if (!box.isConnected) return; if (L === null) { box.innerHTML = '<div class="muted small">訊息功能還沒開：管理員要先貼 299 那段 SQL</div>'; $('#msgIn').disabled = $('#msgGo').disabled = true; return; }
+      box.innerHTML = L.length ? L.map(x => `<div class="msg ${x.who === who ? 'me' : ''}"><div class="small muted">${esc(x.name || (x.who === 'store' ? '老闆' : '買家'))} · ${new Date(x.created_at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div><div style="white-space:pre-wrap">${esc(x.body)}</div></div>`).join('') : '<div class="muted small">還沒有訊息</div>'; box.scrollTop = box.scrollHeight; V.seenM[o.id] = L.length; LS.set('mcshop.seenM', V.seenM); };
+    V.chatHook = { id: o.id, f: drawMsgs }; drawMsgs();
+    const sendM = () => busy($('#msgGo'), async () => { const i = $('#msgIn'), t = i.value.trim(); if (!t) return; await DB.sendMsg(o.id, who, mine ? (s.name || '老闆') : (o.buyer_name || '買家'), t); i.value = ''; await drawMsgs(); });
+    $('#msgGo').onclick = sendM; $('#msgIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sendM(); } };
+    const A = $('#oact'), b = (t, cls, st, ask) => { const e = document.createElement('button'); e.className = 'btn ' + cls; e.style.flex = '1'; e.textContent = t; e.onclick = () => busy(e, async () => { let r = ''; if (ask) { r = prompt(ask) ?? null; if (r === null) return; } await DB.setStatus(o.id, st, r); toast('已更新'); render(); }); A.appendChild(e); };
+    if (mine) { if (o.status === 'new') { b(svc ? '接下委託' : '接單', '', 'accepted'); b('婉拒', 'red', 'cancelled', '跟買家說原因（例如：缺貨、太忙）'); } else if (o.status === 'accepted') { b(svc ? '完工了' : '準備好了', 'gold', 'ready'); b('取消', 'ghost', 'cancelled', '取消原因'); } else if (o.status === 'ready') b('交易完成（收到錢了）', '', 'done'); }
+    else if (o.status === 'new') b('取消訂單', 'ghost', 'cancelled', '取消原因（可以不寫）'); },
+
+  /* ---------- 我的店 ---------- */
+  async shop(m) { setTitle('我的店'); const s = await DB.myStore(); V.store = s;
+    if (!s) { m.innerHTML = `<div class="card"><h2 style="margin:0 0 6px">🏗️ 開一間店</h2><div class="muted">賣資源、方塊、附魔書，或接委託（幫人蓋房子、做紅石機器、刷怪塔）。照片用你自己在遊戲裡拍的截圖，價格自己定。<br>開好馬上就會出現在市集。</div><br><button class="btn full" id="open">開店</button></div>`; $('#open').onclick = () => storeForm(null); return; }
+    if (s.status === 'pending') { m.innerHTML = `<div class="card"><h2 style="margin:0 0 6px">⏳ 等管理員審核</h2><div class="muted">「${esc(s.name)}」已經送出申請，通過之後就會出現在市集。這段時間可以先上架商品。</div></div>`; }
+    else if (s.status === 'rejected' || s.status === 'hidden') { m.innerHTML = `<div class="card"><h2 style="margin:0 0 6px">🚫 ${s.status === 'rejected' ? '申請沒有通過' : '店被管理員下架了'}</h2><div class="muted">有問題請在伺服器裡找管理員。</div></div>`; }
+    else m.innerHTML = '';
+    const seg = V.sseg; m.insertAdjacentHTML('beforeend', `<div class="seg"><button data-ss="orders" class="${seg === 'orders' ? 'on' : ''}">訂單</button><button data-ss="items" class="${seg === 'items' ? 'on' : ''}">商品</button><button data-ss="set" class="${seg === 'set' ? 'on' : ''}">店的設定</button></div><div id="sbody"></div>`);
+    m.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { V.sseg = b.dataset.ss; render(); });
+    const B = $('#sbody');
+    if (seg === 'orders') { const os = await DB.storeOrders(s.id); V.seenS = os.length; LS.set('mcshop.seenS', os.length); dots(); const grp = [['new', '🔔 新訂單'], ['accepted', '🔨 處理中'], ['ready', '✅ 等交貨'], ['done', '完成'], ['cancelled', '已取消']];
+      B.innerHTML = `<div class="row" style="margin-bottom:8px"><label class="row grow" style="gap:8px;font-weight:800"><input type="checkbox" id="pause" style="width:auto" ${s.paused ? 'checked' : ''}> 暫停接單</label>${'Notification' in window && Notification.permission === 'default' ? '<button class="btn sm ghost" id="notif">🔔 開通知</button>' : ''}</div>` + (os.length ? grp.map(([k, t]) => { const L = os.filter(o => o.status === k); return L.length ? `<h3 style="margin:12px 2px 6px">${t}（${L.length}）</h3>` + L.slice(0, k === 'done' || k === 'cancelled' ? 10 : 99).map(o => ocard(o, o.buyer_name, true)).join('') : ''; }).join('') : '<div class="empty"><b>🔔</b>還沒有訂單<br>有人下單時手機會響</div>');
+      $('#pause').onchange = e => busy(null, async () => { await DB.updateStore(s.id, { paused: e.target.checked }); toast(e.target.checked ? '暫停接單了' : '開始接單'); });
+      const nb = $('#notif'); if (nb) nb.onclick = () => Notification.requestPermission().then(() => render());
+      B.querySelectorAll('[data-order]').forEach(e => e.onclick = () => go('order', e.dataset.order)); }
+    if (seg === 'items') { const ps = await DB.products(s.id, true);
+      B.innerHTML = `<button class="btn full" id="addP">＋ 上架新東西</button><div style="height:10px"></div>` + (ps.length ? ps.map(p => `<div class="card row" data-edit="${p.id}" style="cursor:pointer;${p.active ? '' : 'opacity:.55'}">${thumb(p.photo, p.category, '', p.name)}<div class="grow"><b>${esc(p.name)}</b> ${p.kind === 'service' ? '<span class="tag svc">委託</span>' : ''} ${p.active ? '' : '<span class="tag">下架中</span>'}<div class="muted small">${esc((CAT[p.category] || CAT.other)[2])}${p.unit ? ' · ' + esc(p.unit) : ''}${p.stock != null ? ' · 剩 ' + p.stock : ''}</div></div><span style="display:inline-flex;flex-direction:column;align-items:flex-end">${moneyOr(p)}</span></div>`).join('') : '<div class="empty"><b>📭</b>還沒有東西，按上面上架第一個</div>');
+      $('#addP').onclick = () => productForm(s, null); B.querySelectorAll('[data-edit]').forEach(e => e.onclick = () => productForm(s, ps.find(p => p.id === e.dataset.edit))); }
+    if (seg === 'set') { B.innerHTML = `<button class="btn full ghost" id="edS">✏️ 修改店的資料</button><div class="card" style="margin-top:10px">${thumb(s.photo, s.kind, 'big')}<h3 style="margin:8px 0 2px">${esc(s.name)}</h3><div class="muted" style="white-space:pre-wrap">${esc(s.intro)}</div></div>`; $('#edS').onclick = () => storeForm(s); } },
+
+  /* ---------- 我 ---------- */
+  async me(m) { setTitle('我'); const p = V.prof = await DB.profile(), ac = DB.account(), ad = await DB.adminState().catch(() => ({}));
+    m.innerHTML = `<div class="card"><h3 style="margin:0 0 4px">🙂 我的資料</h3><div class="muted small">下單時會自動帶入，店家看得到</div>
+        <label class="f">遊戲 ID</label><input id="pName" maxlength="30" placeholder="例如 Steve_123" value="${esc(p.name)}">
+        <label class="f">其他聯絡方式（可不填）</label><input id="pPhone" maxlength="40" placeholder="例如 Discord：steve#1234" value="${esc(p.phone)}">
+        <label class="f">我家的座標（送貨用，可不填）</label>${coordInputs('pH', p.home)}
+        <br><button class="btn full" id="pSave">儲存</button></div>
+      <div class="card"><h3 style="margin:0 0 4px">🔐 帳號</h3>${API.mode === 'local' ? '<div class="muted">試玩模式：資料只在這支手機。</div>' : ac.anon ? `<div class="muted">現在是「這支手機的帳號」。設一組登入名稱和密碼，換手機、換瀏覽器都能登入，店和訂單都還在。</div>
+        <label class="f">登入名稱</label><input id="lgN" maxlength="30" value="${esc(p.name || '')}" placeholder="建議用遊戲 ID"><label class="f">密碼（至少 6 個字）</label><input id="lgP" type="password" maxlength="64" autocomplete="new-password">
+        <div class="row" style="margin-top:8px;gap:8px"><button class="btn grow" id="setPw">設定這個帳號</button><button class="btn ghost grow" id="login">我設過了，登入</button></div><div class="muted small" style="margin-top:6px">忘記密碼？在伺服器裡跟管理員說，他可以幫你重設。</div>
+        <div class="muted small" style="margin-top:6px">「設定」是把現在這個帳號加上名稱和密碼；「登入」是換到你之前設過的帳號</div>` : `<div class="muted">已經設定好登入名稱：<b>${esc(ac.login || ac.email)}</b><br>換手機時在「我」按「我設過了，登入」</div>`}</div>
+      <div class="card"><h3 style="margin:0 0 4px">🔑 帳號代碼</h3><div class="muted small">換手機或換瀏覽器時，管理員可以用這個把店搬過來</div><div class="row" style="margin-top:6px;gap:8px"><code id="uidC" class="grow" style="font-size:13px;word-break:break-all;background:#eee8d8;padding:8px;border-radius:8px">${esc(API.uid || '')}</code><button class="btn sm ghost" id="uidCopy">複製</button></div></div>
+      <div class="card"><h3 style="margin:0 0 4px">🛡️ 伺服器管理員</h3>${ad.me ? '<div class="muted">你是管理員，可以下架有問題的店。</div><br><button class="btn full" id="adm">管理店家</button>' : ad.has_admin ? '<div class="muted">店家有問題可以找伺服器管理員下架。</div>' : '<div class="muted">還沒有管理員。伺服器的服主先按這個（只有第一個按的人算）。</div><br><button class="btn full gold" id="claim">我是服主，設成管理員</button>'}</div>
+      <div class="muted small" style="text-align:center;margin:16px 0">付款、交貨都在遊戲裡進行；這裡記錄訂單和進度。<br>遊戲名稱與內容屬於原權利人，本 App 與官方無關。</div>`;
+    $('#uidCopy').onclick = () => { try { navigator.clipboard.writeText(API.uid); toast('複製好了'); } catch (e) { toast('長按代碼自己複製'); } };
+    $('#pSave').onclick = e => busy(e.target, async () => { const n = $('#pName').value.trim(); if (!n) return toast('請填遊戲 ID'); await DB.saveProfile({ name: n, phone: $('#pPhone').value.trim(), home: coordRead('pH') }); toast('存好了'); });
+    const rc = $('#rechk'); if (rc) rc.onclick = () => busy(rc, async () => { await DB.refreshUser(); const a = DB.account(); toast(a.anon ? '還沒綁好：要點信裡的連結' : '綁好了 ✅'); render(); });
+    const cl = $('#claim'); if (cl) cl.onclick = () => busy(cl, async () => { if (!confirm('確定你是這個伺服器的服主嗎？只有第一個按的人會變成管理員。')) return; await DB.claimAdmin(); toast('你是管理員了'); render(); });
+    const ab = $('#adm'); if (ab) ab.onclick = () => go('admin');
+    const sp = $('#setPw'), lo = $('#login'); if (sp) { const rd = () => [$('#lgN').value.trim(), $('#lgP').value];
+      sp.onclick = () => busy(sp, async () => { const [n, pw] = rd(); if (!n) return toast('請填登入名稱'); if (pw.length < 6) return toast('密碼至少 6 個字'); await DB.setLogin(n, pw); toast('設定好了 ✅ 記住名稱和密碼', 4000); render(); });
+      lo.onclick = () => busy(lo, async () => { const [n, pw] = rd(); if (!n || !pw) return toast('請填登入名稱和密碼'); if (!confirm('登入之後會換成「' + n + '」那個帳號，這支手機現在的帳號會登出。確定？')) return; await DB.login(n, pw); toast('登入了', 2000); setTimeout(() => location.reload(), 600); }); } },
+
+  /* ---------- 管理員：審核店家 ---------- */
+  async admin(m) { setTitle('管理店家', true); const ss = await DB.adminStores(); const lab = { pending: ['等審核', 'new'], open: ['營業中', 'ok'], rejected: ['沒通過', 'bad'], hidden: ['下架', 'bad'] };
+    m.innerHTML = `<div class="card"><h3 style="margin:0 0 4px">🔑 幫人重設密碼</h3><div class="muted small">朋友忘記密碼時用。打他的「登入名稱」和一個新密碼，告訴他新密碼，他登入後可以到「我」再改。</div><label class="f">他的登入名稱</label><input id="rpN" maxlength="30" autocomplete="off"><label class="f">新密碼（至少 6 個字）</label><input id="rpP" maxlength="60" autocomplete="off"><br><br><button class="btn full" id="rpGo">重設密碼</button></div><h3 style="margin:14px 2px 6px">店家</h3>` + (ss.length ? ss.map(s => `<div class="card"><div class="row">${thumb(s.photo, s.kind)}<div class="grow"><b>${esc(s.name)}</b> <span class="tag ${lab[s.status][1]}">${lab[s.status][0]}</span><div class="muted small">${esc((CAT[s.kind] || CAT.other)[2])}${s.phone ? ' · ' + esc(s.phone) : ''}${s.address ? ' · ' + esc(s.address) : ''}</div><div class="small" style="margin-top:2px">${esc(s.intro).slice(0, 100)}</div></div></div><div class="row" style="margin-top:8px;gap:8px">${s.status !== 'open' ? `<button class="btn sm grow" data-as="${s.id}" data-st="open">通過／上架</button>` : ''}${s.status === 'pending' ? `<button class="btn sm red grow" data-as="${s.id}" data-st="rejected">不通過</button>` : ''}${s.status === 'open' ? `<button class="btn sm ghost grow" data-as="${s.id}" data-st="hidden">下架這家店</button>` : ''}</div></div>`).join('') : '<div class="empty"><b>🗂️</b>還沒有人開店</div>');
+    $('#rpGo').onclick = () => busy($('#rpGo'), async () => { const n = $('#rpN').value.trim(), pw = $('#rpP').value; if (!n) return toast('請打登入名稱'); if (pw.length < 6) return toast('新密碼至少 6 個字'); if (!confirm('把「' + n + '」的密碼改成「' + pw + '」？')) return; await DB.adminResetPw(n, pw); $('#rpP').value = ''; toast('好了 ✅ 告訴他新密碼', 4000); });
+    m.querySelectorAll('[data-as]').forEach(b => b.onclick = () => busy(b, async () => { await DB.adminSet(b.dataset.as, b.dataset.st); toast('好了'); render(); })); },
+};
+
+const REQST = { open: ['徵求中', 'new'], taken: ['有人接了', 'wait'], delivered: ['完工，等驗收', 'ok'], done: ['完成', 'ok'], cancelled: ['已取消', 'bad'] };
+function rcard(r) { const RS = REQST[r.status], ph = (r.photos || [])[0];
+  return `<div class="card row" data-req="${r.id}" style="cursor:pointer;align-items:flex-start">${ph ? `<img class="thumb" src="${esc(ph)}" alt="">` : `<div class="thumb">${(CAT[r.cat] || CAT.other)[1]}</div>`}<div class="grow"><b>${esc(r.title)}</b> <span class="tag ${RS[1]}">${RS[0]}</span>
+    <div class="muted small" style="margin-top:2px">${esc(r.owner_name)} · ${ago(r.created_at)}${r.link ? ' · 🔗有教學' : ''}${(r.photos || []).length ? ' · 🖼️' + r.photos.length : ''}</div><div class="small" style="margin-top:4px">預算 ${r.budget ? money(r.budget, r.cur) : '可以談'}</div></div></div>`; }
+/* ---------- 卡片 ---------- */
+function pcard(p, s, showStore) { const it = V.cart.items.find(i => i.id === p.id), q = it ? it.qty : 0, out = p.stock != null && p.stock <= 0;
+  return `<div class="pcard"><div data-pinfo="${p.id}" ${showStore ? `data-pstore="${s.id}"` : ''} style="cursor:pointer">${thumb(p.photo, p.category, '', p.name)}</div><div class="b"><div class="nm" ${showStore ? `data-pstore="${s.id}"` : `data-pinfo="${p.id}"`} style="cursor:pointer">${esc(p.name)} ${p.kind === 'service' ? '<span class="tag svc">委託</span>' : ''}</div>
+    <div class="muted small">${showStore ? '🏪 ' + esc(s.name) : esc(p.unit || '')}${p.stock != null ? ` · 剩 ${p.stock}` : ''}${p.kind === 'service' && p.eta ? ' · 約 ' + esc(p.eta) : ''}</div>
+    <div class="row" style="margin-top:auto;justify-content:space-between;flex-wrap:wrap;gap:6px"><span style="display:inline-flex;flex-wrap:wrap;gap:2px 4px;align-items:center">${moneyOr(p)}</span>${showStore ? '' : out ? '<span class="tag bad">賣完了</span>' : q ? `<div class="qty"><button data-add="${p.id}" data-d="-1">−</button><input class="qn" data-set="${p.id}" type="number" inputmode="numeric" min="0" max="999" value="${q}"><button data-add="${p.id}" data-d="1">＋</button></div>` : `<button class="btn sm" data-add="${p.id}" data-d="1">${p.kind === 'service' ? '委託' : '＋'}</button>`}</div></div></div>`; }
+function ocard(o, who, store) { const svc = o.items.some(i => i.kind === 'service'), st = (svc && STS[o.status]) || ST[o.status][0], unseen = !store && V.seenO[o.id] && V.seenO[o.id] !== o.status;
+  return `<div class="card" data-order="${o.id}" style="cursor:pointer;${o.status === 'new' && store ? 'border-color:#f0b24a' : ''}"><div class="row"><div class="grow"><b>${esc(who)}</b> <span class="muted small">#${esc(o.no)} · ${ago(o.created_at)}</span></div><span class="tag ${ST[o.status][1]}">${st}</span></div>
+    <div class="muted small" style="margin:4px 0">${o.items.map(i => esc(i.name) + ' ×' + i.qty).join('、')}</div><div class="row"><span class="grow small">${METH[o.method][0]} ${METH[o.method][1]}${o.address ? ' · ' + esc(o.address) : ''}</span>${moneyAll(o.totals || {})}</div>${unseen ? '<div class="small" style="color:var(--red);font-weight:800;margin-top:4px">● 有更新</div>' : ''}</div>`; }
+
+/* ---------- 商品介紹 ---------- */
+function productInfo(s, p) { sheet(`${thumb(p.photo, p.category, 'big', p.name)}<h2 style="margin:10px 0 4px">${esc(p.name)} ${p.kind === 'service' ? '<span class="tag svc">委託</span>' : ''}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${moneyOr(p)}<span class="muted small">${esc(p.unit || '')}</span></div>
+  <div style="white-space:pre-wrap;margin:8px 0" class="muted">${esc(p.descr || '')}</div><div class="kv">${p.kind === 'service' && p.eta ? `<b>大約</b><span>${esc(p.eta)}</span>` : ''}${p.kind === 'service' && p.mats ? `<b>材料</b><span>${p.mats === 'buyer' ? '買家出材料' : p.mats === 'seller' ? '店家出材料' : '可以討論'}</span>` : ''}${p.stock != null ? `<b>剩下</b><span>${p.stock}</span>` : ''}<b>店家</b><span>${esc(s.name)}</span>${s.phone ? `<b>💬 問老闆</b><span><button class="chip" id="pCt" style="font-weight:800">${esc(s.phone)} 📋</button></span>` : ''}</div>${s.phone ? '<div class="muted small" style="margin-top:4px">點一下複製，到遊戲裡或 Discord 找他。下單之後也可以在訂單裡直接傳訊息。</div>' : ''}<br>
+  <label class="f">要幾${p.unit ? '份（一份＝' + esc(p.unit) + '）' : '個'}</label><div class="row" style="gap:6px;flex-wrap:wrap"><input id="pq" type="number" inputmode="numeric" min="1" max="999" value="1" style="width:90px;text-align:center;font-weight:900"><button class="btn sm ghost" data-pp="1">＋1</button><button class="btn sm ghost" data-pp="10">＋10</button><button class="btn sm ghost" data-pp="64">＋64</button></div><br>
+  <div class="row" style="gap:8px"><button class="btn ghost grow" id="pc">關閉</button><button class="btn grow" id="pa" ${p.stock != null && p.stock <= 0 ? 'disabled' : ''}>${p.kind === 'service' ? '我要委託' : '加入購物車'}</button></div>`);
+  document.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { const e = $('#pq'); e.value = Math.min(999, (parseInt(e.value) || 0) + +b.dataset.pp); });
+  const ct = $('#pCt'); if (ct) ct.onclick = () => { try { navigator.clipboard.writeText(s.phone); toast('複製了：' + s.phone); } catch (e) { toast(s.phone); } };
+  $('#pc').onclick = closeSheet; $('#pa').onclick = () => { closeSheet(); if (V.stack.length && V.stack[V.stack.length - 1][0] !== 'store') { go('store', s.id); } if (s.paused) return toast('這家店暫停接單中'); const n = Math.max(1, Math.min(999, parseInt($('#pq').value) || 1)); addCart(s, p, n); render(); toast('放進購物車了 ×' + n); }; }
+
+/* ---------- 結帳 ---------- */
+async function checkout() { const s = await DB.store(V.cart.store); if (!s) return toast('找不到這家店'); const p = V.prof || (V.prof = await DB.profile()); const ms = ['pickup', 'chest', 'delivery'].filter(k => s[k]); let meth = ms[0] || 'pickup';
+  const draw = () => { const svc = V.cart.items.some(i => i.kind === 'service'), tot = cartTotals(V.cart.items); if (meth === 'delivery' && s.delivery_fee) tot[s.fee_cur] = (tot[s.fee_cur] || 0) + s.delivery_fee;
+    sheet(`<h2>🧺 確認訂單 · ${esc(s.name)}</h2>${V.cart.items.map((i, n) => `<div class="card"><div class="row">${thumb(i.photo, i.cat, '', i.name)}<div class="grow"><b>${esc(i.name)}</b> ${i.kind === 'service' ? '<span class="tag svc">委託</span>' : ''}<div class="muted small">${esc(i.unit || '')}</div>${(i.opts || []).length > 1 ? `<select data-pay="${n}" style="margin-top:4px;padding:6px 8px">${i.opts.map((o, k) => `<option value="${k}" ${k === (i.pay || 0) ? 'selected' : ''}>用 ${o.price} ${esc(curName(o.cur))} 付</option>`).join('')}</select>` : money(i.price, i.cur)}</div><div class="qty"><button data-q="${n}" data-d="-1">−</button><input class="qn" data-qs="${n}" type="number" inputmode="numeric" min="0" max="999" value="${i.qty}"><button data-q="${n}" data-d="1">＋</button></div></div>
+        ${i.kind === 'service' ? `<label class="f">想要什麼樣子？（大小、風格、蓋在哪裡）</label><textarea data-note="${n}" maxlength="300" placeholder="例如：10×10 的木屋，兩層樓，蓋在我家旁邊">${esc(i.note)}</textarea><label class="f">材料誰出？</label><select data-mats="${n}"><option value="">可以討論</option><option value="buyer" ${i.mats === 'buyer' ? 'selected' : ''}>我出材料</option><option value="seller" ${i.mats === 'seller' ? 'selected' : ''}>店家出（包在價格裡）</option></select>` : `<input data-note="${n}" maxlength="80" placeholder="備註（例如要附魔的、要哪種木頭）" value="${esc(i.note)}" style="margin-top:8px">`}</div>`).join('')}
+      <label class="f">交貨方式</label>${ms.map(k => `<label class="card row" style="margin-bottom:6px;cursor:pointer"><input type="radio" name="meth" value="${k}" style="width:auto" ${k === meth ? 'checked' : ''}><span class="grow">${METH[k][0]} ${METH[k][1]}${k === 'delivery' && s.delivery_fee ? ' · 送貨費 ' + money(s.delivery_fee, s.fee_cur) : ''}</span></label>`).join('')}
+      ${meth === 'delivery' || svc ? `<label class="f">${svc && meth !== 'delivery' ? '要蓋在哪裡（座標）' : '送到哪裡（座標）'}</label>${coordInputs('oA', p.home)}` : ''}
+      <label class="f">遊戲 ID</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="例如 Steve_123">
+      <label class="f">其他聯絡方式（可不填）</label><input id="oPhone" maxlength="40" value="${esc(p.phone)}" placeholder="Discord 等">
+      <label class="f">給店家的話（例如什麼時候上線）</label><input id="oNote" maxlength="200" placeholder="例如：今天晚上 8 點以後在線上">
+      <hr><div class="row"><b class="grow">要付</b>${moneyAll(tot)}</div><div class="muted small">${tot.twd ? '💵 有用真錢付的東西：怎麼付錢請自己跟老闆講好，App 不經手錢，也沒辦法幫你退錢，先確認對方可信再付。' : '付款在遊戲裡交給老闆，這裡不會扣任何東西'}</div><br>
+      <button class="btn full" id="send">送出訂單</button>`);
+    const box = $('#sheetBox'); box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { keep(); const i = V.cart.items[+b.dataset.q]; i.qty = Math.max(0, Math.min(999, i.qty + +b.dataset.d)); V.cart.items = V.cart.items.filter(x => x.qty > 0); if (!V.cart.items.length) { V.cart.store = null; saveCart(); closeSheet(); render(); return; } saveCart(); draw(); render(); });
+    box.querySelectorAll('[data-pay]').forEach(e => e.onchange = () => { keep(); const i = V.cart.items[+e.dataset.pay], o = i.opts[+e.value]; i.pay = +e.value; i.price = o.price; i.cur = o.cur; saveCart(); draw(); render(); });
+    box.querySelectorAll('[data-qs]').forEach(e => e.onchange = () => { keep(); const i = V.cart.items[+e.dataset.qs]; i.qty = Math.max(0, Math.min(999, parseInt(e.value) || 0)); V.cart.items = V.cart.items.filter(x => x.qty > 0); if (!V.cart.items.length) { V.cart.store = null; saveCart(); closeSheet(); render(); return; } saveCart(); draw(); render(); });
+    box.querySelectorAll('[name=meth]').forEach(r => r.onchange = () => { keep(); meth = r.value; draw(); });
+    $('#send').onclick = e => busy(e.target, async () => { keep(); const name = $('#oName').value.trim(); if (!name) return toast('請填遊戲 ID'); const addr = $('#oAD') ? coordRead('oA') : ''; if (meth === 'delivery' && !addr) return toast('請填完整的座標（X Y Z）');
+      const o = await DB.placeOrder(s.id, V.cart.items.map(i => ({ id: i.id, qty: i.qty, note: i.note, mats: i.mats, pay: i.pay || 0 })), meth, addr, $('#oNote').value.trim(), name, $('#oPhone').value.trim());
+      V.prof = Object.assign(p, { name, phone: $('#oPhone').value.trim() }); V.seenO[o.id] = o.status; LS.set('mcshop.seenO', V.seenO); V.cart = { store: null, items: [] }; saveCart(); closeSheet(); toast('訂單送出了！店家接單會通知你');
+      V.tab = 'orders'; V.stack = []; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'orders')); go('order', o.id); }); };
+  const keep = () => { const box = $('#sheetBox'); box.querySelectorAll('[data-note]').forEach(e => V.cart.items[+e.dataset.note].note = e.value); box.querySelectorAll('[data-mats]').forEach(e => V.cart.items[+e.dataset.mats].mats = e.value); if ($('#oName')) { p.name = $('#oName').value; p.phone = $('#oPhone').value; } if ($('#oAD')) p.home = coordRead('oA') || p.home; saveCart(); };
+  draw(); }
+
+/* ---------- 發委託／改委託 ---------- */
+function reqForm(r) { const p = V.prof || {}, x = r ? Object.assign({}, r) : { title: '', descr: '', cat: 'build', budget: 0, cur: 'diamond', link: '', photos: [], address: p.home || '', mats: '', deadline: '', owner_name: p.name || '', contact: p.phone || '' }; x.photos = (x.photos || []).slice();
+  const draw = () => { const work = WORK_CATS.includes(x.cat); if (!work) { x.mats = ''; x.link = ''; }
+    sheet(`<h2>${r ? '✏️ 修改委託' : '📋 發委託'}</h2>
+    <label class="f">${work ? '想找人做什麼' : '想收什麼'} ${ITEM_LIST[x.cat] ? '<button class="btn sm ghost" id="rList" style="padding:3px 10px;margin-left:6px">📋 從清單選</button>' : ''}</label><input id="rTitle" maxlength="60" value="${esc(x.title)}" placeholder="${work ? '例如：幫我蓋一台刷鐵機、海景小屋' : '例如：惱鬼 鍛造模板、經驗修補 附魔書'}">
+    <label class="f">分類</label><select id="rCat">${CATS.map(c => `<option value="${c[0]}" ${c[0] === x.cat ? 'selected' : ''}>${c[1]} ${c[2]}</option>`).join('')}</select>
+    <label class="f">詳細說明</label><textarea id="rDescr" maxlength="1000" placeholder="${work ? '要多大、什麼風格、有什麼要求…' : '要幾個、什麼時候要、其他要求…'}">${esc(x.descr)}</textarea>
+    ${work ? `<label class="f">🔗 教學或參考連結（可不填）</label><input id="rLink" maxlength="400" inputmode="url" value="${esc(x.link)}" placeholder="例如影片或教學網頁的網址 https://…">` : ''}
+    <label class="f">🖼️ 參考圖片（最多 4 張）</label><div class="gal">${x.photos.map((u, i) => `<div class="x"><img src="${esc(u)}" alt=""><button data-rmph="${i}">✕</button></div>`).join('')}${x.photos.length < 4 ? '<button class="btn ghost" id="rAddPh" style="flex:none;width:120px;height:90px">＋ 加圖片</button>' : ''}</div>
+    <label class="f">預算（0＝可以談）</label><div class="row" style="gap:6px;align-items:flex-start"><input id="rBudget" inputmode="numeric" style="width:100px" value="${x.budget || 0}"><div class="grow">${curPick('rCur', x.cur)}</div></div>
+    ${work ? `<label class="f">材料</label><select id="rMats"><option value="">可以談</option><option value="buyer" ${x.mats === 'buyer' ? 'selected' : ''}>我出材料</option><option value="seller" ${x.mats === 'seller' ? 'selected' : ''}>接的人出材料</option></select>` : ''}
+    <label class="f">${work ? '地點（座標，可不填）' : '送到哪裡（座標，可不填）'}</label>${coordInputs('rA', x.address)}
+    <label class="f">${work ? '希望什麼時候好（可不填）' : '什麼時候要（可不填）'}</label><input id="rDead" maxlength="40" value="${esc(x.deadline)}" placeholder="例如：這週末前">
+    <label class="f">你的遊戲 ID</label><input id="rName" maxlength="30" value="${esc(x.owner_name)}">
+    <label class="f">其他聯絡方式（可不填）</label><input id="rContact" maxlength="40" value="${esc(x.contact)}" placeholder="Discord 等">
+    <br><div class="row" style="gap:8px"><button class="btn ghost grow" id="rX">取消</button><button class="btn grow" id="rOk">${r ? '儲存' : '發出去'}</button></div>`);
+    $('#rX').onclick = closeSheet;
+    $('#rCat').onchange = () => { keep(); draw(); };
+    const rl = $('#rList'); if (rl) rl.onclick = e => { e.preventDefault(); keep(); pickName(x.cat, n => { x.title = n; draw(); }, () => draw()); };
+    document.querySelectorAll('[data-rmph]').forEach(b => b.onclick = () => { keep(); x.photos.splice(+b.dataset.rmph, 1); draw(); });
+    const ap = $('#rAddPh'); if (ap) ap.onclick = () => busy(ap, async () => { const f = await pickPhoto(); if (!f) return; keep(); x.upl = true; toast('照片上傳中…', 9000); try { x.photos.push(await DB.upload(f)); } finally { x.upl = false; } draw(); toast(r ? '照片加好了，記得按「儲存」' : '照片好了，記得按「發出去」'); });
+    $('#rOk').onclick = e => busy(e.target, async () => { if (x.upl) return toast('照片還在上傳，等一下'); keep(); if (!x.title) return toast('請寫想找人做什麼'); if (!x.owner_name) return toast('請填遊戲 ID'); if (x.link && !/^https?:\/\//i.test(x.link)) return toast('連結要是 http 或 https 開頭的網址'); if (!x.cur) return toast('「其他」要打用什麼付');
+      const d = { title: x.title, descr: x.descr, cat: x.cat, budget: Math.max(0, parseInt(x.budget) || 0), cur: x.cur, link: x.link, photos: x.photos, address: x.address, mats: x.mats, deadline: x.deadline, owner_name: x.owner_name, contact: x.contact }; if (r) d.id = r.id;
+      const saved = await DB.saveReq(d); closeSheet(); toast(r ? '存好了' : '委託發出去了！有人出價會通知你'); if (!r) { V.tab = 'board'; V.stack = []; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'board')); go('req', saved.id); } else render(); }); };
+  const keep = () => { const g = id => $('#' + id); if (!g('rTitle')) return; x.title = g('rTitle').value.trim(); x.cat = g('rCat').value; x.descr = g('rDescr').value.trim(); x.link = g('rLink') ? g('rLink').value.trim() : ''; x.budget = g('rBudget').value; x.cur = curRead('rCur'); x.mats = g('rMats') ? g('rMats').value : ''; x.address = coordRead('rA'); x.deadline = g('rDead').value.trim(); x.owner_name = g('rName').value.trim(); x.contact = g('rContact').value.trim(); };
+  draw(); }
+function offerForm(r, o) { const p = V.prof || {}, x = o || { price: r.budget || 0, cur: r.cur, msg: '', name: p.name || '', contact: p.phone || '' };
+  sheet(`<h2>🙋 我來接</h2><div class="muted">${esc(r.title)}</div>
+    <label class="f">我要收多少</label><div class="row" style="gap:6px;align-items:flex-start"><input id="oP" inputmode="numeric" style="width:100px" value="${x.price}"><div class="grow">${curPick('oC', x.cur)}</div></div>
+    <label class="f">想說的話</label><textarea id="oM" maxlength="300" placeholder="例如：我蓋過三台，兩天內好，材料我出">${esc(x.msg)}</textarea>
+    <label class="f">遊戲 ID</label><input id="oN" maxlength="30" value="${esc(x.name)}"><label class="f">其他聯絡方式（可不填）</label><input id="oT" maxlength="40" value="${esc(x.contact)}">
+    <br><div class="row" style="gap:8px"><button class="btn ghost grow" id="oX">取消</button><button class="btn grow" id="oOk">送出</button></div>`);
+  $('#oX').onclick = closeSheet;
+  $('#oOk').onclick = e => busy(e.target, async () => { const name = $('#oN').value.trim(), cur = curRead('oC'); if (!name) return toast('請填遊戲 ID'); if (!cur) return toast('「其他」要打用什麼付');
+    await DB.saveOffer({ req_id: r.id, price: Math.max(0, parseInt($('#oP').value) || 0), cur, msg: $('#oM').value.trim(), name, contact: $('#oT').value.trim() }); closeSheet(); toast('送出了！對方選你會通知你'); render(); }); }
+
+/* 每個分類常見的東西（點商品圖或「從清單選」就跳出來，點一下填進名稱；名稱之後還是可以自己改） */
+const ITEM_LIST = {
+  book: { unit: '1 本', items: ['經驗修補', '耐久 III', '效率 V', '鋒利 V', '保護 IV', '幸運 III', '絲綢之觸', '掠奪 III', '燃燒 II', '擊退 II', '橫掃之刃 III', '不死剋星 V', '節肢剋星 V', '輕盈 IV', '火焰保護 IV', '爆炸保護 IV', '投射物保護 IV', '尖刺 III', '水中呼吸 III', '親水性', '深海漫遊 III', '冰霜行者 II', '靈魂疾走 III', '迅捷潛行 III', '強力 V', '衝擊 II', '火焰', '無限', '多重射擊', '快速上弦 III', '貫穿 IV', '忠誠 III', '激流 III', '引雷', '魚叉 V', '海洋的祝福 III', '魚餌 III', '密度 V', '破甲 IV', '風爆 III'], fmt: n => n + ' 附魔書' },
+  trim: { unit: '1 個', items: ['獄髓升級', '哨兵', '沙丘', '海岸', '荒野', '監守', '眼眸', '惱鬼', '潮汐', '豬鼻', '肋骨', '尖塔', '嚮導', '塑形者', '寂靜', '牧者', '主人', '渦流', '閃電'], fmt: n => n + ' 鍛造模板' },
+  sherd: { unit: '1 個', items: ['漁夫', '弓箭手', '舉手', '刀刃', '釀造師', '燃燒', '危險', '探險家', '朋友', '愛心', '心碎', '嚎叫', '礦工', '哀悼者', '豐收', '寶藏', '麥束', '庇護', '頭骨', '鼻息', '渦流', '旋風', '刮痕'], fmt: n => n + ' 陶器碎片' },
+  res: { unit: '1 組(64)', items: ['鑽石', '綠寶石', '鐵錠', '金錠', '銅錠', '煤炭', '紅石粉', '青金石', '石英', '獄髓碎片', '獄髓錠', '遠古遺骸', '紫水晶碎片', '黑曜石', '螢石粉', '史萊姆球', '終界珍珠', '烈焰桿', '火藥', '骨頭', '線', '皮革', '羽毛'] },
+  block: { unit: '1 組(64)', items: ['橡木原木', '雲杉原木', '白樺原木', '叢林原木', '相思木原木', '深色橡木原木', '櫻花原木', '石頭', '圓石', '深板岩', '石磚', '玻璃', '沙子', '泥土', '黏土', '磚塊', '混凝土', '陶瓦', '羊毛', '海燈籠', '螢石', '石英塊', '安山岩', '閃長岩', '花崗岩'] },
+  tool: { unit: '1 把', items: ['鑽石鎬', '獄髓鎬', '鑽石斧', '獄髓斧', '鑽石鏟', '鑽石鋤', '剪刀', '打火石', '釣竿', '鞍', '指南針', '時鐘', '望遠鏡', '刷子'] },
+  gear: { unit: '1 件', items: ['鑽石劍', '獄髓劍', '弓', '弩', '三叉戟', '重錘', '盾牌', '鑽石盔甲（全套）', '獄髓盔甲（全套）', '鞘翅', '不死圖騰', '烏龜殼', '箭', '光靈箭'] },
+  potion: { unit: '1 瓶', items: ['治療藥水', '再生藥水', '力量藥水', '迅捷藥水', '隱形藥水', '夜視藥水', '抗火藥水', '水中呼吸藥水', '緩降藥水', '跳躍藥水', '噴濺型治療藥水', '滯留型藥水'] },
+  food: { unit: '1 組(64)', items: ['熟牛排', '烤豬排', '麵包', '金蘋果', '附魔金蘋果', '金胡蘿蔔', '烤雞', '烤鮭魚', '烤鱈魚', '蛋糕', '南瓜派', '餅乾', '蜂蜜瓶'] },
+  farm: { unit: '1 組(64)', items: ['小麥', '胡蘿蔔', '馬鈴薯', '甜菜根', '甘蔗', '西瓜', '南瓜', '竹子', '可可豆', '地獄疙瘩', '樹苗', '骨粉', '仙人掌', '海帶'] },
+  mob: { unit: '1 隻', items: ['村民', '圖書管理員村民', '馬', '驢', '狗', '貓', '鸚鵡', '羊', '牛', '雞', '豬', '蜜蜂', '烏龜蛋', '狐狸', '美西螈', '駱駝'] },
+  redstone: { unit: '1 座', items: ['自動甘蔗機', '刷鐵機', '刷怪塔', '刷經驗塔', '自動農場', '自動熔爐', '物品分類機', '自動釣魚機', '活塞門', '飛行器', '交易所大廳'] },
+  build: { unit: '1 間', items: ['房子', '城堡', '倉庫', '農場造景', '地獄門裝飾', '橋', '整地', '鋪路', '村莊改造', '海底基地'] },
+};
+function pickName(cat, onPick, back) { const L = ITEM_LIST[cat]; if (!L) { toast('這個分類沒有清單，直接打名字就好'); return; } let q = '';
+  const draw = () => { const items = L.items.filter(n => !q || n.includes(q));
+    sheet(`<h2>📋 選一個（${esc((CAT[cat] || CAT.other)[2])}）</h2><input id="plQ" placeholder="🔍 找…" value="${esc(q)}"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${items.map(n => `<button class="chip" data-pl="${esc(n)}" style="display:flex;align-items:center;gap:6px">${pixImg(pixFor((L.fmt ? L.fmt(n) : n), cat), 22)}${esc(n)}</button>`).join('') || '<div class="muted">沒有找到，回去直接打名字</div>'}</div><br><button class="btn full ghost" id="plX">返回</button>`);
+    const qi = $('#plQ'); qi.oninput = () => { q = qi.value.trim(); const pos = qi.selectionStart; draw(); const n = $('#plQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+    $('#plX').onclick = back; document.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => onPick(L.fmt ? L.fmt(b.dataset.pl) : b.dataset.pl, L.unit)); };
+  draw(); }
+/* ---------- 開店／改店 ---------- */
+function storeForm(s) { const x = s || { name: '', intro: '', kind: 'res', photo: '', hours: '', address: '', phone: (V.prof && V.prof.name) || '', pickup: true, chest: false, delivery: false, delivery_fee: 0, fee_cur: 'diamond' }; let photo = x.photo;
+  sheet(`<h2>${s ? '✏️ 修改店的資料' : '🏗️ 開店'}</h2>
+    <div class="photoPick"><div id="sPh">${thumb(photo, x.kind)}</div><button class="btn sm ghost" id="sPick">📷 選一張遊戲截圖</button></div>
+    <label class="f">店名</label><input id="sName" maxlength="40" value="${esc(x.name)}" placeholder="例如：阿明的礦坑商店">
+    <label class="f">主要賣什麼</label><select id="sKind">${CATS.map(c => `<option value="${c[0]}" ${c[0] === x.kind ? 'selected' : ''}>${c[1]} ${c[2]}</option>`).join('')}</select>
+    <label class="f">介紹</label><textarea id="sIntro" maxlength="300" placeholder="例如：專賣鐵和金，也接刷鐵機委託">${esc(x.intro)}</textarea>
+    <label class="f">店在哪裡（座標）</label>${coordInputs('sA', x.address)}
+    <label class="f">通常幾點上線</label><input id="sHours" maxlength="80" value="${esc(x.hours)}" placeholder="例如：平日晚上 8–11 點">
+    <label class="f">找老闆（遊戲 ID／Discord）</label><input id="sPhone" maxlength="40" value="${esc(x.phone)}">
+    <label class="f">怎麼交貨（可以多選）</label>
+    <label class="row"><input type="checkbox" id="sM1" style="width:auto" ${x.pickup ? 'checked' : ''}> 🤝 約時間當面交</label>
+    <label class="row" style="margin-top:6px"><input type="checkbox" id="sM2" style="width:auto" ${x.chest ? 'checked' : ''}> 📦 放在店裡的取貨箱</label>
+    <label class="row" style="margin-top:6px"><input type="checkbox" id="sM3" style="width:auto" ${x.delivery ? 'checked' : ''}> 🚚 送到買家的座標，送貨費</label>
+    <div class="row" style="margin-top:6px;gap:6px;align-items:flex-start"><input id="sFee" inputmode="numeric" style="width:90px" value="${x.delivery_fee || 0}"><div class="grow">${curPick('sFeeCur', x.fee_cur)}</div></div>
+    <br><div class="row" style="gap:8px"><button class="btn ghost grow" id="sX">取消</button><button class="btn grow" id="sOk">${s ? '儲存' : '開店'}</button></div>`);
+  $('#sX').onclick = closeSheet;
+  let upl = false; $('#sPick').onclick = () => busy($('#sPick'), async () => { const f = await pickPhoto(); if (!f) return; upl = true; toast('照片上傳中…', 9000); try { photo = await DB.upload(f); } finally { upl = false; } $('#sPh').innerHTML = thumb(photo, x.kind);
+    if (s) { await DB.updateStore(s.id, { photo }); toast('照片換好了 ✅'); } else toast('照片好了，記得按下面的「開店」'); });
+  $('#sOk').onclick = e => busy(e.target, async () => { if (upl) return toast('照片還在上傳，等一下'); const d = { name: $('#sName').value.trim(), kind: $('#sKind').value, intro: $('#sIntro').value.trim(), photo, address: coordRead('sA'), hours: $('#sHours').value.trim(), phone: $('#sPhone').value.trim(), pickup: $('#sM1').checked, chest: $('#sM2').checked, delivery: $('#sM3').checked, delivery_fee: Math.max(0, parseInt($('#sFee').value) || 0), fee_cur: curRead('sFeeCur') || 'diamond' };
+    if (!d.name) return toast('請填店名'); if (!d.pickup && !d.chest && !d.delivery) return toast('至少選一種交貨方式');
+    if (s) await DB.updateStore(s.id, d); else await DB.createStore(d); closeSheet(); toast(s ? '存好了' : '開店了！現在去「商品」上架東西'); render(); }); }
+
+/* ---------- 上架／改商品 ---------- */
+function productForm(s, p) { if (p) p._hadAlts = (p.alts || []).length > 0; const x = p || { name: '', descr: '', price: 1, cur: 'diamond', unit: '', category: s.kind || 'res', stock: null, kind: (s.kind === 'build' || s.kind === 'redstone') ? 'service' : 'goods', eta: '', mats: '', photo: '', active: true }; let photo = x.photo, kind = x.kind, upl = false;
+  const draw = () => { sheet(`<h2>${p ? '✏️ 修改' : '＋ 上架'}</h2>
+    <div class="seg"><button data-k="goods" class="${kind === 'goods' ? 'on' : ''}">📦 賣東西</button><button data-k="service" class="${kind === 'service' ? 'on' : ''}">🔨 接委託</button></div>
+    <div class="photoPick"><div id="pPh">${thumb(photo, x.category, '', x.name)}</div><button class="btn sm ghost" id="pPick">📷 選一張遊戲截圖</button></div>
+    <label class="f">${kind === 'service' ? '委託名稱' : '名稱'} ${ITEM_LIST[x.category] ? '<button class="btn sm ghost" id="fList" style="padding:3px 10px;margin-left:6px">📋 從清單選</button>' : ''}</label><input id="fName" maxlength="60" value="${esc(x.name)}" placeholder="${kind === 'service' ? '例如：自動甘蔗機、刷鐵機、海景小屋' : '例如：鐵錠、經驗修補附魔書、橡木原木'}">
+    <label class="f">分類</label><select id="fCat">${CATS.map(c => `<option value="${c[0]}" ${c[0] === x.category ? 'selected' : ''}>${c[1]} ${c[2]}</option>`).join('')}</select>
+    <label class="f">價格（用什麼付都可以）</label><div class="row" style="gap:6px;align-items:flex-start"><input id="fPrice" inputmode="numeric" style="width:100px" value="${x.price}"><div class="grow">${curPick('fCur', x.cur)}</div></div>
+    ${(x.alts || []).map((a, k) => `<div class="row" style="gap:6px;align-items:flex-start;margin-top:8px"><b class="small muted" style="width:18px;padding-top:12px">或</b><input id="fAP${k}" inputmode="numeric" style="width:82px" value="${a.price}"><div class="grow">${curPick('fAC' + k, a.cur)}</div><button class="btn sm ghost" data-rmalt="${k}" style="padding:8px 10px">✕</button></div>`).join('')}
+    ${(x.alts || []).length < 3 ? '<button class="btn sm ghost" id="fAddAlt" style="margin-top:8px">＋ 或用別的付（例如也收鑽石）</button>' : ''}
+    <label class="f">一份是多少</label><input id="fUnit" maxlength="12" value="${esc(x.unit)}" placeholder="${kind === 'service' ? '例如：1 座、1 間' : '例如：1 組(64)、1 盒、1 本'}">
+    ${kind === 'service' ? `<label class="f">大概多久完成</label><input id="fEta" maxlength="20" value="${esc(x.eta)}" placeholder="例如：3 天"><label class="f">材料</label><select id="fMats"><option value="">可以討論</option><option value="buyer" ${x.mats === 'buyer' ? 'selected' : ''}>買家出材料</option><option value="seller" ${x.mats === 'seller' ? 'selected' : ''}>我出材料（包在價格裡）</option></select>` : `<label class="f">庫存（空白＝不限）</label><input id="fStock" inputmode="numeric" value="${x.stock ?? ''}" placeholder="不限">`}
+    <label class="f">說明</label><textarea id="fDescr" maxlength="300" placeholder="${kind === 'service' ? '例如：每小時 300 根甘蔗，含收集箱，可以蓋在你家' : '例如：全部附魔滿等'}">${esc(x.descr)}</textarea>
+    ${p ? `<label class="row" style="margin-top:10px"><input type="checkbox" id="fAct" style="width:auto" ${x.active ? 'checked' : ''}> 上架中（取消就先藏起來）</label>` : ''}
+    <br><div class="row" style="gap:8px">${p ? '<button class="btn red" id="fDel">刪除</button>' : ''}<button class="btn ghost grow" id="fX">取消</button><button class="btn grow" id="fOk">${p ? '儲存' : '上架'}</button></div>`);
+    $('#sheetBox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { keep(); kind = b.dataset.k; draw(); });
+    $('#fName').oninput = () => { if (!photo) $('#pPh').innerHTML = thumb('', $('#fCat').value, '', $('#fName').value); };
+    const openList = () => { keep(); pickName(x.category, (n, unit) => { x.name = n; if (!x.unit) x.unit = unit; draw(); toast('選好了：' + n); }, () => draw()); };
+    const aa = $('#fAddAlt'); if (aa) aa.onclick = e => { e.preventDefault(); keep(); x.alts = (x.alts || []).concat([{ price: 1, cur: 'diamond' }]); draw(); };
+    document.querySelectorAll('[data-rmalt]').forEach(b => b.onclick = e => { e.preventDefault(); keep(); x.alts.splice(+b.dataset.rmalt, 1); draw(); });
+    const fl = $('#fList'); if (fl) fl.onclick = e => { e.preventDefault(); openList(); };
+    $('#pPh').onclick = () => { if (!photo && ITEM_LIST[$('#fCat').value]) openList(); };
+    $('#fCat').onchange = () => { keep(); draw(); };
+    $('#fX').onclick = closeSheet;
+    $('#pPick').onclick = () => busy($('#pPick'), async () => { const f = await pickPhoto(); if (!f) return; upl = true; toast('照片上傳中…', 9000); try { photo = await DB.upload(f); } finally { upl = false; } keep(); draw();
+      if (p) { await DB.saveProduct({ id: p.id, store_id: s.id, photo }); toast('照片換好了 ✅'); } else toast('照片好了，記得按下面的「上架」'); });
+    const dl = $('#fDel'); if (dl) dl.onclick = () => busy(dl, async () => { if (!confirm('確定刪除「' + x.name + '」？')) return; await DB.deleteProduct(p.id); closeSheet(); toast('刪掉了'); render(); });
+    $('#fOk').onclick = e => busy(e.target, async () => { if (upl) return toast('照片還在上傳，等一下'); keep(); if (!x.name) return toast('請填名稱'); if (!x.cur) return toast('「其他」要打用什麼付'); const price = parseInt(x.price); if (!(price >= 0)) return toast('價格要是數字');
+      const d = { store_id: s.id, name: x.name, descr: x.descr, price, cur: x.cur, unit: x.unit, category: x.category, kind, eta: kind === 'service' ? x.eta : '', mats: kind === 'service' ? x.mats : '', stock: kind === 'service' || x.stock === '' || x.stock == null ? null : Math.max(0, parseInt(x.stock) || 0), photo, active: p ? x.active : true };
+      const al = (x.alts || []).filter(a => a.cur); if (al.length || (p && p._hadAlts)) d.alts = al;   /* 沒有「或」就不送（還沒貼 298 的時候也能存） */
+      if (p) d.id = p.id; await DB.saveProduct(d); closeSheet(); toast(p ? '存好了' : '上架了！'); render(); }); };
+  const keep = () => { const g = id => $('#' + id); if (!g('fName')) return; x.alts = (x.alts || []).map((a, k) => g('fAP' + k) ? { price: Math.max(0, parseInt(g('fAP' + k).value) || 0), cur: curRead('fAC' + k) } : a); x.name = g('fName').value.trim(); x.category = g('fCat').value; x.price = g('fPrice').value; x.cur = curRead('fCur'); x.unit = g('fUnit').value.trim(); x.descr = g('fDescr').value.trim(); if (g('fEta')) { x.eta = g('fEta').value.trim(); x.mats = g('fMats').value; } if (g('fStock')) x.stock = g('fStock').value.trim(); if (g('fAct')) x.active = g('fAct').checked; };
+  draw(); }
+
+/* ---------- 紅點、即時更新 ---------- */
+async function dots() { try { const [os, s] = await Promise.all([DB.myOrders(), V.store !== undefined ? V.store : DB.myStore()]);
+  const n = os.filter(o => V.seenO[o.id] && V.seenO[o.id] !== o.status).length; $('#dotO').hidden = !n; $('#dotO').textContent = n;
+  if (s) { const so = await DB.storeOrders(s.id), nn = so.filter(o => o.status === 'new').length; $('#dotS').hidden = !nn; $('#dotS').textContent = nn; } } catch (e) {} }
+let last = { my: {}, store: {}, req: {}, offN: {} }, rT = 0;
+async function onChange(p) { if (p && p.table === 'shop_msgs' && p.new) { const x = p.new; if (V.chatHook && V.chatHook.id === x.order_id && $('#msgs') && $('#msgs').isConnected) V.chatHook.f(); if (x.sender !== API.uid) notify('💬 ' + (x.name || (x.who === 'store' ? '老闆' : '買家')), x.body); return; }
+  try { const os = await DB.myOrders(); for (const o of os) { const was = last.my[o.id]; if (was && was !== o.status) notify('訂單 #' + o.no + ' 更新了', ((o.items.some(i => i.kind === 'service') && STS[o.status]) || ST[o.status][0])); last.my[o.id] = o.status; }
+    const s = await DB.myStore(); V.store = s; if (s) { const so = await DB.storeOrders(s.id); for (const o of so) { if (!last.store[o.id] && last.storeInit && o.status === 'new') notify('🔔 新訂單！', o.buyer_name + '：' + o.items.map(i => i.name + '×' + i.qty).join('、')); if (last.store[o.id] && last.store[o.id] !== o.status && o.status === 'cancelled') notify('訂單 #' + o.no + ' 被取消了', o.reason || ''); last.store[o.id] = o.status; } last.storeInit = true; }
+    try { const rs = await DB.reqs(); for (const r of rs) { const was = last.req[r.id]; if (was && last.reqInit) { if (r.owner === API.uid && was.offers !== undefined) {} if (r.taker === API.uid && was.status === 'open' && r.status === 'taken') notify('🎉 你被選中了！', r.title); if (r.owner === API.uid && was.status === 'taken' && r.status === 'delivered') notify('委託完工了，去驗收', r.title); if (r.taker === API.uid && r.status === 'done' && was.status !== 'done') notify('委託驗收完成', r.title); }
+      last.req[r.id] = { status: r.status }; }
+      const mineOpen = rs.filter(r => r.owner === API.uid && r.status === 'open'); for (const r of mineOpen) { const n = (await DB.offers(r.id)).length; if (last.offN[r.id] != null && n > last.offN[r.id]) notify('🙋 有人想接你的委託', r.title); last.offN[r.id] = n; } last.reqInit = true; } catch (e) {}
+    dots(); clearTimeout(rT); rT = setTimeout(() => { if (!$('#sheet').classList.contains('on') && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') render(); }, 250); } catch (e) {} }
+
+function watchBind() { clearInterval(watchBind.t); let n = 0; watchBind.t = setInterval(async () => { if (++n > 150 || !DB.refreshUser) return clearInterval(watchBind.t); try { await DB.refreshUser(); if (!DB.account().anon) { clearInterval(watchBind.t); notify('Email 綁好了 ✅', '換手機或換瀏覽器都可以登入了'); render(); } } catch (e) {} }, 4000); }
+function linkError() { try { const q = new URLSearchParams(location.hash.slice(1) || location.search.slice(1)), code = q.get('error_code') || q.get('error'); if (!code) return; history.replaceState(null, '', location.pathname);
+  setTimeout(() => toast(/expired|otp/i.test(code) ? '這封信的連結過期或已經用過了，請到「我」再按一次' : '連結沒有成功：' + (q.get('error_description') || code), 6000), 900); } catch (e) {} }
+linkError();
+/* 登入名稱 → 一個收不到信的內部地址（只拿來當帳號，不會寄信）。名稱不分大小寫。 */
+const LOGIN_DOMAIN = 'player.tide-village.app';
+async function loginMail(name) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcshop:' + String(name).trim().toLowerCase())); return 'p' + [...new Uint8Array(b)].slice(0, 20).map(x => x.toString(16).padStart(2, '0')).join('') + '@' + LOGIN_DOMAIN; }
+/* ---------- 開始 ---------- */
+/* 手機的返回鍵：在 App 裡一步一步退（先關掉跳出來的視窗 → 回上一頁 → 回逛市集），在逛市集再按一次才離開 */
+const NAV = { warnT: 0 };
+function backGuard() { try { history.pushState({ mcshop: 1 }, ''); } catch (e) {} }
+try { history.replaceState({ mcshopRoot: 1 }, ''); backGuard(); } catch (e) {}
+addEventListener('pointerdown', () => { if (!NAV.tapped) { NAV.tapped = true; backGuard(); } }, { capture: true, once: true });   /* 手機的 Chrome 有時候要先點過畫面，返回鍵才會照我們的意思 */
+addEventListener('popstate', () => {
+  if ($('#sheet').classList.contains('on')) { $('#sheet').classList.remove('on'); backGuard(); return; }
+  if (V.stack.length) { V.stack.pop(); render(); scrollTo(0, 0); backGuard(); return; }
+  if (V.tab !== 'home') { V.tab = 'home'; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'home')); render(); scrollTo(0, 0); backGuard(); return; }
+  if (Date.now() - NAV.warnT < 2200) { history.back(); return; }
+  NAV.warnT = Date.now(); toast('再按一次返回鍵離開', 2000); backGuard(); });
+/* 手機開成「電腦版網頁」時畫面會變很寬、字變很小：用手指操作的裝置就把整個畫面放大到填滿寬度 */
+function fitPhone() { try { const coarse = matchMedia('(pointer:coarse)').matches, w = document.documentElement.clientWidth, sw = Math.min(screen.width || w, screen.height || w); const z = coarse && w > sw * 1.4 && w > 600 ? w / Math.max(360, Math.min(sw, 480)) : 1; document.body.style.zoom = z === 1 ? '' : z.toFixed(3); $('#app').style.minHeight = (innerHeight / z) + 'px'; } catch (e) {} }   /* 放大後高度也要跟著縮，不然下面會多一大片空白可以滑 */
+fitPhone(); addEventListener('resize', fitPhone);
+try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}
+const within = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);   /* 等太久就當作失敗 */
+(async () => {
+  /* 只有「資料庫還沒設定」才用試玩模式；網路斷掉就叫你重試（不然會以為店和訂單都不見了） */
+  let ok = false;
+  if (/demo/.test(location.hash)) Cloud.noSql = true;   /* #demo：強制試玩模式（測試用） */
+  for (let k = 0; k < 3 && !ok && !/demo/.test(location.hash); k++) { try { await within(Cloud.init(), 12000); ok = true; } catch (e) { if (e && e.message === 'nosql') break; console.warn('連線失敗，再試一次', e); await new Promise(r => setTimeout(r, 1500 * (k + 1))); } }
+  if (ok) { DB = Cloud; API.mode = 'cloud'; }
+  else if (Cloud.noSql) { await Local.init(); DB = Local; API.mode = 'local'; $('#mode').hidden = false; }
+  else { $('#main').innerHTML = `<div class="empty"><b>📡</b>連不上伺服器<br><span class="small">網路不穩或剛好斷線，你的店和訂單都還在</span><br><br><button class="btn" onclick="location.reload()">重試</button></div>`; return; }
+  DB.subscribe(p => onChange(p)); try { await within(onChange(), 15000); } catch (e) { $('#main').innerHTML = `<div class="empty"><b>📡</b>讀資料讀太久了<br><span class="small">網路不穩，你的店和訂單都還在</span><br><br><button class="btn" onclick="location.reload()">重試</button></div>`; return; } if (API.mode === 'cloud' && DB.account().pending) watchBind(); V.prof = await DB.profile().catch(() => null);
+  render(); if (V.prof && !V.prof.name) setTimeout(() => toast('先到「我」填你的遊戲 ID', 3500), 800);
+  window.__S = { DB, V, API, render, go };
+})();
+
+$('#navBp').onclick = () => bpOpen(null);   /* 建築圖有自己的按鈕，不放在委託板裡 */
+/* ---------- 📐 照片變建築圖：照片 → 一格一格的方塊圖（正面照照片、天空草地自動挖掉、往後長成一棟），一層一層看、算材料、存成圖片 ----------
+   方塊顏色只用「顏色格子＋名字」，不用遊戲的貼圖 */
+const BPB = [['白色混凝土', '#cfd5d6'], ['淺灰色混凝土', '#7d7d73'], ['灰色混凝土', '#36393d'], ['黑色混凝土', '#080a0f'], ['棕色混凝土', '#603c20'], ['紅色混凝土', '#8e2121'], ['橙色混凝土', '#e06101'], ['黃色混凝土', '#f1af15'],
+  ['黃綠色混凝土', '#5ea918'], ['綠色混凝土', '#495b24'], ['青色混凝土', '#157788'], ['淺藍色混凝土', '#2389c7'], ['藍色混凝土', '#2d2f8f'], ['紫色混凝土', '#64209c'], ['洋紅色混凝土', '#a9309f'], ['粉紅色混凝土', '#d6658f'],
+  ['橡木材', '#a2834f'], ['雲杉木材', '#735531'], ['深色橡木材', '#432b14'], ['樺木材', '#c0af79'], ['石磚', '#7a7979'], ['鵝卵石', '#7f7f7f'], ['磚塊', '#966153'], ['砂岩', '#d8cb9b'], ['石英方塊', '#ebe5de'],
+  ['陶土', '#985e43'], ['白色陶土', '#d1b2a1'], ['橙色陶土', '#a05325'], ['洋紅色陶土', '#95576c'], ['淺藍色陶土', '#706c8a'], ['黃色陶土', '#ba8523'], ['黃綠色陶土', '#677534'], ['粉紅色陶土', '#a14e4e'],
+  ['灰色陶土', '#392a23'], ['淺灰色陶土', '#876a61'], ['青色陶土', '#565b5b'], ['紫色陶土', '#764656'], ['藍色陶土', '#4a3b5b'], ['棕色陶土', '#4d3323'], ['綠色陶土', '#4c532a'], ['紅色陶土', '#8f3d2e'], ['黑色陶土', '#251610'],
+  ['紅砂岩', '#b5621f'], ['相思木材', '#a85a32'], ['叢林木材', '#a07351'], ['平滑石頭', '#9e9e9e'], ['黑石', '#2a2329']];
+const BP = { img: null, W: 24, D: 24, sky: true, roof: true, shape: 'tower', clean: true, st: true, half: null, done: new Set(), rid: null, newSrc: null, off: new Set(), view: '3d', lay: 0, mask: null, col: null, H: 0, s: 0 };
+const bpRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], BPB_RGB = BPB.map(b => bpRGB(b[1]));
+function bpNear(r, g, b) { let bi = 0, bd = 1e9; BPB_RGB.forEach(([R, G, B], i) => { const rm = (r + R) / 2, dr = r - R, dg = g - G, db = b - B, d = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db; if (d < bd) { bd = d; bi = i; } }); return bi; }
+const bpSky = (r, g, b) => { const l = 0.3 * r + 0.59 * g + 0.11 * b; return (b > r + 18 && b >= g - 12 && l > 140) || (b >= r + 5 && b >= g - 6 && l > 165 && Math.max(r, g, b) - Math.min(r, g, b) < 60); };   /* 藍天＋地平線附近灰白的天 */
+function bpCompute() { const im = BP.img, W = BP.W; let H = Math.max(3, Math.min(60, Math.round(W * im.height / im.width)));
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'); x2.imageSmoothingQuality = 'high'; x2.drawImage(im, 0, 0, W, H);
+  const px = x2.getImageData(0, 0, W, H).data, at = (x, yt) => { const k = (yt * W + x) * 4; return [px[k], px[k + 1], px[k + 2]]; };
+  /* 天空、草地用 4 倍細的圖找（牆的邊才擋得住），一格裡超過一半才挖掉 */
+  const K = 4, W4 = W * K, H4 = H * K, c4 = document.createElement('canvas'); c4.width = W4; c4.height = H4; const x4 = c4.getContext('2d'); x4.drawImage(im, 0, 0, W4, H4);
+  const p4 = x4.getImageData(0, 0, W4, H4).data, a4 = (x, yt) => { const k = (yt * W4 + x) * 4; return [p4[k], p4[k + 1], p4[k + 2]]; }, s4 = new Uint8Array(W4 * H4);
+  if (BP.sky) { const fill = (starts, ok, dirs) => { const q = []; const push = (x, yt) => { if (x < 0 || x >= W4 || yt < 0 || yt >= H4 || s4[yt * W4 + x] || !ok(...a4(x, yt))) return; s4[yt * W4 + x] = 1; q.push([x, yt]); }; starts.forEach(([x, y]) => push(x, y)); while (q.length) { const [x, yt] = q.pop(); dirs.forEach(([dx, dy]) => push(x + dx, yt + dy)); } };
+    fill(Array.from({ length: W4 }, (_, x) => [x, 0]), bpSky, [[1, 0], [-1, 0], [0, 1], [0, -1]]);
+    fill(Array.from({ length: W4 }, (_, x) => [x, H4 - 1]), (r, g, b) => g > r + 12 && g > b + 4, [[1, 0], [-1, 0], [0, -1]]);
+    const leaf = (r, g, b) => g >= r + 3 && g > b + 6 && r + g + b < 560; fill([...Array.from({ length: H4 }, (_, y) => [0, y]), ...Array.from({ length: H4 }, (_, y) => [W4 - 1, y]), ...Array.from({ length: W4 }, (_, x) => [x, H4 - 1])], leaf, [[1, 0], [-1, 0], [0, 1], [0, -1]]); }   /* 旁邊的樹也挖掉 */
+  const sky = (x, yt) => { let n = 0; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) if (s4[(yt * K + j) * W4 + x * K + i]) n++; return n > K * K / 2; };
+  let cut = 0; while (cut < H - 1 && Array.from({ length: W }, (_, x) => sky(x, H - 1 - cut)).every(Boolean)) cut++;
+  const H2 = H - cut; BP.H = H2; BP.mask = []; BP.col = []; BP.half = [];
+  /* 顏色整理：細格分群，每格取裡面最多的那群（屋瓦就不會被縫裡的影子拉成咖啡色） */
+  let pal = null; if (BP.clean) { const smp = []; for (let yt = 0; yt < H2 * K; yt += 2) for (let x = 0; x < W4; x += 2) if (!s4[yt * W4 + x]) smp.push(a4(x, yt)); pal = bpKmeans(smp, 10); }
+  const cellCol = (x, yt) => { if (!pal) return bpNear(...at(x, yt)); const n = {}; let bk = 0, bn = -1; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) { const fx = x * K + i, fy = yt * K + j; if (s4[fy * W4 + fx]) continue; const k = pal.near(a4(fx, fy)); n[k] = (n[k] || 0) + 1; if (n[k] > bn) { bn = n[k]; bk = k; } } return bn < 0 ? pal.near(at(x, yt)) : bk; };
+  for (let x = 0; x < W; x++) { BP.mask[x] = []; BP.col[x] = []; BP.half[x] = []; for (let y = 0; y < H2; y++) { const yt = H2 - 1 - y; BP.mask[x][y] = !sky(x, yt) && !BP.off.has(x + ',' + y); BP.col[x][y] = cellCol(x, yt);
+    let u = 0, l = 0; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) if (!s4[(yt * K + j) * W4 + x * K + i]) j < K / 2 ? u++ : l++; BP.half[x][y] = l >= 6 && u <= 2 ? 1 : u >= 6 && l <= 2 ? 2 : 0; } }   /* 一格只有下半／上半有東西 → 半磚 */
+  for (let x = 0; x < W; x++) { let ok = true; for (let y = 0; y < H2; y++) { if (!BP.mask[x][y]) ok = false; else if (!ok && !(x > 0 && BP.mask[x - 1][y]) && !(x < W - 1 && BP.mask[x + 1][y])) BP.mask[x][y] = false; } }
+  let top = 0; for (let x = 0; x < W; x++) for (let y = 0; y < H2; y++) if (BP.mask[x][y]) top = Math.max(top, y); BP.H = top + 1; for (let x = 0; x < W; x++) { BP.mask[x].length = BP.H; BP.col[x].length = BP.H; BP.half[x].length = BP.H; }   /* 上面整排都是天空就不算層 */
+  if (BP.lay >= BP.H) BP.lay = BP.H - 1; }
+function bpWall() { const n = {}; for (let x = 0; x < BP.W; x++) { let t = -1; for (let y = 0; y < BP.H; y++) if (BP.mask[x][y]) t = y; for (let y = 0; y < t; y++) if (BP.mask[x][y]) n[BP.col[x][y]] = (n[BP.col[x][y]] || 0) + 1; } let b = 0, bn = -1; for (const [k, v] of Object.entries(n)) if (v > bn) { bn = v; b = +k; } return b; }
+/* 顏色整理：先把照片的顏色分成幾群（光影亂跳的格子會併在一起），每群再換成最像的方塊 */
+function bpKmeans(px, K) { if (px.length < K) return null; const C = Array.from({ length: K }, (_, i) => px[Math.floor((i + 0.5) * px.length / K)].slice()), lab = new Int32Array(px.length);
+  const dist = (a, b) => { const rm = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2]; return (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db; };
+  const best = p => { let bi = 0, bd = 1e12; for (let k = 0; k < K; k++) { const d = dist(p, C[k]); if (d < bd) { bd = d; bi = k; } } return bi; };
+  for (let it = 0; it < 10; it++) { const S = C.map(() => [0, 0, 0, 0]); px.forEach((p, i) => { const k = lab[i] = best(p); S[k][0] += p[0]; S[k][1] += p[1]; S[k][2] += p[2]; S[k][3]++; }); S.forEach((s, k) => { if (s[3]) C[k] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; }); }
+  const pop = c => { const m = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, (m + (v - m) * 1.35) * 1.06))); };   /* 照片偏暗偏灰，顏色拉鮮一點 */
+  const blk = C.map(c => bpNear(...pop(c))); return { near: p => blk[best(p)] }; }
+/* 🏯 四面一樣：每一層照正面那排的寬度圍一圈（塔、城堡、亭子），屋簷會往四邊伸出去；裡面是空的，只蓋看得到的 */
+function bpTower() { const { W, H, D, mask: M, col } = BP, out = [], F = [];
+  const xs = []; for (let y = Math.floor(H / 2); y < H; y++) for (let x = 0; x < W; x++) if (M[x][y]) xs.push(x); xs.sort((p, q) => p - q); const cx = xs.length ? xs[xs.length >> 1] : W >> 1;   /* 建築的中心（看上半部） */
+  for (let y = 0; y < H; y++) { let a = W, b = -1, best = 1e9; for (let x = 0; x < W; x++) if (M[x][y]) { let e = x; while (e + 1 < W && M[e + 1][y]) e++; const dd = cx < x ? x - cx : cx > e ? cx - e : 0; if (dd < best) { best = dd; a = x; b = e; } x = e; } if (b < a || best > 2) { F[y] = null; continue; }
+    const hd = (b - a) / 2 * D / W, dc = (D - 1) / 2; F[y] = [a, b, Math.max(0, Math.round(dc - hd)), Math.min(D - 1, Math.round(dc + hd))]; }
+  const inF = (y, x, d) => { const f = F[y]; return !!f && x >= f[0] && x <= f[1] && d >= f[2] && d <= f[3]; };
+  for (let y = 0; y < H; y++) { const f = F[y]; if (!f) continue; const [a, b, d0, d1] = f;
+    for (let x = a; x <= b; x++) for (let d = d0; d <= d1; d++) { const fb = d === d0 || d === d1, sd = x === a || x === b, up = !inF(y + 1, x, d), dn = y > 0 && !inF(y - 1, x, d); if (!fb && !sd && !up && !dn) continue;
+      const t = (d - d0) / Math.max(1, d1 - d0); let xx = x; if (d === d0) xx = x; else if (d === d1) xx = a + b - x; else if (x === a) xx = Math.round(b - t * (b - a)); else if (x === b) xx = Math.round(a + t * (b - a));
+      if ((fb || sd) && !M[xx][y] && !(up || dn)) continue; out.push([x, y, d, col[M[xx][y] ? xx : x][y], M[xx][y] ? xx : x]); } }
+  return bpShape(out); }
+/* 🪜 樓梯、半磚：只有遊戲裡真的有樓梯半磚的方塊才能用，其他顏色換成最像的那種 */
+const BPST = { '橡木材': '橡木', '雲杉木材': '雲杉木', '深色橡木材': '深色橡木', '樺木材': '樺木', '相思木材': '相思木', '叢林木材': '叢林木', '石磚': '石磚', '鵝卵石': '鵝卵石', '磚塊': '磚塊', '砂岩': '砂岩', '紅砂岩': '紅砂岩', '石英方塊': '石英', '黑石': '黑石' };
+const BPST_I = BPB.map((b, i) => i).filter(i => BPST[BPB[i][0]]), BPSUB = BPB.map((b, i) => { if (BPST[b[0]]) return i; const [r, g, bb] = BPB_RGB[i]; let bi = BPST_I[0], bd = 1e9; for (const j of BPST_I) { const [R, G, B] = BPB_RGB[j], rm = (r + R) / 2, d = (2 + rm / 256) * (r - R) ** 2 + 4 * (g - G) ** 2 + (2 + (255 - rm) / 256) * (bb - B) ** 2; if (d < bd) { bd = d; bi = j; } } return bi; });
+/* 每格變成 [x, y, d, 方塊, 形狀, 低的那邊 dx, dd]；形狀 0 整塊、1 下半磚、2 上半磚、3 樓梯（dx、dd 都不是 0 ＝ 轉角樓梯） */
+function bpShape(L) { const S = new Set(L.map(c => c[0] + ',' + c[1] + ',' + c[2])), has = (x, y, d) => S.has(x + ',' + y + ',' + d);
+  return L.map(([x, y, d, k, sx, hh]) => { if (!BP.st) return [x, y, d, k, 0, 0, 0]; const h = hh != null ? hh : BP.half && BP.half[sx] ? BP.half[sx][y] : 0, top = !has(x, y + 1, d), bot = y > 0 && !has(x, y - 1, d);
+    if (top) { const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !has(x + a, y, d + b) && has(x - a, y, d - b) && !has(x + a, y + 1, d + b));
+      if (ds.length === 1) return [x, y, d, BPSUB[k], 3, ds[0][0], ds[0][1]];
+      if (ds.length === 2 && ds[0][0] !== -ds[1][0] && ds[0][1] !== -ds[1][1]) return [x, y, d, BPSUB[k], 3, ds[0][0] + ds[1][0], ds[0][1] + ds[1][1]];
+      if (h === 1) return [x, y, d, BPSUB[k], 1, 0, 0]; }
+    if (bot && h === 2) return [x, y, d, BPSUB[k], 2, 0, 0]; return [x, y, d, k, 0, 0, 0]; }); }
+const bpMatKey = c => c[4] === 3 ? c[3] + ':st' : c[4] ? c[3] + ':sl' : String(c[3]);
+const bpMatName = key => { const [k, t] = key.split(':'), n = BPB[+k][0]; return t === 'st' ? BPST[n] + '樓梯' : t === 'sl' ? BPST[n] + '半磚' : n; };
+const bpMats = L => { const n = {}; for (const c of L) { const k = bpMatKey(c); n[k] = (n[k] || 0) + 1; } return Object.entries(n).sort((a, b) => b[1] - a[1]); };
+/* [x, y, d, 方塊]：d＝往後第幾格（0 是正面） */
+function bpCells() { if (BP.mdl) return bpShape(BP.mcells.map(c => [c[0], c[1], c[2], c[3], -1, c[4]])); if (BP.shape === 'tower') return bpTower(); const { W, H, D, mask: M } = BP, wc = bpWall(), out = [], top = [], rows = [];
+  for (let x = 0; x < W; x++) { top[x] = -1; for (let y = 0; y < H; y++) if (M[x][y]) top[x] = y; }
+  for (let y = 0; y < H; y++) { let a = W, b = -1; for (let x = 0; x < W; x++) if (M[x][y]) { a = Math.min(a, x); b = Math.max(b, x); } rows[y] = [a, b]; }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) { if (!M[x][y]) continue; out.push([x, y, 0, BP.col[x][y], x]); if (D > 1) out.push([x, y, D - 1, wc, x]);
+    const edge = x === rows[y][0] || x === rows[y][1]; for (let d = 1; d < D - 1; d++) { if (edge) out.push([x, y, d, wc, x]); else if (BP.roof && y === top[x]) out.push([x, y, d, BP.col[x][y], x]); } }
+  return bpShape(out); }
+const bpStack = n => n >= 64 ? `${Math.floor(n / 64)} 組${n % 64 ? ` + ${n % 64}` : ''}` : `${n} 個`;
+/* 格子圖上的記號：樓梯＝低的那半邊變淡，高的那邊有一條粗線；半磚＝中間一條白線（上半磚多一個點） */
+function bpMark(c, X, Y, w, cc) { const [, , , , sh, dx, dd] = cc; c.save();
+  if (sh === 3) { c.fillStyle = 'rgba(255,255,255,.55)'; const gx = dx, gy = -dd;   /* 格子圖往上＝往後 */
+    if (gx > 0) c.fillRect(X + w / 2, Y, w / 2, w); if (gx < 0) c.fillRect(X, Y, w / 2, w); if (gy > 0) c.fillRect(X, Y + w / 2, w, w / 2); if (gy < 0) c.fillRect(X, Y, w, w / 2);
+    c.fillStyle = 'rgba(0,0,0,.75)'; const t = Math.max(2, w / 5); if (gx > 0) c.fillRect(X, Y, t, w); if (gx < 0) c.fillRect(X + w - t, Y, t, w); if (gy > 0) c.fillRect(X, Y, w, t); if (gy < 0) c.fillRect(X, Y + w - t, w, t); }
+  else { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(X + 1, Y + w / 2 - Math.max(1, w / 10), w - 2, Math.max(2, w / 5)); if (sh === 2) { c.beginPath(); c.arc(X + w / 2, Y + w / 4, Math.max(1.5, w / 8), 0, 7); c.fill(); } }
+  c.restore(); }
+/* 📏 格子旁邊的數字：左右數第幾格、前後（或上下）數第幾格，每 5 格一條粗線 */
+function bpRuler(c, ox, oy, s, cols, rows, below, right) { const fz = Math.max(8, Math.min(12, s - 1)), every = s >= 15 ? 1 : s >= 9 ? 5 : 10; c.save(); c.fillStyle = '#5b6570'; c.font = `bold ${fz}px sans-serif`;
+  c.textAlign = 'center'; c.textBaseline = below ? 'top' : 'bottom'; for (let x = 0; x < cols; x++) if ((x + 1) % every === 0 || x === 0) c.fillText(String(x + 1), ox + 1 + x * s + s / 2, below ? oy + rows * s + 4 : oy - 3);
+  c.textAlign = right ? 'left' : 'right'; c.textBaseline = 'middle'; for (let r = 0; r < rows; r++) { const n = rows - r; if (n % every === 0 || n === 1) c.fillText(String(n), right ? ox + cols * s + 5 : ox - 4, oy + 1 + r * s + s / 2); } c.restore(); }
+function bpGrid(ctx, ox, oy, s, cols, rows, get) { ctx.fillStyle = '#9aa6b0'; ctx.fillRect(ox, oy, cols * s + 1, rows * s + 1);
+  for (let x = 0; x < cols; x++) for (let r = 0; r < rows; r++) { let k = get(x, r); const cc = Array.isArray(k) ? k : null; if (cc) k = cc[3]; if (k != null) { const X = ox + 1 + x * s, Y = oy + 1 + r * s; ctx.fillStyle = BPB[k][1]; ctx.fillRect(X, Y, s - 1, s - 1); if (cc && cc[4]) bpMark(ctx, X, Y, s - 1, cc); } else { ctx.fillStyle = '#c5ced6'; ctx.fillRect(ox + 1 + x * s, oy + 1 + r * s, s - 1, s - 1); } }   /* 空格用灰藍色，白色方塊才看得出來 */
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; for (let x = 0; x <= cols; x += 5) { ctx.beginPath(); ctx.moveTo(ox + 0.5 + x * s, oy); ctx.lineTo(ox + 0.5 + x * s, oy + rows * s + 1); ctx.stroke(); } for (let r = rows % 5; r <= rows; r += 5) { ctx.beginPath(); ctx.moveTo(ox, oy + 0.5 + r * s); ctx.lineTo(ox + cols * s + 1, oy + 0.5 + r * s); ctx.stroke(); } }
+const bpLayer = y => { const m = new Map(); for (const c of bpCells()) if (c[1] === y) m.set(c[0] + ',' + c[2], c); return m; };
+function bpDraw() { const cv = $('#bpCv'); if (!cv) return; const { W, H, D } = BP, front = BP.view === 'front', rows = front ? H : D, s = Math.max(10, Math.floor(Math.min((innerWidth - 90) / W, 420 / rows))), c = cv.getContext('2d'), M = 28, T = 18;   /* 格子太小看不到就讓它可以左右滑 */
+  cv.width = Math.max(W * s + 2 + M + 6, 330); cv.height = rows * s + 2 + T + (front ? 4 : 66); c.fillStyle = '#fffdf8'; c.fillRect(0, 0, cv.width, cv.height);
+  if (front) bpGrid(c, M, T, s, W, H, (x, r) => BP.mask[x][H - 1 - r] ? BP.col[x][H - 1 - r] : null);
+  else { const L = bpLayer(BP.lay); bpGrid(c, M, T, s, W, D, (x, r) => { const k = L.get(x + ',' + (D - 1 - r)); return k == null ? null : k; }); c.fillStyle = '#c8432f'; c.font = 'bold 14px sans-serif'; c.fillText('▲ 這邊是正面（左邊數字＝從正面往後第幾格）', M, cv.height - 47);
+    let x0 = 1e9, x1 = -1, d0 = 1e9, d1 = -1; for (const k of L.keys()) { const [x, d] = k.split(',').map(Number); x0 = Math.min(x0, x); x1 = Math.max(x1, x); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
+    c.fillStyle = '#2b2b2b'; c.font = 'bold 13px sans-serif'; if (x1 < 0) c.fillText('這層是空的', M, cv.height - 27); else { c.fillText(`📏 左右：第 ${x0 + 1}～${x1 + 1} 格，共 ${x1 - x0 + 1} 格寬`, M, cv.height - 27); c.fillText(`📏 前後：第 ${d0 + 1}～${d1 + 1} 格，共 ${d1 - d0 + 1} 格深`, M, cv.height - 7); } }
+  bpRuler(c, M, T, s, W, rows, false, false); cv.style.maxWidth = 'none'; BP.s = s; BP.gm = [M, T]; }
+function bpInfo() { const L = bpCells(), rows = bpMats(L);
+  return `<div class="small" style="font-weight:800">寬 ${BP.W} × 高 ${BP.H} × 深 ${BP.D} 格・共 ${L.length} 塊（約 ${bpStack(L.length)}）</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${rows.map(([k, v]) => `<span class="small" style="display:inline-flex;align-items:center;gap:4px;background:#f3eee2;border-radius:8px;padding:3px 7px"><i style="width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.3);background:${BPB[+k.split(':')[0]][1]}"></i>${bpMatName(k)} ${bpStack(v)}</span>`).join('')}</div>`; }
+function bpUI() { const box = $('#bpBox'); if (!box) return; if (BP.mdl) return bpUIModel(box); if (!BP.img) { setTimeout(() => bpRecList(true), 0); box.innerHTML = `<div class="muted small">把 3D 模型變成一格一格的方塊圖，一層一層照著蓋。<br>先到 Meshy 用照片生 3D 模型，下載 <b>.glb</b> 檔，再按「🧩 上傳 3D 模型」。</div>`; return; }
+  try { bpCompute(); } catch (e) { box.innerHTML = `<div class="muted small">這張照片讀不到（可能是別的網站的圖），請先存到手機再用「選照片」</div>`; return; }
+  const b = (id, t, on) => `<button class="btn sm ${on ? '' : 'ghost'}" id="${id}">${t}</button>`;
+  box.innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><span class="small">寬</span>${b('bpWm', '−')}<b>${BP.W}</b>${b('bpWp', '＋')}<span class="small" style="margin-left:6px">深</span>${b('bpDm', '−')}<b>${BP.D}</b>${b('bpDp', '＋')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><span class="small">形狀</span>${b('bpShT', '🏯 四面一樣（塔、城堡）', BP.shape === 'tower')}${b('bpShF', '🏠 只有正面（房子）', BP.shape === 'flat')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${b('bpSky', '☁️ 挖掉天空草地', BP.sky)}${b('bpClean', '🎨 顏色整理', BP.clean)}${b('bpSt', '🪜 樓梯半磚', BP.st)}${BP.shape === 'flat' ? b('bpRoof', '🏠 屋頂往後拉', BP.roof) : ''}</div>
+    <div class="seg" style="margin:8px 0"><button id="bpV3" class="${BP.view === '3d' ? 'on' : ''}">🧊 3D</button><button id="bpVl" class="${BP.view === 'layer' ? 'on' : ''}">一層一層蓋</button><button id="bpVf" class="${BP.view === 'front' ? 'on' : ''}">修正面</button></div>
+    ${BP.view === 'layer' ? `<div class="row" style="justify-content:center;gap:10px;margin:6px 0">${b('bpLm', '▼ 下一層')}<b id="bpLayT">第 ${BP.lay + 1} 層 / 共 ${BP.H} 層</b>${b('bpLp', '▲ 上一層')}</div><div class="row" style="justify-content:center;gap:8px;margin:4px 0;flex-wrap:wrap"><button class="btn sm ${BP.done.has(BP.lay) ? '' : 'ghost'}" id="bpDone">${BP.done.has(BP.lay) ? '✅ 這層蓋好了' : '⬜ 這層蓋好了'}</button><span class="small" id="bpDoneN">蓋好 ${BP.done.size} / ${BP.H} 層・這層 ${bpLayer(BP.lay).size} 塊</span></div><input type="range" id="bpLayR" min="1" max="${BP.H}" value="${BP.lay + 1}" style="width:100%;margin:2px 0 6px;accent-color:#3d7a2e">` : BP.view === 'front' ? `<div class="muted small">點一格可以挖掉或補回來（門口、窗戶、多出來的背景）</div>` : `<div class="muted small">用手指轉、兩指捏可以放大縮小。紅色那條是正面</div>`}
+    ${BP.view !== 'front' ? `<div id="b3Host" style="text-align:center;margin:6px 0"></div>` : ''}
+    ${BP.view === 'layer' ? `<div class="muted small" style="margin-top:4px">這一層從上面看（下面是正面）。樓梯：粗黑線那邊是高的，淡的那半邊是低的（朝外）；半磚：中間一條白線，多一個點是上半磚</div>` : ''}
+    <div style="overflow-x:auto;text-align:center;margin:6px 0" ${BP.view === '3d' ? 'hidden' : ''}><canvas id="bpCv" style="image-rendering:pixelated;border-radius:6px"></canvas></div>
+    ${bpInfo()}<div style="height:10px"></div><button class="btn full" id="bpSave">💾 存成一張圖（全部的層）</button><div style="height:8px"></div><button class="btn full gold" id="bpVid">🎬 做成影片</button>`;
+  const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = () => { f(); bpUI(); }; };
+  on('bpWm', () => { if (!bpKeepOk()) return; const o = BP.W; BP.W = Math.max(6, BP.W - 2); if (BP.shape === 'tower' && BP.D === o) BP.D = BP.W; BP.off.clear(); B3.kept = false; }); on('bpWp', () => { if (!bpKeepOk()) return; const o = BP.W; BP.W = Math.min(64, BP.W + 2); if (BP.shape === 'tower' && BP.D === o) BP.D = BP.W; BP.off.clear(); B3.kept = false; });
+  on('bpDm', () => { if (!bpKeepOk()) return; BP.D = Math.max(2, BP.D - 1); }); on('bpDp', () => { if (!bpKeepOk()) return; BP.D = Math.min(64, BP.D + 1); });
+  on('bpSky', () => { BP.sky = !BP.sky; BP.off.clear(); }); on('bpClean', () => { BP.clean = !BP.clean; }); on('bpSt', () => { BP.st = !BP.st; }); on('bpShT', () => { if (!bpKeepOk()) return; BP.shape = 'tower'; BP.D = BP.W; B3.kept = false; }); on('bpShF', () => { if (!bpKeepOk()) return; BP.shape = 'flat'; BP.D = Math.max(4, Math.round(BP.W * 0.6)); B3.kept = false; }); on('bpRoof', () => { BP.roof = !BP.roof; });
+  on('bpVf', () => { BP.view = 'front'; }); on('bpVl', () => { BP.view = 'layer'; }); on('bpV3', () => { BP.view = '3d'; B3.kept = false; }); on('bpLm', () => { BP.lay = Math.max(0, BP.lay - 1); }); on('bpLp', () => { BP.lay = Math.min(BP.H - 1, BP.lay + 1); });
+  bpDraw(); bpLayWire(); bpRecSave(); { const h3 = $('#b3Host'); if (h3) b3Show(h3, BP.view === 'layer' ? BP.lay : null); else b3Stop(); } $('#bpCv').onclick = e => { if (BP.view !== 'front' || !BP.s) return; const r = e.target.getBoundingClientRect(), k = e.target.width / r.width, x = Math.floor(((e.clientX - r.left) * k - BP.gm[0]) / BP.s), y = BP.H - 1 - Math.floor(((e.clientY - r.top) * k - BP.gm[1]) / BP.s);
+    if (x < 0 || x >= BP.W || y < 0 || y >= BP.H) return; const key = x + ',' + y; BP.off.has(key) ? BP.off.delete(key) : BP.off.add(key); bpUI(); };
+  $('#bpSave').onclick = bpSave; $('#bpVid').onclick = bpVideo; }
+async function bpSave() { if (B3.r && BP.view === 'layer') { const h3 = $('#b3Host'); if (h3) { await b3Show(h3, null); B3.r.render(B3.sc, B3.cam); } }
+  try { bpSave2(); } finally { const h3 = $('#b3Host'); if (h3 && BP.view === 'layer') b3Show(h3, BP.lay); } }
+function bpSave2() { const { W, H, D } = BP, s = Math.max(6, Math.min(16, Math.floor(260 / Math.max(W, D)))), gw = W * s + 2, gh = D * s + 2, per = Math.max(1, Math.floor(1060 / (gw + 30))), cols = Math.min(per, H);
+  const L = bpCells(), mats = bpMats(L);
+  const fs = Math.max(6, Math.min(18, Math.floor(700 / Math.max(W, H)))), frontH = H * fs + 2, layRows = Math.ceil(H / cols), Wt = Math.max(1080, W * fs + 60), Ht = 120 + frontH + 40 + layRows * (gh + 40) + 40 + Math.ceil(mats.length / 3) * 30 + 40;
+  const sw3 = B3.r ? Math.min(Wt - 60, 720) : 0, sh3 = B3.r ? Math.round(sw3 * B3.r.domElement.height / B3.r.domElement.width) : 0; const cv = document.createElement('canvas'); cv.width = Wt; cv.height = Ht + (sh3 ? sh3 + 40 : 0); const c = cv.getContext('2d'); c.fillStyle = '#fffdf8'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#2b2b2b';
+  c.font = 'bold 34px sans-serif'; c.fillText('📐 建築圖', 30, 50); c.font = '20px sans-serif'; c.fillText(`寬 ${W} × 高 ${H} × 深 ${D} 格・共 ${L.length} 塊（約 ${bpStack(L.length)}）`, 30, 86);
+  if (sh3) { try { c.font = 'bold 22px sans-serif'; c.fillText('3D 樣子', 30, 116); c.drawImage(B3.r.domElement, 30, 126, sw3, sh3); } catch (e) {} c.translate(0, sh3 + 40); }
+  c.font = 'bold 22px sans-serif'; c.fillText('正面', 30, 116); bpGrid(c, 30, 124, fs, W, H, (x, r) => BP.mask[x][H - 1 - r] ? BP.col[x][H - 1 - r] : null); bpRuler(c, 30, 124, fs, W, H, true, true); c.fillStyle = '#2b2b2b';
+  let y0 = 124 + frontH + 50; c.fillStyle = '#2b2b2b'; c.fillText('一層一層（從上往下看，下面是正面）', 30, y0 - 12); c.font = '15px sans-serif'; c.fillText('樓梯：粗黑線那邊是高的、淡的半邊朝外　半磚：中間白線（有點＝上半磚）', 560, y0 - 12); c.font = 'bold 22px sans-serif';
+  for (let y = 0; y < H; y++) { const i = y % cols, j = Math.floor(y / cols), ox = 30 + i * (gw + 30), oy = y0 + j * (gh + 40) + 10, M = bpLayer(y);
+    c.font = 'bold 16px sans-serif'; c.fillStyle = '#2b2b2b'; c.fillText(`第 ${y + 1} 層`, ox, oy - 4); bpGrid(c, ox, oy, s, W, D, (x, r) => { const k = M.get(x + ',' + (D - 1 - r)); return k == null ? null : k; }); bpRuler(c, ox, oy, s, W, D, true, true); }
+  let my = y0 + layRows * (gh + 40) + 30; c.font = 'bold 22px sans-serif'; c.fillStyle = '#2b2b2b'; c.fillText('材料', 30, my); c.font = '18px sans-serif';
+  mats.forEach(([k, v], i) => { const x = 30 + (i % 3) * 340, yy = my + 16 + Math.floor(i / 3) * 30; c.fillStyle = BPB[+k.split(':')[0]][1]; c.fillRect(x, yy, 20, 20); c.strokeStyle = '#555'; c.strokeRect(x + 0.5, yy + 0.5, 20, 20); c.fillStyle = '#2b2b2b'; c.fillText(`${bpMatName(k)}  ${bpStack(v)}`, x + 28, yy + 16); });
+  try { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = '建築圖.png'; document.body.appendChild(a); a.click(); a.remove(); toast('圖存好了，在手機的「下載」裡'); }
+  catch (e) { toast('這張照片是別的網站的圖，存不了，先把照片存到手機再用「選照片」', 4000); } }
+async function bpLoad(src, blob, rec) { const im = new Image(); im.crossOrigin = 'anonymous'; await new Promise((r, j) => { im.onload = r; im.onerror = j; im.src = src; }); BP.img = im; BP.mdl = null; BP.off.clear(); BP.done.clear(); BP.view = '3d'; B3.kept = false; BP.lay = 0;
+  if (rec) bpApply(rec); else { Object.assign(BP, { W: 24, D: 24, shape: 'tower' }); BP.rid = null; BP.newSrc = { kind: 'photo', blob, url: src, name: '' }; } bpUI(); }
+function bpOpen(src) { sheet(`<h2 style="margin:0 0 6px">📐 建築圖</h2><div class="row" style="gap:6px"><button class="btn ghost" style="flex:1" id="bpGlb">🧩 上傳 3D 模型</button><button class="btn ghost" style="flex:1" id="bpRecs">📁 我的建築圖</button></div><input type="file" id="bpGlbIn" hidden><div id="bpBox" style="margin-top:8px"></div><div style="height:10px"></div><button class="btn full ghost" id="bpClose">關閉</button>`);
+  $('#bpClose').onclick = () => { b3Stop(); closeSheet(); }; $('#bpRecs').onclick = () => bpRecList();
+  if (src) { BP.img = null; BP.mdl = null; } bpUI(); $('#bpGlb').onclick = () => $('#bpGlbIn').click(); $('#bpGlbIn').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) bpGlbLoad(f); }; if (src) bpLoad(src, null).catch(() => toast('這張照片讀不到，先存到手機再用「選照片」', 4000)); }
+
+/* 🧊 3D 預覽：可以用手指轉、捏放大；「一層一層」時只顯示到那一層，最上面那層亮起來 */
+const B3 = { T: null, r: null, sc: null, cam: null, ctl: null, g: null, raf: 0, el: null };
+async function b3Lib() { if (B3.T) return true; try { B3.T = await import('three'); return true; } catch (e) { B3.T = null; return false; } }
+function b3Stop() { cancelAnimationFrame(B3.raf); B3.raf = 0; }
+async function b3Show(host, upto) { if (!(await b3Lib())) { host.innerHTML = '<div class="muted small">3D 載入失敗，檢查一下網路</div>'; return; } const T = B3.T;
+  if (!B3.r) { B3.r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); B3.r.setPixelRatio(Math.min(2, devicePixelRatio)); B3.sc = new T.Scene(); B3.sc.background = new T.Color('#dfeaf2');
+    B3.cam = new T.PerspectiveCamera(40, 1, 0.1, 2000); B3.sc.add(new T.HemisphereLight('#ffffff', '#8a8070', 1.1)); const dl = new T.DirectionalLight('#ffffff', 1.4); dl.position.set(0.6, 1, 0.8); B3.sc.add(dl); B3.ctl = b3Orbit(B3.r.domElement); B3.r.domElement.style.touchAction = 'none'; }
+  const w = Math.min(innerWidth - 40, 520), h = Math.round(w * 0.78); B3.r.setSize(w, h); B3.cam.aspect = w / h; B3.cam.updateProjectionMatrix(); host.innerHTML = ''; host.appendChild(B3.r.domElement); B3.r.domElement.style.borderRadius = '10px'; B3.r.domElement.style.maxWidth = '100%';
+  if (B3.g) { B3.sc.remove(B3.g); B3.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } B3.g = new T.Group(); B3.sc.add(B3.g);
+  const L = bpCells().filter(q => upto == null || q[1] <= upto), { W, H, D } = BP, m4 = new T.Matrix4(), col = new T.Color(), G = {}, pos = [], eg = new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)).attributes.position.array;
+  const part = (cx, cy, cz, sx, sy, sz, c, y) => { const key = sx + ',' + sy + ',' + sz; (G[key] = G[key] || []).push([cx, cy, cz, c, y]); for (let i = 0; i < eg.length; i += 3) pos.push(cx + eg[i] * sx, cy + eg[i + 1] * sy, cz + eg[i + 2] * sz); };
+  for (const [x, y, d, k, sh, dx, dd] of L) { const px = x - W / 2 + 0.5, pz = d - D / 2 + 0.5, c = BPB[k][1];
+    if (sh === 0) part(px, y + 0.5, pz, 1, 1, 1, c, y); else if (sh === 1) part(px, y + 0.25, pz, 1, 0.5, 1, c, y); else if (sh === 2) part(px, y + 0.75, pz, 1, 0.5, 1, c, y);
+    else { part(px, y + 0.25, pz, 1, 0.5, 1, c, y); if (dx && dd) part(px - dx * 0.25, y + 0.75, pz - dd * 0.25, 0.5, 0.5, 0.5, c, y); else if (dx) part(px - dx * 0.25, y + 0.75, pz, 0.5, 0.5, 1, c, y); else part(px, y + 0.75, pz - dd * 0.25, 1, 0.5, 0.5, c, y); } }
+  const mat = new T.MeshLambertMaterial(), white = new T.Color('#ffffff');
+  for (const [key, arr] of Object.entries(G)) { const [sx, sy, sz] = key.split(',').map(Number), im = new T.InstancedMesh(new T.BoxGeometry(sx - 0.04, sy - 0.04, sz - 0.04), mat, arr.length);
+    arr.forEach(([cx, cy, cz, c, y], i) => { m4.makeTranslation(cx, cy, cz); im.setMatrixAt(i, m4); col.set(c); if (upto != null && y < upto) col.lerp(white, 0.25); im.setColorAt(i, col); }); B3.g.add(im); }
+  const lm = new T.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.22 });
+  const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); B3.g.add(new T.LineSegments(lg, lm));
+  const gw = Math.max(W, D) + 6, grid = new T.GridHelper(gw, gw, '#9aa6b0', '#c5ced6'); B3.g.add(grid);
+  const fr = new T.Mesh(new T.PlaneGeometry(W, 0.6), new T.MeshBasicMaterial({ color: '#c8432f', transparent: true, opacity: 0.6 })); fr.rotation.x = -Math.PI / 2; fr.position.set(0, 0.01, -D / 2 - 0.6); B3.g.add(fr);   /* 紅色那條＝正面 */
+  const R = Math.max(W, H, D); if (!B3.kept) { Object.assign(B3.ctl, { th: Math.PI * 0.82, ph: 0.95, dist: R * 1.9, min: R * 0.6, max: R * 4 }); B3.kept = true; } B3.ctl.ty = (upto == null ? H : upto + 1) * 0.45; B3.el = host;
+  b3Stop(); const loop = () => { if (!document.body.contains(B3.r.domElement)) { b3Stop(); return; } { const o = B3.ctl; B3.cam.position.set(o.dist * Math.sin(o.ph) * Math.sin(o.th), o.ty + o.dist * Math.cos(o.ph), o.dist * Math.sin(o.ph) * Math.cos(o.th)); B3.cam.lookAt(0, o.ty, 0); } B3.r.render(B3.sc, B3.cam); B3.raf = requestAnimationFrame(loop); }; loop(); }
+
+function b3Orbit(el) { const o = { th: 2.6, ph: 0.95, dist: 30, min: 5, max: 200, ty: 0 }, P = new Map(); let pd = 0;
+  const clamp = () => { o.ph = Math.max(0.15, Math.min(1.5, o.ph)); o.dist = Math.max(o.min, Math.min(o.max, o.dist)); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); pd = 0; });
+  el.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; const [px, py] = P.get(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (P.size === 1) { o.th -= (e.clientX - px) * 0.01; o.ph -= (e.clientY - py) * 0.01; }
+    else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) o.dist *= pd / d; pd = d; } clamp(); });
+  const up = e => { P.delete(e.pointerId); pd = 0; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { e.preventDefault(); o.dist *= e.deltaY > 0 ? 1.1 : 0.9; clamp(); }, { passive: false }); return o; }
+
+/* 🧩 3D 模型（.glb）→ 方塊：在模型表面密密地取點，每個點落在哪一格就把那格填上，顏色照模型的貼圖 */
+async function bpGlbLoad(file, rec) { const box = $('#bpBox'); if (box) box.innerHTML = '<div class="muted small">讀模型中…</div>';
+  try { if (!(await b3Lib())) throw new Error('3D'); const T = B3.T, { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js');
+    const ld = new GLTFLoader(), dr = new DRACOLoader(); dr.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/'); ld.setDRACOLoader(dr);
+    const buf = await file.arrayBuffer(), mg = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(4, buf.byteLength))); if (mg !== 'glTF' && !/\.gltf$/i.test(file.name)) { if (box) box.innerHTML = `<div class="muted small">「${esc(file.name)}」不是 3D 模型。要選 Meshy 下載的 <b>.glb</b> 檔（通常在「下載」資料夾）</div>`; return; }
+    const g = await ld.parseAsync(buf, ''); g.scene.updateMatrixWorld(true);
+    const tris = []; const texCache = new Map();
+    const texData = t => { if (!t || !t.image) return null; if (texCache.has(t)) return texCache.get(t); const im = t.image, w = im.width, h = im.height, c = document.createElement('canvas'); c.width = Math.min(w, 1024); c.height = Math.min(h, 1024); const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const d = { w: c.width, h: c.height, p: x.getImageData(0, 0, c.width, c.height).data, flip: t.flipY }; texCache.set(t, d); return d; };
+    g.scene.traverse(o => { if (!o.isMesh || !o.geometry) return; const ge = o.geometry, P = ge.attributes.position; if (!P) return; const U = ge.attributes.uv, C = ge.attributes.color, idx = ge.index, mats = Array.isArray(o.material) ? o.material : [o.material];
+      const v = new T.Vector3(), get = i => { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); return [v.x, v.y, v.z]; }, n = idx ? idx.count : P.count;
+      const grp = ge.groups && ge.groups.length ? ge.groups : [{ start: 0, count: n, materialIndex: 0 }];
+      for (const gr of grp) { const m = mats[gr.materialIndex || 0] || mats[0], tex = texData(m && m.map), mc = m && m.color ? [m.color.r, m.color.g, m.color.b] : [1, 1, 1];
+        for (let i = gr.start; i + 2 < gr.start + gr.count; i += 3) { const ia = idx ? idx.getX(i) : i, ib = idx ? idx.getX(i + 1) : i + 1, ic = idx ? idx.getX(i + 2) : i + 2;
+          tris.push({ p: [get(ia), get(ib), get(ic)], uv: U ? [[U.getX(ia), U.getY(ia)], [U.getX(ib), U.getY(ib)], [U.getX(ic), U.getY(ic)]] : null, vc: C ? [[C.getX(ia), C.getY(ia), C.getZ(ia)], [C.getX(ib), C.getY(ib), C.getZ(ib)], [C.getX(ic), C.getY(ic), C.getZ(ic)]] : null, tex, mc }); } } });
+    if (!tris.length) throw new Error('empty');
+    BP.mdl = { tris }; BP.img = null; BP.mW = 40; BP.view = '3d'; BP.lay = 0; BP.done.clear(); B3.kept = false; if (rec) bpApply(rec); else { BP.rid = null; BP.newSrc = { kind: 'model', blob: file, name: (file.name || '').replace(/\.[^.]+$/, '') }; } bpVoxel(); bpUI(); }
+  catch (e) { console.warn(e); if (box) box.innerHTML = '<div class="muted small">這個模型讀不到。請用 .glb 檔（Meshy 下載時選 GLB）</div>'; } }
+function bpVoxel() { const { tris } = BP.mdl; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const t of tris) for (const q of t.p) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], q[k]); mx[k] = Math.max(mx[k], q[k]); }
+  const sz = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], sc = BP.mW / Math.max(sz[0], sz[2], 1e-6), W = Math.max(1, Math.ceil(sz[0] * sc)), D = Math.max(1, Math.ceil(sz[2] * sc)), H = Math.max(1, Math.ceil(sz[1] * sc));
+  const V = new Map(), step = 0.3;   /* 每 0.3 格取一個點，表面才不會漏洞 */
+  for (const t of tris) { const [a, b, c] = t.p.map(q => [(q[0] - mn[0]) * sc, (q[1] - mn[1]) * sc, (mx[2] - q[2]) * sc]);   /* 模型 +Z 是正面 → d＝0 */
+    const L1 = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L2 = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n1 = Math.max(1, Math.ceil(L1 / step)), n2 = Math.max(1, Math.ceil(L2 / step));
+    for (let i = 0; i <= n1; i++) for (let j = 0; j <= n2 - Math.floor(i * n2 / n1); j++) { const u = i / n1, w = j / n2; if (u + w > 1.0001) continue; const z0 = 1 - u - w;
+      const X = a[0] * z0 + b[0] * u + c[0] * w, Y = a[1] * z0 + b[1] * u + c[1] * w, Z = a[2] * z0 + b[2] * u + c[2] * w, x = Math.min(W - 1, Math.floor(X)), y = Math.min(H - 1, Math.floor(Y)), d = Math.min(D - 1, Math.floor(Z));
+      let r = t.mc[0], g = t.mc[1], bb = t.mc[2];
+      if (t.tex && t.uv) { let U = t.uv[0][0] * z0 + t.uv[1][0] * u + t.uv[2][0] * w, Vv = t.uv[0][1] * z0 + t.uv[1][1] * u + t.uv[2][1] * w; U -= Math.floor(U); Vv -= Math.floor(Vv); if (t.tex.flip) Vv = 1 - Vv; const px = Math.min(t.tex.w - 1, Math.floor(U * t.tex.w)), py = Math.min(t.tex.h - 1, Math.floor(Vv * t.tex.h)), k = (py * t.tex.w + px) * 4; r *= t.tex.p[k] / 255; g *= t.tex.p[k + 1] / 255; bb *= t.tex.p[k + 2] / 255; }
+      if (t.vc) { r *= t.vc[0][0] * z0 + t.vc[1][0] * u + t.vc[2][0] * w; g *= t.vc[0][1] * z0 + t.vc[1][1] * u + t.vc[2][1] * w; bb *= t.vc[0][2] * z0 + t.vc[1][2] * u + t.vc[2][2] * w; }
+      const key = x + ',' + y + ',' + d; let e = V.get(key); if (!e) V.set(key, e = [x, y, d, 0, 0, 0, 0, 0, 0]); e[3] += r; e[4] += g; e[5] += bb; e[6]++; (Y - y < 0.5 ? e[7]++ : e[8]++); } }
+  const cells = [...V.values()], rgb = cells.map(e => [e[3] / e[6] * 255, e[4] / e[6] * 255, e[5] / e[6] * 255]), pal = BP.clean ? bpKmeans(rgb.filter((_, i) => i % 3 === 0), 8) : null;
+  BP.mcells = cells.map((e, i) => [e[0], e[1], e[2], pal ? pal.near(rgb[i]) : bpNear(...rgb[i]), e[8] === 0 ? 1 : e[7] === 0 ? 2 : 0]);   /* 只碰到下半＝下半磚 */
+  Object.assign(BP, { W, H, D }); BP.mask = []; BP.col = []; BP.half = null; const fd = [];
+  for (let x = 0; x < W; x++) { BP.mask[x] = Array(H).fill(false); BP.col[x] = Array(H).fill(0); fd[x] = Array(H).fill(1e9); }
+  for (const [x, y, d, k] of BP.mcells) if (d < fd[x][y]) { fd[x][y] = d; BP.mask[x][y] = true; BP.col[x][y] = k; }   /* 正面看到的那格 */
+  if (BP.lay >= H) BP.lay = H - 1; }
+function bpUIModel(box) { const b = (id, t, on) => `<button class="btn sm ${on ? '' : 'ghost'}" id="${id}">${t}</button>`;
+  box.innerHTML = `<div class="muted small">🧩 用 3D 模型做的（四面都照模型）</div><div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><span class="small">大小（最長那邊幾格）</span>${b('bpWm', '−')}<b>${BP.mW}</b>${b('bpWp', '＋')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${b('bpClean', '🎨 顏色整理', BP.clean)}${b('bpSt', '🪜 樓梯半磚', BP.st)}</div>
+    <div class="seg" style="margin:8px 0"><button id="bpV3" class="${BP.view === '3d' ? 'on' : ''}">🧊 3D</button><button id="bpVl" class="${BP.view === 'layer' ? 'on' : ''}">一層一層蓋</button></div>
+    ${BP.view === 'layer' ? `<div class="row" style="justify-content:center;gap:10px;margin:6px 0">${b('bpLm', '▼ 下一層')}<b id="bpLayT">第 ${BP.lay + 1} 層 / 共 ${BP.H} 層</b>${b('bpLp', '▲ 上一層')}</div><div class="row" style="justify-content:center;gap:8px;margin:4px 0;flex-wrap:wrap"><button class="btn sm ${BP.done.has(BP.lay) ? '' : 'ghost'}" id="bpDone">${BP.done.has(BP.lay) ? '✅ 這層蓋好了' : '⬜ 這層蓋好了'}</button><span class="small" id="bpDoneN">蓋好 ${BP.done.size} / ${BP.H} 層・這層 ${bpLayer(BP.lay).size} 塊</span></div><input type="range" id="bpLayR" min="1" max="${BP.H}" value="${BP.lay + 1}" style="width:100%;margin:2px 0 6px;accent-color:#3d7a2e">` : `<div class="muted small">用手指轉、兩指捏可以放大縮小。紅色那條是正面</div>`}
+    <div id="b3Host" style="text-align:center;margin:6px 0"></div>
+    ${BP.view === 'layer' ? `<div class="muted small" style="margin-top:4px">這一層從上面看（下面是正面）。樓梯：粗黑線那邊是高的，淡的那半邊是低的（朝外）；半磚：中間一條白線，多一個點是上半磚</div>` : ''}
+    <div style="overflow-x:auto;text-align:center;margin:6px 0" ${BP.view === '3d' ? 'hidden' : ''}><canvas id="bpCv" style="image-rendering:pixelated;border-radius:6px"></canvas></div>
+    ${bpInfo()}<div style="height:10px"></div><button class="btn full" id="bpSave">💾 存成一張圖（全部的層）</button><div style="height:8px"></div><button class="btn full gold" id="bpVid">🎬 做成影片</button>`;
+  const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = () => { f(); bpUI(); }; };
+  on('bpWm', () => { if (!bpKeepOk()) return; BP.mW = Math.max(8, BP.mW - 4); B3.kept = false; bpVoxel(); }); on('bpWp', () => { if (!bpKeepOk()) return; BP.mW = Math.min(80, BP.mW + 4); B3.kept = false; bpVoxel(); });
+  on('bpClean', () => { BP.clean = !BP.clean; bpVoxel(); }); on('bpSt', () => { BP.st = !BP.st; });
+  on('bpVl', () => { BP.view = 'layer'; }); on('bpV3', () => { BP.view = '3d'; B3.kept = false; }); on('bpLm', () => { BP.lay = Math.max(0, BP.lay - 1); }); on('bpLp', () => { BP.lay = Math.min(BP.H - 1, BP.lay + 1); });
+  bpDraw(); bpLayWire(); bpRecSave(); b3Show($('#b3Host'), BP.view === 'layer' ? BP.lay : null); $('#bpSave').onclick = bpSave; $('#bpVid').onclick = bpVideo; }
+
+/* 層數用拉的：拖拉的時候只換那一層的圖，不整個重畫 */
+function bpLayWire() { const dn = $('#bpDone'); if (dn) dn.onclick = () => { if (BP.done.has(BP.lay)) BP.done.delete(BP.lay); else { BP.done.add(BP.lay); if (BP.lay < BP.H - 1) BP.lay++; } bpUI(); };   /* 打勾就自動跳下一層 */
+  const r = $('#bpLayR'); if (!r) return; let t = 0; const upd = () => { BP.lay = +r.value - 1; const lt = $('#bpLayT'); if (lt) lt.textContent = `第 ${BP.lay + 1} 層 / 共 ${BP.H} 層`; bpDraw(); const h3 = $('#b3Host'); if (h3) b3Show(h3, BP.lay); const dn = $('#bpDone'); if (dn) { const on = BP.done.has(BP.lay); dn.textContent = on ? '✅ 這層蓋好了' : '⬜ 這層蓋好了'; dn.classList.toggle('ghost', !on); } const dN = $('#bpDoneN'); if (dN) dN.textContent = `蓋好 ${BP.done.size} / ${BP.H} 層・這層 ${bpLayer(BP.lay).size} 塊`; bpRecSave(); };
+  r.oninput = () => { clearTimeout(t); t = setTimeout(upd, 60); }; r.onchange = upd; }
+
+/* 📁 我的建築圖：存在這支手機（IndexedDB），照片／模型原檔也一起存，點一下就回到那張圖 */
+const BIDB = { db: null, async open() { if (this.db) return this.db; this.db = await new Promise((ok, no) => { const r = indexedDB.open('mcshop-builds', 1); r.onupgradeneeded = () => r.result.createObjectStore('b', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); return this.db; },
+  async tx(mode, f) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction('b', mode), st = t.objectStore('b'); let out; const q = f(st); if (q) q.onsuccess = () => { out = q.result; }; t.oncomplete = () => ok(out); t.onerror = () => no(t.error); }); },
+  put(r) { return this.tx('readwrite', st => st.put(r)); }, get(id) { return this.tx('readonly', st => st.get(id)); }, del(id) { return this.tx('readwrite', st => st.delete(id)); }, all() { return this.tx('readonly', st => st.getAll()); } };
+function bpKeepOk() { if (!BP.done.size) return true; if (!confirm('改了大小或形狀，層數會變，「蓋好了」的紀錄會清掉。確定嗎？')) return false; BP.done.clear(); return true; }
+function bpApply(r) { const t = r.set || {}; ['W', 'D', 'shape', 'sky', 'roof', 'clean', 'st', 'mW', 'view', 'lay'].forEach(k => { if (t[k] != null) BP[k] = t[k]; }); BP.off = new Set(t.off || []); BP.done = new Set(t.done || []); BP.rid = r.id; BP.newSrc = null;
+  if (BP.done.size) { BP.view = 'layer'; let i = 0; while (BP.done.has(i)) i++; BP.lay = i; } B3.kept = false; }   /* 有蓋過的就直接跳到還沒蓋好的那層 */
+let bpRecT = 0;
+function bpRecSave() { clearTimeout(bpRecT); bpRecT = setTimeout(async () => { try {
+  if (!BP.rid && BP.newSrc) { let blob = BP.newSrc.blob; if (!blob && BP.newSrc.url) { try { blob = await (await fetch(BP.newSrc.url)).blob(); } catch (e) {} } if (!blob) { BP.newSrc = null; return; }
+    const d = new Date(), id = 'b' + d.getTime(); await BIDB.put({ id, kind: BP.newSrc.kind, blob, name: BP.newSrc.name || `建築圖 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, at: d.getTime() }); BP.rid = id; BP.newSrc = null; }
+  if (!BP.rid) return; const r = await BIDB.get(BP.rid); if (!r) return; const L = bpCells();
+  r.set = { W: BP.W, D: BP.D, shape: BP.shape, sky: BP.sky, roof: BP.roof, clean: BP.clean, st: BP.st, mW: BP.mW, view: BP.view, lay: BP.lay, off: [...BP.off], done: [...BP.done] }; r.info = { W: BP.W, H: BP.H, D: BP.D, n: L.length }; r.at2 = Date.now();
+  if (B3.r && BP.view === '3d') { try { const c = document.createElement('canvas'), sw = B3.r.domElement.width, sh = B3.r.domElement.height; c.width = 200; c.height = Math.round(200 * sh / sw); c.getContext('2d').drawImage(B3.r.domElement, 0, 0, c.width, c.height); r.thumb = c.toDataURL('image/jpeg', 0.7); } catch (e) {} }
+  await BIDB.put(r); } catch (e) { console.warn('rec', e); } }, 1200); }
+async function bpRecList(under) { let L = []; try { L = await BIDB.all(); } catch (e) {} L.sort((a, b) => (b.at2 || b.at) - (a.at2 || a.at)); const box = $('#bpBox'); if (!box) return;
+  const html = `<div style="margin-top:10px"><b>📁 我的建築圖</b>${L.length ? '' : '<div class="muted small" style="margin-top:4px">還沒有。做好的建築圖會自動存在這裡（只存在這支手機）</div>'}
+    ${L.map(r => { const i = r.info || {}, dn = (r.set && r.set.done || []).length; return `<div class="card" style="display:flex;gap:10px;align-items:center;padding:8px;margin-top:8px"><div data-ro="${r.id}" style="width:84px;height:66px;border-radius:8px;background:#dfeaf2 center/cover no-repeat;${r.thumb ? `background-image:url(${r.thumb})` : ''};flex:none;display:flex;align-items:center;justify-content:center;font-size:26px">${r.thumb ? '' : (r.kind === 'model' ? '🧩' : '📷')}</div>
+      <div style="flex:1;min-width:0" data-ro="${r.id}"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><div class="muted small">${new Date(r.at).toLocaleDateString('zh-TW')}${i.W ? `・${i.W}×${i.D}×${i.H}・${bpStack(i.n)}` : ''}</div>${i.H ? `<div class="small" style="color:${dn >= i.H ? '#3d7a2e' : '#8a6d1a'}">${dn >= i.H ? '🎉 全部蓋好了' : dn ? `🧱 蓋到第 ${dn} / ${i.H} 層` : '還沒開始蓋'}</div>` : ''}</div>
+      <div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm ghost" data-rn="${r.id}">✏️</button><button class="btn sm ghost" data-rd="${r.id}">🗑</button></div></div>`; }).join('')}</div>`;
+  if (under) { if (BP.img || BP.mdl) return; box.insertAdjacentHTML('beforeend', html); } else { b3Stop(); BP.img = null; BP.mdl = null; BP.rid = null; box.innerHTML = html; }
+  box.querySelectorAll('[data-ro]').forEach(e => e.onclick = () => bpRecOpen(e.dataset.ro));
+  box.querySelectorAll('[data-rn]').forEach(e => e.onclick = async () => { const r = await BIDB.get(e.dataset.rn); const n = prompt('幫這張建築圖取個名字', r.name); if (n == null || !n.trim()) return; r.name = n.trim().slice(0, 40); await BIDB.put(r); bpRecList(under); });
+  box.querySelectorAll('[data-rd]').forEach(e => e.onclick = async () => { const r = await BIDB.get(e.dataset.rd); if (!confirm(`刪掉「${r.name}」？刪了就找不回來`)) return; await BIDB.del(r.id); if (BP.rid === r.id) BP.rid = null; bpRecList(under); }); }
+async function bpRecOpen(id) { const r = await BIDB.get(id); if (!r) return toast('找不到這張'); const box = $('#bpBox'); if (box) box.innerHTML = '<div class="muted small">打開中…</div>';
+  try { if (r.kind === 'model') await bpGlbLoad(new File([r.blob], (r.name || 'model') + '.glb'), r); else await bpLoad(URL.createObjectURL(r.blob), r.blob, r); } catch (e) { toast('這張打不開了'); bpRecList(); } }
+
+/* 🎬 做成影片：直的 720×1280，從空地一層一層蓋起來 → 繞一圈 → 最後寫名字和要幾組方塊。在手機上直接錄，不用上傳 */
+function bpVideo() { if (!window.MediaRecorder) return toast('這支手機的瀏覽器不能錄影片，換 Chrome 試試', 4000);
+  const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center';
+  ov.innerHTML = `<div class="card" style="width:min(320px,86vw);padding:16px;text-align:center"><b>🎬 影片要多長？</b><div class="muted small" style="margin:4px 0 10px">越長蓋得越慢、看得越清楚</div>${[15, 30, 60].map(n => `<button class="btn full ${n === 30 ? 'gold' : 'ghost'}" data-vs="${n}" style="margin-top:6px">${n} 秒</button>`).join('')}<button class="btn full ghost" id="bvNo" style="margin-top:10px">取消</button></div>`;
+  document.body.appendChild(ov); ov.querySelector('#bvNo').onclick = () => ov.remove(); ov.querySelectorAll('[data-vs]').forEach(b => b.onclick = () => { ov.remove(); bpVideoRec(+b.dataset.vs); }); }
+async function bpVideoRec(secs) { if (!window.MediaRecorder) return toast('這支手機的瀏覽器不能錄影片，換 Chrome 試試', 4000); if (!(await b3Lib())) return toast('3D 載入失敗');
+  const T = B3.T, { W, H, D } = BP, L = bpCells().slice().sort((a, b) => a[1] - b[1]), VW = 720, VH = 1280;
+  let name = '我的建築'; try { if (BP.rid) { const r = await BIDB.get(BP.rid); if (r && r.name) name = r.name; } } catch (e) {}
+  const mt = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!mt && !window.VideoEncoder) return toast('這支手機不能錄影片');
+  const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-weight:800';
+  ov.innerHTML = '<div>🎬 做影片中，先不要切走…</div><canvas id="bvPrev" style="height:60vh;border-radius:12px;background:#000"></canvas><div id="bvPct" class="small">0%</div><button class="btn sm ghost" id="bvStop" style="background:#fff">取消</button>'; document.body.appendChild(ov);
+  const r3 = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r3.setPixelRatio(1); r3.setSize(VW, VH, false);
+  const sc = new T.Scene(); sc.background = new T.Color('#cfe3f1'); sc.add(new T.HemisphereLight('#ffffff', '#8a8070', 1.1)); const dl = new T.DirectionalLight('#ffffff', 1.4); dl.position.set(0.6, 1, 0.8); sc.add(dl);
+  const cam = new T.PerspectiveCamera(38, VW / VH, 0.1, 3000);
+  /* 跟預覽一樣的方塊（整塊、半磚、樓梯），照高度排好，蓋到第幾層就只畫到那裡 */
+  const G = {}; for (const [x, y, d, k, sh, dx, dd] of L) { const px = x - W / 2 + 0.5, pz = d - D / 2 + 0.5, c = BPB[k][1], add = (cx, cy, cz, sx, sy, sz) => { const key = sx + ',' + sy + ',' + sz; (G[key] = G[key] || []).push([cx, cy, cz, c, y]); };
+    if (sh === 0) add(px, y + 0.5, pz, 1, 1, 1); else if (sh === 1) add(px, y + 0.25, pz, 1, 0.5, 1); else if (sh === 2) add(px, y + 0.75, pz, 1, 0.5, 1);
+    else { add(px, y + 0.25, pz, 1, 0.5, 1); if (dx && dd) add(px - dx * 0.25, y + 0.75, pz - dd * 0.25, 0.5, 0.5, 0.5); else if (dx) add(px - dx * 0.25, y + 0.75, pz, 0.5, 0.5, 1); else add(px, y + 0.75, pz - dd * 0.25, 1, 0.5, 0.5); } }
+  const mat = new T.MeshLambertMaterial(), m4 = new T.Matrix4(), col = new T.Color(), meshes = [];
+  for (const [key, arr] of Object.entries(G)) { const [sx, sy, sz] = key.split(',').map(Number), im = new T.InstancedMesh(new T.BoxGeometry(sx - 0.04, sy - 0.04, sz - 0.04), mat, arr.length);
+    arr.forEach(([cx, cy, cz, c], i) => { m4.makeTranslation(cx, cy, cz); im.setMatrixAt(i, m4); col.set(c); im.setColorAt(i, col); }); im.count = 0; sc.add(im); meshes.push({ im, ys: arr.map(a => a[4]) }); }
+  const gw = Math.max(W, D) + 8; sc.add(new T.GridHelper(gw, gw, '#9aa6b0', '#bcc8d2'));
+  const out = document.createElement('canvas'); out.width = VW; out.height = VH; const o = out.getContext('2d'), prev = $('#bvPrev'); prev.width = 270; prev.height = 480; const pc = prev.getContext('2d');
+  const tE = 2.5, tO = Math.min(10, Math.max(5, secs * 0.22)), tB = secs - tO - tE, tot = secs;   /* 大部分時間拿來一層一層蓋，剩下繞一圈 */
+  const vf = 38 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * VW / VH), rad = 0.5 * Math.hypot(W, H, D), dist = rad / Math.sin(Math.min(vf, hf) / 2) * 0.85;   /* 整隻都要進畫面（直的畫面左右比較窄） */
+  let stop = false; $('#bvStop').onclick = () => { stop = true; };
+  const txt = (t, y, sz, a = 1) => { o.save(); o.globalAlpha = a; o.font = `900 ${sz}px sans-serif`; o.textAlign = 'center'; o.lineWidth = sz / 5; o.strokeStyle = 'rgba(0,0,0,.55)'; o.strokeText(t, VW / 2, y); o.fillStyle = '#fff'; o.fillText(t, VW / 2, y); o.restore(); };
+  const draw = t => { const bt = Math.min(1, t / tB), lay = Math.min(H - 1, Math.floor(bt * H)), frac = bt * H - lay; for (const m of meshes) { let n = 0; while (n < m.ys.length && m.ys[n] <= lay) n++; m.im.count = t >= tB ? m.ys.length : n; }
+    const ang = Math.PI * 0.82 + (t < tB ? t * 0.12 : tB * 0.12 + Math.min(1, (t - tB) / tO) * Math.PI * 2), ty = t < tB ? Math.max(1, (lay + frac) * 0.5) : H * 0.45;
+    cam.position.set(dist * Math.sin(0.95) * Math.sin(ang), ty + dist * Math.cos(0.95), dist * Math.sin(0.95) * Math.cos(ang)); cam.lookAt(0, ty, 0); r3.render(sc, cam);
+    o.drawImage(r3.domElement, 0, 0); txt(name, 120, 64); if (t < tB) txt(`第 ${lay + 1} / ${H} 層`, VH - 140, 52); else if (t < tB + tO) txt(`寬 ${W} × 深 ${D} × 高 ${H}`, VH - 140, 46);
+    else { const a = Math.min(1, (t - tB - tO) / 0.5); o.fillStyle = `rgba(0,0,0,${0.45 * a})`; o.fillRect(0, 0, VW, VH); txt(name, VH / 2 - 40, 76, a); txt(`共 ${L.length} 塊（約 ${bpStack(L.length)}）`, VH / 2 + 50, 44, a); } };
+  const pct = t => { const pe = $('#bvPct'); if (pe) pe.textContent = Math.round(t / tot * 100) + '%'; };
+  let blob = null, ext = 'mp4';
+  /* 一般做法：一格一格畫、一格一格壓成正規的 mp4（影片資訊放在最前面、固定每秒 30 格），IG、LINE 才會讀到完整的長度 */
+  const enc = await bpVidEnc(VW, VH); if (enc) { const N = Math.round(tot * 30);
+    for (let f = 0; f < N && !stop; f++) { draw(f / 30); enc.add(out, f); if (f % 3 === 0) { pc.drawImage(out, 0, 0, 270, 480); pct(f / 30); } while (enc.busy()) await new Promise(r => setTimeout(r, 5)); if (f % 2 === 0) await new Promise(r => setTimeout(r, 0)); }
+    if (!stop) blob = await enc.done(); }
+  else { /* 舊手機沒有影片壓縮功能：退回邊播邊錄 */
+    const chunks = [], rec = new MediaRecorder(out.captureStream(30), { mimeType: mt, videoBitsPerSecond: 6e6 }); rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); }; let t0 = 0;
+    await new Promise(done => { rec.onstop = done; rec.start(250); const frame = now => { if (!t0) t0 = now; const t = (now - t0) / 1000; if (stop || t > tot) { rec.stop(); return; } draw(t); pc.drawImage(out, 0, 0, 270, 480); pct(t); requestAnimationFrame(frame); }; requestAnimationFrame(frame); });
+    ext = mt.includes('mp4') ? 'mp4' : 'webm'; blob = new Blob(chunks, { type: mt.split(';')[0] }); }
+  r3.dispose(); meshes.forEach(m => m.im.geometry.dispose()); ov.remove(); if (stop || !blob) return toast('取消了');
+  const fn = `${name.replace(/[\\/:*?"<>|]/g, '-')}.${ext}`, file = new File([blob], fn, { type: blob.type });
+  sheet(`<h2 style="margin:0 0 6px">🎬 影片做好了</h2><video src="${URL.createObjectURL(blob)}" controls playsinline autoplay muted loop style="width:100%;max-height:60vh;border-radius:12px;background:#000"></video>${ext === 'webm' ? '<div class="muted small" style="margin-top:6px">這支手機錄出來是 .webm，IG 可能不收，LINE 可以</div>' : ''}
+    <div style="height:8px"></div><button class="btn full" id="bvSave">💾 存到手機</button><div style="height:8px"></div>${navigator.canShare && navigator.canShare({ files: [file] }) ? '<button class="btn full gold" id="bvShare">📤 分享（LINE、IG…）</button><div style="height:8px"></div>' : ''}<button class="btn full ghost" id="bvBack">回建築圖</button>`);
+  $('#bvSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); a.remove(); toast('存好了，在手機的「下載」裡'); };
+  const sh = $('#bvShare'); if (sh) sh.onclick = () => navigator.share({ files: [file], title: name }).catch(() => {});
+  $('#bvBack').onclick = () => bpOpen(null); }
+
+/* 影片壓縮：瀏覽器內建的 H.264 ＋ mp4-muxer（把畫面包成正規 mp4，影片資訊放最前面） */
+async function bpVidEnc(VW, VH) { if (!window.VideoEncoder || !window.VideoFrame) return null; let MM; try { MM = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs'); } catch (e) { return null; }
+  let cfg = null; for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42002a']) { const c = { codec, width: VW, height: VH, bitrate: 6e6, framerate: 30, avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } if (!cfg) return null;
+  const tg = new MM.ArrayBufferTarget(), mux = new MM.Muxer({ target: tg, video: { codec: 'avc', width: VW, height: VH, frameRate: 30 }, fastStart: 'in-memory' }); let err = null;
+  const ve = new VideoEncoder({ output: (ch, meta) => mux.addVideoChunk(ch, meta), error: e => { err = e; } }); ve.configure(cfg);
+  return { add(cv, f) { if (err) throw err; const fr = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / 30), duration: Math.round(1e6 / 30) }); ve.encode(fr, { keyFrame: f % 60 === 0 }); fr.close(); },
+    busy: () => ve.encodeQueueSize > 6, async done() { await ve.flush(); ve.close(); if (err) throw err; mux.finalize(); return new Blob([tg.buffer], { type: 'video/mp4' }); } }; }
+</script>
+</body>
+</html>
