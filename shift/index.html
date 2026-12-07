@@ -127,7 +127,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 #mask{display:none;position:fixed;inset:0;background:#0007;z-index:20}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:92dvh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;max-width:560px;margin:0 auto}
 #sheet.open{transform:none}
-#toast{position:fixed;left:50%;bottom:calc(132px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast{position:fixed;left:50%;width:max-content;bottom:calc(132px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
 #toast.on{opacity:1}
 #cheer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:30;opacity:0;transition:opacity .2s}
 #cheer img{width:210px;filter:drop-shadow(0 6px 14px #0005);transform:scale(.8);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
@@ -156,7 +156,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 <div id="cheer"><img alt=""></div>
 <script>
 'use strict';
-const VER = '1796629753';
+const VER = '1796634654';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 
 /* ---------- 小工具 ---------- */
@@ -378,10 +378,10 @@ function renderPay() { const G = groups(), A = G.filter(g => g.due > 0 && !g.pay
 function renderSet() { $('#main').innerHTML = `<div class="card"><h3>場地</h3>${S.places.map(p => `<div class="row" data-act="place" data-id="${p.id}"><i class="bar" style="background:${COLORS[p.color % COLORS.length]}"></i><div class="rt"><b>${esc(p.name)}</b><span>時薪 ${money(p.rate)} 元　${CYC[p.cycle]}${p.brk ? `　休息扣 ${p.brk} 分` : ''}${p.ot ? `　加班 ×${p.ot[0]}、×${p.ot[1]}` : ''}${p.ins ? `　勞健保每班扣 ${money(p.ins)}` : ''}</span></div><div class="rm muted">›</div></div>`).join('') || '<div class="empty">還沒有場地。</div>'}<button class="btn ghost wide" data-act="place">加一個場地</button></div>
   <div class="card"><h3>這個月想賺多少</h3><div class="inl"><input id="goal" type="number" inputmode="numeric" placeholder="不設定就留空" value="${S.goal || ''}"><button class="btn sm" data-act="goal">存</button></div><div class="small muted" style="margin-top:6px">首頁會顯示離目標還差多少。</div></div>
   <div class="card"><h3>備份</h3><div class="small muted">記錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機就會不見，偶爾備份一下。</div><div class="btns"><button class="btn sm ghost" data-act="exp">下載備份檔</button><button class="btn sm ghost" data-act="expCopy">複製備份文字</button></div><div class="btns"><button class="btn sm ghost" data-act="imp">從備份檔還原</button><button class="btn sm ghost" data-act="impText">貼上備份文字還原</button></div><input id="impFile" type="file" accept=".json,application/json,text/plain" hidden></div>
-  <div class="card"><h3>帳號（可不用）</h3>${ME ? `<div class="small muted">已登入：<b style="color:var(--ink)">${esc((ME.user_metadata || {}).login || '')}</b>。改了東西會自己存到雲端；換手機用同一個名稱和密碼登入，記錄就回來了。</div><div class="btns"><button class="btn sm ghost" data-act="acSync">現在同步</button><button class="btn sm ghost" data-act="acOut">登出</button></div>` : `<div class="small muted">不登入也能用。想換手機也看得到記錄，才需要帳號。名稱和密碼自己取，不用信箱；密碼忘了沒辦法找回來，要記好。</div><label>名稱<input id="aN" type="text" maxlength="20" autocomplete="username" autocapitalize="off"></label><label>密碼（至少 6 個字）<span class="inl" style="margin-top:4px"><input id="aP" type="password" maxlength="40" autocomplete="current-password"><button type="button" class="btn sm ghost" data-act="acEye">看密碼</button></span></label><div class="btns"><button class="btn sm" data-act="acNew">第一次用，建立帳號</button><button class="btn sm ghost" data-act="acIn">已經有帳號，登入</button></div>`}</div>
+  <div class="card"><h3>帳號（可不用）</h3>${ME ? `<div class="small muted">已登入：<b style="color:var(--ink)">${esc((ME.user_metadata || {}).login || '')}</b>。改了東西會自己存到雲端；換手機用同一個名稱和密碼登入，記錄就回來了。</div><div class="btns"><button class="btn sm ghost" data-act="acSync">現在同步</button><button class="btn sm ghost" data-act="acOut">登出</button><button class="btn sm ghost" data-act="acDel">刪除帳號</button></div>` : `<div class="small muted">不登入也能用。想換手機也看得到記錄，才需要帳號。名稱和密碼自己取，不用信箱；密碼忘了沒辦法找回來，要記好。</div><label>名稱<input id="aN" type="text" maxlength="20" autocomplete="username" autocapitalize="off"></label><label>密碼（至少 6 個字）<span class="inl" style="margin-top:4px"><input id="aP" type="password" maxlength="40" autocomplete="current-password"><button type="button" class="btn sm ghost" data-act="acEye">看密碼</button></span></label><div class="btns"><button class="btn sm" data-act="acNew">第一次用，建立帳號</button><button class="btn sm ghost" data-act="acIn">已經有帳號，登入</button></div>`}</div>
   <div class="card"><h3>怎麼用</h3><div class="small muted">阿桌再帶你看一次每個按鈕在哪。</div><div class="btns"><button class="btn sm ghost" data-act="tour">再看一次教學</button></div></div>
   <div class="card"><h3>全部清掉</h3><div class="small muted">場地、班、對帳記錄全部刪掉，沒辦法復原。</div><div class="btns"><button class="btn red sm" data-act="wipe">刪掉所有記錄</button></div></div>
-  <div class="foot small muted">接班記帳本　版本 ${VER}</div>`; }
+  <div class="foot small muted">接班記帳本　版本 ${VER}　<a href="privacy.html" style="color:inherit">隱私權政策</a></div>`; }
 
 /* ---------- 時間那一格：手機自己畫的會寫成「6:00」看不出早晚，所以字自己寫成 24 小時的 18:00 ---------- */
 const TNONE = '點這裡選';
@@ -441,7 +441,7 @@ function dateAt(r, t0, lb) { let m, ds = null, wd = false;
   else if ((m = /^(\d{1,2}) *月 *(\d{1,2})(?!\d) *[日號]?/.exec(r)) || (m = /^(\d{1,2})\/(\d{1,2})(?![\d\/])/.exec(r))) { const x = nearDate(+m[1], +m[2], t0); if (x) ds = [x]; }
   else if (lb && (m = /^(\d{1,2}) *[號日](?![\d桌廳樓房門機線碼])/.exec(r))) { const x = nextDom(+m[1], t0); if (x) ds = [x]; }
   else if (lb && (m = /^(大後天|後天|明天|明日|今天|今日|明(?=[早晚])|今(?=[早晚]))/.exec(r))) ds = [addDays(t0, { 大後天: 3, 後天: 2, 明天: 1, 明日: 1, 明: 1 }[m[1]] || 0)];
-  else if (lb && ((m = /^(下下|下|這|本)?個? *(?:週|周|星期|禮拜) *([一二三四五六日天]+)/.exec(r)) || (m = new RegExp(`^()\\(?([一二三四五六日]+)\\)?(?= *:? *(?:${AP})? *\\d)`).exec(r)))) { ds = wdDates(m[2], m[1] || '', t0); wd = true; }
+  else if (lb && ((m = /^(下下|下|這|本)?個? *(?:週|周|星期|禮拜) *([一二三四五六日天]+)/.exec(r)) || (m = new RegExp(`^()\\(?([一二三四五六日]+)\\)?(?= *:? *(?:${AP})? *\\d)`).exec(r)))) { ds = wdDates(m[2], m[1] || '', t0); wd = m[1] ? 2 : 1; }
   if (!ds) return null; let len = m[0].length;
   if (!wd && /^\d/.test(m[0])) { const a = /^ *(?:\( *(?:週|周|星期|禮拜)? *[一二三四五六日天] *\)|(?:週|周|星期|禮拜) *[一二三四五六日天]|[一二三四五六日](?![\u4e00-\u9fff]))/.exec(r.slice(len)); if (a) len += a[0].length; }   // 12/7(一) 後面的星期只是註記
   return { dates: ds, len, wd }; }
@@ -456,6 +456,7 @@ function timeAt(r, loose) { let m, ap = '', k = 0, h, mi;   // loose：可以只
   if (h === 24 && !mi) h = 0; if (h > 23 || mi > 59) return null;
   return { t: `${pad(h)}:${pad(mi)}`, len: k + m[0].length, bare: !/[:.點点時]/.test(m[0]), ap: !!ap }; }
 function scanText(text, t0) { const s = normText(text), T = []; let line = 0, i = 0, seen = false, m;
+  const jn = () => /[\/、,，&＋+]/.test(i ? s[i - 1] : '') && T.length && T[T.length - 1].k === 't' && T[T.length - 1].line === line;   /* 12-14/16-19、11:30、18:00：同一格的兩段 */
   while (i < s.length) { const c = s[i], prev = i ? s[i - 1] : '\n', r = s.slice(i);
     if (c === '\n') { line++; i++; continue; } if (c === ' ') { i++; continue; }
     const lb = !/[\dA-Za-z\u4e00-\u9fff:.$#]/.test(prev);   // 左邊不是字也不是數字
@@ -463,22 +464,33 @@ function scanText(text, t0) { const s = normText(text), T = []; let line = 0, i 
       const D = dateAt(r, t0, lb);
       if (D) { const g = D.dates.length === 1 && /^ *(?:-|到|至) */.exec(r.slice(D.len)), D2 = g ? dateAt(r.slice(D.len + g[0].length), t0, true) : null;   // 12/7-12/9、週一到週五：中間每一天都算
         if (D2 && D2.dates.length === 1) { let b = D2.dates[0]; if (D.wd && D2.wd && b <= D.dates[0]) b = addDays(b, 7); if (b > D.dates[0] && b <= addDays(D.dates[0], 31)) { for (let x = addDays(D.dates[0], 1); x <= b; x = addDays(x, 1)) D.dates.push(x); D.len += g[0].length + D2.len; } }
-        T.push({ k: 'd', line, dates: D.dates }); seen = true; i += D.len; continue; }
+        T.push({ k: 'd', line, dates: D.dates, wd: D.wd, ex: D.wd === 2 }); seen = true; i += D.len; continue; }
       const a = timeAt(r, lb && seen);
       if (a) { const g = /^ *(?:-|到|至) */.exec(r.slice(a.len)), b = g ? timeAt(r.slice(a.len + g[0].length), true) : null;
         if (b && b.t !== a.t) { let e = b.t; if (!b.ap && toMin(e) < toMin(a.t) && toMin(e) < 720 && toMin(e) + 720 > toMin(a.t)) e = hhmm(toMin(e) + 720);   // 12-7 這種是做到晚上 7 點
-          T.push({ k: 't', line, s: a.t, e }); i += a.len + g[0].length + b.len; continue; }
-        if (!a.bare || a.ap || /^ *(?:$|\n|[\d\/(]|上班|開始|報到|集合)/.test(r.slice(a.len))) { T.push({ k: 't', line, s: a.t, e: '' }); i += a.len; continue; } } }
+          T.push({ k: 't', line, s: a.t, e, j: jn() }); i += a.len + g[0].length + b.len; continue; }
+        if (!a.bare || a.ap || /^ *(?:$|\n|[\d\/(]|上班|開始|報到|集合)/.test(r.slice(a.len))) { T.push({ k: 't', line, s: a.t, e: '', j: jn() }); i += a.len; continue; } } }
     if (lb && (m = /^(?:x|×|✕|✗|╳|off|休假|排休|公休|沒班|休(?!息))(?![A-Za-z\d])/i.exec(r))) { T.push({ k: 'x', line }); i += m[0].length; continue; }
     i += /\d/.test(c) ? /^[\d:.]+/.exec(r)[0].length : 1; }
   return T; }
 function parseText(text, t0 = today()) { const T = scanText(text, t0), items = new Map(), miss = [], off = new Set(); let orphan = 0, i = 0;
   const add = (d, t) => { const k = `${d}|${t.s}|${t.e}`; if (!items.has(k)) items.set(k, { k, d, s: t.s, e: t.e }); };
+  /* 只寫星期幾的，照寫的順序往後排：「六、日」的日是六的隔天，不是今天 */
+  let lw = ''; for (const t of T) if (t.k === 'd' && t.wd) { if (!t.ex) t.dates = t.dates.map(d => { while (lw && d < lw) d = addDays(d, 7); return d; });   /* 有寫「這週、下週」的照寫的算 */
+     lw = t.dates.reduce((a, b) => a > b ? a : b, t.ex ? '' : lw); }
+  const cells = a => a.reduce((o, t) => { if (t.j && o.length) o[o.length - 1].push(t); else o.push([t]); return o; }, []);   /* 12-14/16-19 算同一格 */
   while (i < T.length) { if (T[i].k !== 'd') { if (T[i].k === 't') orphan++; i++; continue; }
-    const line = T[i].line; let ds = []; while (i < T.length && T[i].k === 'd' && T[i].line === line) ds.push(...T[i++].dates);   // 同一行連著的日期，後面的時間一起用
+    /* 手機認字常把表格一欄一欄讀：先一排日期（一行一個），再一排時間（一行一個）→ 照順序配；時間比日期多，多的是第二個班，配給最後幾天 */
+    { let n = 0; while (T[i + n] && T[i + n].k === 'd' && T[i + n].dates.length === 1 && (!n || T[i + n].line > T[i + n - 1].line)) n++;
+      let m = 0; while (T[i + n + m] && T[i + n + m].k !== 'd') m++;
+      const col = T.slice(i + n, i + n + m), ok = n > 1 && m >= n && col.every((t, j) => t.k !== 'd' && (!j || t.line > col[j - 1].line));
+      if (ok) { const ds = T.slice(i, i + n).map(t => t.dates[0]); col.forEach((t, j) => { const d = j < n ? ds[j] : ds[n - (m - n) + (j - n)]; if (t.k === 't') add(d, t); else off.add(d); }); i += n + m; continue; } }
+    let line = T[i].line; let ds = []; while (i < T.length && T[i].k === 'd' && T[i].line === line) ds.push(...T[i++].dates);   // 同一行連著的日期，後面的時間一起用
+    /* 日期下面一排「星期一 星期二…」只是註記，跳過 */
+    if (ds.length > 1 && T[i] && T[i].k === 'd' && T[i].wd) { const L2 = T[i].line; let j = i, c = 0; while (T[j] && T[j].k === 'd' && T[j].wd && T[j].line === L2) c += T[j++].dates.length; if (c === ds.length) { i = j; line = L2; } }
     const pay = []; while (i < T.length && T[i].k !== 'd') pay.push(T[i++]);
-    ds = [...new Set(ds)]; const nl = pay.length && pay[0].line !== line ? pay.filter(p => p.line === pay[0].line) : [];
-    if (ds.length > 1 && nl.length === ds.length) { ds.forEach((d, j) => { if (nl[j].k === 't') add(d, nl[j]); }); continue; }   // 上面一排日期、下面一排時間：一個對一個
+    ds = [...new Set(ds)]; const nl = pay.length && pay[0].line !== line ? cells(pay.filter(p => p.line === pay[0].line)) : [];
+    if (ds.length > 1 && nl.length === ds.length) { ds.forEach((d, j) => { const c = nl[j].filter(t => t.k === 't'); if (c.length) c.forEach(t => add(d, t)); else off.add(d); }); continue; }   // 上面一排日期、下面一排時間：一格對一天
     const ts = pay.filter(p => p.k === 't'); if (!ts.length) { if (pay.length) ds.forEach(d => off.add(d)); else miss.push(...ds); continue; }
     for (const d of ds) for (const t of ts) add(d, t); }
   const L = [...items.values()].sort((a, b) => a.d.localeCompare(b.d) || a.s.localeCompare(b.s)), has = new Set(L.map(x => x.d));
@@ -644,6 +656,9 @@ const A = {
   acNew: () => acGo(false), acIn: () => acGo(true),
   acEye: (d, el) => { const i = $('#aP'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? '藏起來' : '看密碼'; },
   acSync: async () => { try { const r = await reconcile(); render(); toast({ up: '手機上的傳到雲端了', down: '換成雲端的記錄了', same: '兩邊一樣，不用動', keep: '先不動' }[r]); } catch (e) { toast(acErr(e), 4000); } },
+  acDel: async () => { if (!confirm('要刪除這個帳號嗎？雲端那一份記錄會跟帳號一起刪掉，沒辦法復原。手機上的記錄會留著。')) return;
+    try { const { error } = await sb.rpc('delete_my_account', { p_confirm: '刪除' }); if (error) throw error; } catch (e) { return toast('刪除失敗，可能沒有網路，等一下再試。', 3600); }
+    try { await sb.auth.signOut(); } catch (e) { } ME = null; lsDel('shift_synced'); lsDel('shift_dirty'); render(); toast('帳號刪掉了，手機上的記錄還在'); },
   acOut: async () => { if (!confirm('要登出嗎？手機上的記錄會留著。')) return; try { await sb.auth.signOut(); } catch (e) { } ME = null; lsDel('shift_synced'); lsDel('shift_dirty'); render(); toast('登出了'); },
   /* 設定 */
   goal: () => { S.goal = Math.max(0, Math.round(+$('#goal').value || 0)); save(); toast(S.goal ? '目標存好了' : '目標拿掉了'); },

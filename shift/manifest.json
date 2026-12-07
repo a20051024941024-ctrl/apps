@@ -1,6 +1,9 @@
 {
+  "id": "./",
   "name": "接班記帳本",
   "short_name": "接班記帳本",
+  "description": "臨時工、外場打工的記班和對帳小工具：記上了幾小時、自動算錢、看有沒有少發。",
+  "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,8 +11,22 @@
   "background_color": "#f6f1e7",
   "theme_color": "#c8432f",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
