@@ -156,7 +156,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 <div id="cheer"><img alt=""></div>
 <script>
 'use strict';
-const VER = '1796629309';
+const VER = '1796629753';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 
 /* ---------- 小工具 ---------- */
@@ -676,7 +676,7 @@ setInterval(() => { if (!document.hidden && !sheetOpen && V.tab === 'home') rend
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 window.__shift = { tourStart, tourDone, get tourI() { return tourI; }, otAdd, insCut, get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
 render();
-setTimeout(() => { if (!lsGet('shift_tour') && !S.shifts.length && !S.places.length) tourStart(); }, 500);   /* 第一次用才出現 */
+setTimeout(() => { if (!lsGet('shift_tour') && !window.__noTour) tourStart(); }, 500);   /* 沒看過就跳一次（新舊用戶都是） */
 if (lsGet('shift.auth')) sbInit().then(() => ME && reconcile()).then(() => { if (V.tab === 'set' || ME) render(); }).catch(() => { });   // 之前登入過：開 App 時跟雲端對一下
 try { indexedDB.deleteDatabase('shift_pic'); localStorage.removeItem('shift_pic_hide'); } catch (e) { }   // 之前放過的班表照片清掉（那個功能拿掉了）
 </script>
