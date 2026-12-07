@@ -159,7 +159,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 <div id="cheer"><img alt=""></div>
 <script>
 'use strict';
-const VER = '1796635787';
+const VER = '1796643629';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 
 /* ---------- 小工具 ---------- */
@@ -621,7 +621,7 @@ const A = {
   fix: d => openShift({ id: d.id, mark: 'done' }),
   done: d => { const sh = find(d.id); if (!sh) return; sh.st = 'done'; save(); render(); cheer(mins(sh) >= 480 ? 17 : 18); },
   cancel: d => { const sh = find(d.id); if (!sh || !confirm('這一班取消了嗎？記錄會留著，但不算錢。')) return; sh.st = 'cancel'; save(); render(); toast('記成取消了'); },
-  off: d => { const sh = find(d.id); if (!sh) return; const n = NOW(), e = hhmm(Math.round((n.getHours() * 60 + n.getMinutes()) / 5) * 5); if (e === sh.s) return toast('才剛開始，晚一點再按');
+  off: d => { const sh = find(d.id); if (!sh) return; const n = NOW(), e = hhmm(Math.round((n.getHours() * 60 + n.getMinutes()) / 30) * 30 % 1440); if (e === sh.s) return toast('才剛開始，晚一點再按');
     sh.e = e; sh.st = 'done'; save(); render(); cheer(mins(sh) >= 480 ? 17 : 18); toast(`記成 ${e} 下班，${hrs(mins(sh))} 小時。不對可以點進去改。`, 3600); },
   rEdit: d => { const sh = find(d.id); if (!sh) return; if (!sh.s) openDay(sh.d); else openShift({ id: d.id }); },   // 只記時數的那種，開那天的視窗
   rDel: d => { if (!find(d.id)) return; S.shifts = S.shifts.filter(x => x.id !== d.id); save(); render();
