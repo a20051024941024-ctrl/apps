@@ -24,8 +24,8 @@ canvas{display:block;position:fixed;inset:0}
 #bot button{flex:1;border:0;padding:12px 4px;font-size:15px;font-weight:800;color:#2b2420;font-family:inherit}
 #bot button.hot{background:#d9643a;color:#fff}#bot button:disabled{opacity:.5}
 #sel{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 70px);padding:12px 14px;z-index:5;display:none}
-#sel.on{display:block}
-#sel h3{margin:0;font-size:18px}#sel .sub{font-size:13px;color:#7a6a5c;margin:2px 0 8px}
+#sel.on{display:block}#sel.mini .gl{display:none}#sel.mini .sub{margin-bottom:0}
+#sel h3{margin:0;font-size:18px}.cact{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-weight:800;font-size:14px}.cbtn{border:0;border-radius:12px;padding:9px 16px;font-size:15px;font-weight:800;background:#3a9fd0;color:#fff;font-family:inherit}#sel .sub{font-size:13px;color:#7a6a5c;margin:2px 0 8px}
 .gl{display:grid;grid-template-columns:48px 1fr;gap:4px 8px;align-items:center;font-size:13px;font-weight:700}
 .gb{height:8px;background:#e4dccd;border-radius:5px;overflow:hidden}.gb i{display:block;height:100%;background:#c9894a;border-radius:5px}
 .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:22px;padding:4px 8px;color:#7a6a5c}
@@ -57,7 +57,7 @@ canvas{display:block;position:fixed;inset:0}
 <script type="module">
 import * as THREE from 'three';
 
-const VER = '1796653145';
+const VER = '1796654052';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('evo_reload_' + v)) { sessionStorage.setItem('evo_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = Math.random;
@@ -267,8 +267,8 @@ const STAGES = [
   { y: [635, 0], t: '', p: '' },
 ];
 const RATE = .35; // 第 4 段以後：每一秒（1 倍速）過幾百萬年
-const GK = ['speed', 'diet', 'fur', 'shell', 'limb', 'sight', 'neck', 'tail', 'pat'];
-const fresh = () => ({ v: 3, stage: 0, ma: 3800, t: 0, st: 0, micro: .02, cyan: 0, o2: 0, ice: 0, co2: 0, sun: .5, temp: 0, rain: .6, food: new Float32Array(NC), plant: new Float32Array(NC),
+const GK = ['speed', 'diet', 'fur', 'shell', 'limb', 'sight', 'neck', 'tail', 'pat', 'scav'];
+const fresh0 = 1; const fresh = () => ({ cars: [], ncar: 1, v: 3, stage: 0, ma: 3800, t: 0, st: 0, micro: .02, cyan: 0, o2: 0, ice: 0, co2: 0, sun: .5, temp: 0, rain: .6, food: new Float32Array(NC), plant: new Float32Array(NC),
   agents: [], species: [], nid: 1, nsp: 1, dis: { ice: 0, iceT: 0, dry: 0, dryT: 0, dark: 0, darkT: 0, hot: 0, hotT: 0, next: 200 }, ev: {}, boost: 0, block: {}, used: {} });
 let S = fresh();
 const SPEEDS = [1, 5, 20]; let speedI = 0;
@@ -330,7 +330,7 @@ function nameOf(g, hab) { const d = [], cl = g.cl;
   if (g.size > 1.7) d.push(['大', g.size - 1.7]); if (g.size < .4) d.push(['小', .4 - g.size]);
   if (g.speed > .68) d.push([hab === 'land' ? '長腿' : '快', g.speed - .68]); if (g.diet > .62) d.push(['尖牙', g.diet - .62]);
   if (cl === 'mammal' && g.fur > .55) d.push(['毛毛', g.fur - .55]); if (g.shell > .55) d.push([hab === 'land' ? (cl === 'synapsid' ? '帆背' : '刺背') : '硬殼', g.shell - .55]);
-  if (hab === 'land' && g.neck > .6) d.push(['長脖', g.neck - .6]); if (cl === 'lobefin' && g.limb > .38) d.push(['腳', g.limb - .38]); if (g.sight > .72) d.push(['大眼', g.sight - .72]);
+  if (hab === 'land' && g.neck > .6) d.push(['長脖', g.neck - .6]); if (cl === 'lobefin' && g.limb > .38) d.push(['腳', g.limb - .38]); if (g.sight > .72) d.push(['大眼', g.sight - .72]); if ((g.scav || 0) > .6) d.push(['食腐', g.scav - .5]);
   d.sort((a, b) => b[1] - a[1]); const h = g.hue, cw = h < .05 || h >= .95 ? '紅' : h < .12 ? '橘' : h < .18 ? '黃' : h < .42 ? '綠' : h < .55 ? '青' : h < .7 ? '藍' : h < .85 ? '紫' : '粉';
   const n = (d.length < 2 ? cw : '') + d.slice(0, 2).map(x => x[0]).join('') + (SUF[cl] || '獸');
   const same = S.species.filter(s => s.base === n).length; return { base: n, name: same ? `${n}${'二三四五六七八九'[same - 1] || same + 1}號` : n }; }
@@ -338,7 +338,7 @@ function newSpecies(g, hab, parent, where) { const nm = nameOf(g, hab); const sp
   S.used = S.used || {}; const r = REAL.find(x => x[1] === g.cl && !S.used[x[0]] && x[2](g, S.ma)); if (r) { S.used[r[0]] = 1; sp.name = sp.base = r[0]; sp.real = 1; sp.fact = r[3]; }
   if (!S.ev['cl_' + g.cl]) { S.ev['cl_' + g.cl] = 1; sp.ann = 1; const st = STEPS.find(x => x[2] === g.cl); if (st) { bigCard(maText(S.ma), st[3], `${st[4]}${sp.real ? `\n第一種是「${sp.name}」。` : ''}`); note(`新的一類：${CL[g.cl].n}・${sp.name}`, 'new'); } }
   S.species.push(sp); return sp; }
-const gdist = (a, b) => { let d = (Math.log(a.size / b.size) / .8) ** 2; for (const k of GK) if (k !== 'pat' && k !== 'tail') d += (a[k] - b[k]) ** 2; return Math.sqrt(d); };
+const gdist = (a, b) => { let d = (Math.log(a.size / b.size) / .8) ** 2; for (const k of GK) if (k !== 'pat' && k !== 'tail') d += ((a[k] ?? 0) - (b[k] ?? 0)) ** 2; return Math.sqrt(d); };
 // 每一類能長成什麼樣子有限制（例如只有哺乳類有毛）
 const effC = cl => cl === 'worm' ? (S.ma > 539 ? 1 : .45) : cl === 'jawless' ? (S.ev.cl_jawfish ? .8 : 1) : cl === 'arthro' ? (S.ev.cl_jawfish ? .9 : 1.05) : cl === 'jawfish' ? 1.15 : cl === 'tetra' ? .95 : cl === 'reptile' ? (S.ev.cl_dino ? .85 : 1.05) : cl === 'synapsid' ? (S.ev.cl_mammal ? .8 : 1) : cl === 'dino' ? 1.5 : cl === 'mammal' ? (S.dinoN ? .75 : 1.2) : cl === 'bird' ? (S.dinoN ? .85 : 1.2) : 1;
 function fixG(g) { const cl = g.cl, c = CL[cl]; g.size = clamp(g.size, .25, c ? (cl === 'mammal' && S.dinoN ? .7 : c.max) : 3);
@@ -350,7 +350,7 @@ function fixG(g) { const cl = g.cl, c = CL[cl]; g.size = clamp(g.size, .25, c ? 
   if (c && c.hab === 'land') g.limb = Math.max(g.limb, .5);
   if (cl === 'bird') { g.shell = 0; g.neck = Math.min(g.neck, .4); }
   return g; }
-function mutate(g) { const o = { ...g }; for (const k of GK) { const big = rnd() < .06; o[k] = clamp(o[k] + gauss() * (big ? .2 : .045), 0, 1); } o.size = o.size * Math.exp(gauss() * (rnd() < .06 ? .22 : .06)); o.hue = (o.hue + gauss() * .045 + 1) % 1; return fixG(o); }
+function mutate(g) { const o = { ...g }; for (const k of GK) { const big = rnd() < .06; o[k] = clamp((o[k] ?? 0) + gauss() * (big ? .2 : .045), 0, 1); } o.size = o.size * Math.exp(gauss() * (rnd() < .06 ? .22 : .06)); o.hue = (o.hue + gauss() * .045 + 1) % 1; o.scav = clamp((g.scav || 0) * .9 + (rnd() < .05 ? Math.abs(gauss()) * .3 : gauss() * .02), 0, 1); return fixG(o); }
 // 換一類（例如爬行類生出第一隻恐龍）
 function leap(cg, k) { for (const s of STEPS) if (S.ma <= s[0] && cg.cl === s[1] && (s[2] !== 'bird' || cg.size < 1.2)) { const p = S.ev['cl_' + s[2]] ? .0015 : .006; if (rnd() < p) { const o = fixG({ ...cg, cl: s[2] }); if (s[2] === 'dino') { o.limb = Math.max(o.limb, .7); o.speed = Math.max(o.speed, .45); } if (s[2] === 'mammal' || s[2] === 'bird') o.size = Math.min(o.size, .5); if (s[2] === 'mammal') o.fur = Math.max(o.fur, .45); if (s[2] === 'arthro') { o.shell = Math.max(o.shell, .4); o.sight = Math.max(o.sight, .4); } if (s[2] === 'lobefin') o.limb = Math.max(o.limb, .25); return o; } } return null; }
 /* ───────── 五次大滅絕（照真的時間；可以擋下來） ───────── */
@@ -361,7 +361,7 @@ const EXT = [
   { id: 'tri', ma: 201, n: '三疊紀大滅絕', why: '盤古大陸開始裂開，火山大爆發。恐龍撐過來了，之後變成陸地的主人。', kill: a => a.g.cl === 'dino' ? .15 : a.hab === 'land' ? .6 : .45, env: () => { S.dis.hotT = 25; } },
   { id: 'kpg', ma: 66, n: '白堊紀大滅絕', why: '一顆隕石撞在現在的墨西哥。灰塵遮住太陽好幾年，大型動物全部餓死。不會飛的恐龍全部消失，只有小的、會躲的、會飛的活下來。', kill: a => a.g.cl === 'dino' ? 1 : a.g.cl === 'bird' ? .35 : a.g.size > 1 ? .92 : a.hab === 'land' ? .45 : .4, met: [-89.5, 21.3, 'nam'] },
 ];
-function runExt(x) { const before = S.species.filter(s => s.ann && s.n > 0).length; let dead = 0, big = 0; for (const a of S.agents) { if (rnd() < x.kill(a)) { a.dead = 'ext'; dead++; if (a.g.size > 1.2) big++; } }
+function runExt(x) { const before = S.species.filter(s => s.ann && s.n > 0).length; let dead = 0, big = 0; for (const a of S.agents) { if (rnd() < x.kill(a)) { a.dead = 'ext'; dead++; if (a.g.size > 1.2) big++; if (rnd() < .3) { a._v = posOf(a); addCar(a, .8); } } }
   // 每一邊至少留幾隻，不然就真的什麼都沒了
   for (const h of ['sea', 'land']) { const alive = S.agents.filter(a => a.hab === h && !a.dead); if (!alive.length) { const pool = S.agents.filter(a => a.hab === h).sort((p, q) => p.g.size - q.g.size).slice(0, 4); for (const a of pool) if (x.id !== 'kpg' || a.g.cl !== 'dino') delete a.dead; } }
   if (x.id === 'kpg') { const bd = S.agents.filter(a => a.g.cl === 'bird'); if (bd.filter(a => !a.dead).length < 8) for (const a of bd.slice(0, 8)) delete a.dead; }
@@ -398,8 +398,12 @@ function simAgents(dt) {
     if (a.think <= 0) { a.think = .5 + rnd() * .3; const sr = 1.5 + g.sight * 4.5; a.tgt = 0; let flee = null, fd = 1e9; const nb = near(k, sr > 5 ? 2 : 1);
       if (me > .15) { let bd = sr; for (const o of nb) { if (o.dead || o.hab !== a.hab || o.sp === a.sp || o.g.size > g.size * 1.15) continue; const d = angD(v, o._v); if (d < bd) { bd = d; a.tgt = o.id; } } }
       if (pe > .4) { const fr = 1 + g.sight * (forest ? 2 : 4); for (const o of nb) { if (o.dead || o.hab !== a.hab || meatE(o.g) < .15 || o.g.size < g.size * .8 || o.sp === a.sp) continue; const d = angD(v, o._v); if (d < fr && d < fd) { fd = d; flee = o; } } }
+      const sc = g.scav || 0; a.car = 0; a.fl = !!flee;
+      if (!flee && (sc > .3 || me > .3) && S.cars.length) { let bd = sr + 1.5 + sc * 3, bc = null; for (const c of S.cars) { if (c.hab !== a.hab || c.food < .03) continue; const d = angD(v, posOf(c)); if (d < bd) { bd = d; bc = c; } } if (bc && (sc > me || !a.tgt)) { a.car = bc.id; a.tgt = 0; } }
       if (flee) a.h = headTo(flee._v, v) + gauss() * .3;
+      else if (a.car) { const c = S.cars.find(x => x.id === a.car); if (c) a.h = headTo(v, posOf(c)); }
       else if (a.tgt) a.h = headTo(v, byId.get(a.tgt)._v);
+      else if ((() => { for (const o of nb) if (o !== a && o.hab === a.hab && angD(v, o._v) < .12 * (g.size + o.g.size)) { a.h = headTo(o._v, v) + gauss() * .5; return true; } return false; })()) {}
       else if (pe > .1) { const arr = sea ? S.food : S.plant; let best = -1, bk = -1; for (const n of NB[k]) if ((sea ? cP[n] < 0 : cP[n] >= 0) && arr[n] > best) { best = arr[n]; bk = n; } if (bk >= 0 && best > arr[k] + .05) a.h = headTo(v, cV[bk]) + gauss() * .4; else a.h += gauss() * .8; }
       else a.h += gauss() * .8; }
     let mv = spd * dt * .55; if (!sea && b === 10) mv *= .5; if (!sea && b === 6) mv *= .85;
@@ -407,24 +411,28 @@ function simAgents(dt) {
     if (sea ? cP[nk] < 0 : cP[nk] >= 0) { v = nv; k = nk; if (sea) a.w = v; else { if (cP[nk] !== a.p) a.p = cP[nk]; a.l = toLocal(a.p, v); } } else a.h += Math.PI * (.5 + rnd());
     a._v = v;
     // 吃
-    if (pe > 0) { const arr = sea ? S.food : S.plant; let eff = pe; if (!sea && forest) eff *= .45 + .55 * Math.max(g.neck, g.size / 3); if (sea && cCoast[k] === 0 && NB[k].some(n => cP[n] >= 0)) eff *= 1 + g.limb * .6;
-      eff *= effC(g.cl); const amt = Math.max(0, Math.min(arr[k] - .03, .3 * g.size ** .75 * dt * eff * .35)); arr[k] -= amt; a.e += amt * 1.6 / .35 * .35 * 4.5; }
-    if (a.tgt) { const o = byId.get(a.tgt); if (!o || o.dead) a.tgt = 0; else if (angD(v, o._v) < .35 + g.size * .25) { let p = .14 * clamp(.6 + .5 * (spd - spdOf(o)) * (open ? 1.6 : 1), .15, 1.3) * (1 - o.g.shell * .6); if (forest) p *= .35 + .65 * g.sight; if (rnd() < p) { o.dead = 'eaten'; a.e += o.g.size * .7 * me * effC(g.cl); a.tgt = 0; } } }
+    if (pe > 0) { const arr = sea ? S.food : S.plant; let eff = pe * (1 - .6 * (g.scav || 0)); if (!sea && forest) eff *= .45 + .55 * Math.max(g.neck, g.size / 3); if (sea && cCoast[k] === 0 && NB[k].some(n => cP[n] >= 0)) eff *= 1 + g.limb * .6;
+      eff *= effC(g.cl); const amt = Math.max(0, Math.min(arr[k] - .03, .3 * g.size ** .75 * dt * eff * .35)); arr[k] -= amt; a.e += amt * 1.6 / .35 * .35 * 4.5; a.ate = amt > 1e-4; } else a.ate = false;
+    if (a.tgt) { const o = byId.get(a.tgt); if (!o || o.dead) a.tgt = 0; else if (angD(v, o._v) < .35 + g.size * .25) { let p = .14 * clamp(.6 + .5 * (spd - spdOf(o)) * (open ? 1.6 : 1), .15, 1.3) * (1 - o.g.shell * .6); if (forest) p *= .35 + .65 * g.sight; if (rnd() < p) { o.dead = 'eaten'; o._v = o._v || posOf(o); addCar(o, .35); a.e += o.g.size * .7 * me * effC(g.cl) * (1 - .4 * (g.scav || 0)); a.tgt = 0; a.kill = 2; } } }
+    if (a.car) { const c = S.cars.find(x => x.id === a.car); if (!c || c.food < .02) a.car = 0; else if (angD(v, posOf(c)) < .3 + g.size * .2) { const sc = g.scav || 0, amt = Math.min(c.food, .6 * g.size * dt * (.3 + .9 * sc) * (me > .3 ? 1 : .6)); c.food -= amt; a.e += amt * 2.2 * effC(g.cl); a.eating = 1; } }
     // 花費：冷熱看毛和體型
     const cold = Math.max(0, -T), heat = Math.max(0, T - .45);
-    let cost = (1 - Math.min(1, effC(g.cl))) * .05 + .025 * g.size ** .75 + .03 * g.speed * g.speed * g.size + .01 * g.sight + .01 * g.shell + .012 * me;
+    let cost = (1 - Math.min(1, effC(g.cl))) * .05 + .025 * g.size ** .75 + .03 * g.speed * g.speed * g.size + .01 * g.sight + .01 * g.shell + .012 * me + .022 * (g.scav || 0);
     if (sea) cost += g.limb * .012 + .02 * Math.max(0, cold - .4 - g.size * .2);
     else cost += (g.cl === 'tetra' && cCoast[k] > 2 ? .035 : 0) + (1 - g.limb) * .05 + .07 * Math.max(0, cold - g.fur * 1.1 - g.size * .12) + .05 * heat * (g.fur + .25 * g.size);
     a.e -= cost * dt; a.age += dt; a.e = Math.min(a.e, g.size * 1.2);
-    if (a.e <= 0 || a.age > a.life) { a.dead = a.e <= 0 ? 'hungry' : 'old'; continue; }
+    if (a.e <= 0 || a.age > a.life) { a.dead = a.e <= 0 ? 'hungry' : 'old'; addCar(a, .5); continue; }
+    a.kill = Math.max(0, (a.kill || 0) - dt); a.babyT = Math.max(0, (a.babyT || 0) - dt);
+    a.act = a.fl ? 'flee' : a.kill ? 'kill' : a.tgt ? 'hunt' : a.car ? (a.eating ? 'scav' : 'toCar') : a.babyT ? 'baby' : a.ate ? 'eat' : a.e < g.size * .25 ? 'hungry' : 'walk'; a.eating = 0;
     if (a.e > .85 * g.size && a.age > 5 && counts[a.hab] + born.length < CAP[a.hab] && !(g.cl === 'bird' && S.birdN > (S.dinoN ? 30 : 60))) { let cg = mutate(g); a.e -= .45 * g.size; let sp = spOf(a.sp); const lp = leap(cg, k);
       if (lp) { cg = lp; sp = newSpecies(cg, a.hab, sp, placeName(k)); } else if (gdist(cg, sp.g) > .8) sp = newSpecies(cg, a.hab, sp, placeName(k));
-      const kid = spawn(sp, jit(v, .3), cg, a.hab); kid.e = .4 * cg.size; kid.age = 0; kid.gen = a.gen + 1; kid._v = posOf(kid); S.agents.pop(); born.push(kid); }
+      const kid = spawn(sp, jit(v, .3), cg, a.hab); kid.e = .4 * cg.size; kid.age = 0; kid.gen = a.gen + 1; kid._v = posOf(kid); a.babyT = 3; S.agents.pop(); born.push(kid); }
     if (sea && S.ma <= 375 && g.limb >= .5 && g.cl === 'lobefin') { const land = NB[k].find(n => cP[n] >= 0 && S.plant[n] > .15); if (land != null) goAshore(a, land); }
   }
   for (const kid of born) S.agents.push(kid);
   S.agents = S.agents.filter(a => !a.dead);
 }
+function addCar(a, frac) { if (!S.cars) S.cars = []; const c = { id: S.ncar = (S.ncar || 1) + 1, hab: a.hab, sp: a.sp, size: a.g.size, food: a.g.size * frac, t: 0, h: a.h }; if (a.hab === 'land') { c.p = a.p; c.l = a.l.slice(); } else c.w = (a._v || a.w).slice(); S.cars.push(c); if (S.cars.length > 160) S.cars.shift(); }
 function goAshore(a, k) { const old = spOf(a.sp), v = jit(cV[k], .8), kk = cellOf(v), cell = cP[kk] >= 0 ? kk : k; a.g = fixG({ ...a.g, cl: 'tetra' }); const ns = newSpecies(a.g, 'land', old, placeName(cell)); ns.ann = 1;
   a.hab = 'land'; a.sp = ns.id; a.p = cP[cell]; a.l = toLocal(a.p, cP[kk] >= 0 ? v : cV[k]); delete a.w; a.e = a.g.size * .8;
   if (!S.ev.land) { S.ev.land = 1; ns.first = 1; for (let i = 0; i < 6; i++) { const kid = spawn(ns, jit(posOf(a), .6), mutate(a.g), 'land'); kid.e = kid.g.size * .8; } bigCard(maText(S.ma), '第一隻爬上岸的四腳動物', `${ns.name} 在${placeName(cell)}爬上岸了，牠是從肉鰭魚「${old.name}」變來的。不過牠還是要回水邊下蛋，走不遠。`); note(`${ns.name} 爬上岸了！`, 'new'); }
@@ -458,6 +466,7 @@ function after(dt) { const D = S.dis;
   D.dry = clamp(D.dry + (D.dryT > 0 ? .1 : -.06) * dt, 0, 1); D.dryT = Math.max(0, D.dryT - dt);
   D.dark = clamp(D.dark + (D.darkT > 0 ? .5 : -.025) * dt, 0, 1); D.darkT = Math.max(0, D.darkT - dt);
   D.hot = clamp(D.hot + (D.hotT > 0 ? .2 : -.04) * dt, 0, 1); D.hotT = Math.max(0, D.hotT - dt); nudge();
+  if (S.cars) { for (const c of S.cars) { c.t += dt; c.food -= .004 * dt; } S.cars = S.cars.filter(c => c.t < 45 && c.food > .02 && (c.hab === 'sea' || (c.p != null && cP[cellOf(toWorld(c.p, c.l))] >= 0))); }
   // 照真的歷史：時間到了還沒出現的類群，幫牠出現
   S.lastF = S.lastF || {}; const aliveC = {}; for (const a of S.agents) aliveC[a.g.cl] = 1;
   const inWin = c => c === 'dino' ? (S.ma > 66 || S.block.kpg) : c === 'synapsid' ? S.ma > 200 : true;
@@ -470,7 +479,7 @@ function after(dt) { const D = S.dis;
   for (const sp of S.species) { const n = cnt.get(sp.id) || 0; sp.n = n; sp.max = Math.max(sp.max, n); if (!sp.ann && n >= 4) { sp.ann = 1; const par = spOf(sp.parent); note(`新物種：${sp.name}${par ? `（從${par.name}變來）` : ''}${sp.where ? `・${sp.where}` : ''}`, 'new'); }
     if (!n && !sp.ext && sp.max > 0) { sp.ext = 1; sp.died = maText(S.ma); if (sp.ann && sp.max >= 6) note(`${sp.name} 滅絕了`, 'ext'); } }
   if (!S.agents.length) { if (!S.allDead) { S.allDead = 1; note('所有動物都死光了……', 'ext'); } else if ((S.allDead += dt) > 12) { S.allDead = 0; reseed(); note('海底還有活下來的小東西，又開始游了', 'new'); } } }
-function reseed() { const base = { size: .55, speed: .3, diet: .1, fur: 0, shell: .1, limb: .1, sight: .05, neck: 0, tail: .5, hue: .08, pat: .3, cl: 'worm' };
+function reseed() { const base = { size: .55, speed: .3, diet: .1, fur: 0, shell: .1, limb: .1, sight: .05, neck: 0, tail: .5, hue: .08, pat: .3, scav: 0, cl: 'worm' };
   let sp = S.species.find(s => s.id === 1); if (!sp) { sp = newSpecies(base, 'sea'); sp.ann = 1; } else sp.ext = 0;
   const ks = []; for (let k = 0; k < NC; k++) if (cP[k] < 0 && Math.abs(cLat[k]) < 50 && NB[k].some(n => cP[n] >= 0)) ks.push(k);
   for (let i = 0; i < 48; i++) spawn(sp, jit(cV[ks[Math.floor(rnd() * ks.length)]], 1.5), mutate(sp.g), 'sea'); }
@@ -500,6 +509,7 @@ function placeCam(dtR) { if (follow) { const a = S.agents.find(b => b.id === fol
 const P = new Map(); let pinch = 0, down = null;
 R.domElement.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), m: 0 }; if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
 R.domElement.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; const o = P.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1]; P.set(e.pointerId, [e.clientX, e.clientY]);
+  if (closeM) { if (P.size === 1) { cl3.yaw -= dx * .01; cl3.h = clamp(cl3.h + dy * .003, .1, 1.1); if (down) down.m += Math.abs(dx) + Math.abs(dy); } else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cl3.d = clamp(cl3.d * pinch / d, .25, 1.6); pinch = d; if (down) down.m = 99; } return; }
   if (P.size === 1) { const k = .005 * (camS.r - GR) / 30; camS.th -= dx * k; camS.ph = clamp(camS.ph - dy * k, .12, 3.02); if (down) { down.m += Math.abs(dx) + Math.abs(dy); if (down.m > 10 && follow) { follow = 0; S.lastSp = 0; selUI(); } } }
   else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) camS.r = clamp(GR + (camS.r - GR) * pinch / d, GR + 1.2, 80); pinch = d; if (down) down.m = 99; } });
 const up = e => { P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (!P.size && down && down.m < 10 && performance.now() - down.t < 500) pick(e.clientX, e.clientY); if (!P.size) down = null; };
@@ -507,8 +517,8 @@ R.domElement.addEventListener('pointerup', up); R.domElement.addEventListener('p
 R.domElement.addEventListener('wheel', e => { camS.r = clamp(GR + (camS.r - GR) * (1 + e.deltaY * .001), GR + 1.2, 80); }, { passive: true });
 const tv = new THREE.Vector3(), cdir = new THREE.Vector3();
 function pick(x, y) { let best = 30 ** 2, id = 0; cdir.copy(cam.position).normalize();
-  for (const a of S.agents) { to3(posOf(a), GR, tv); if (tv.dot(cdir) < GR * .15) continue; tv.project(cam); const sx = (tv.x + 1) / 2 * innerWidth, sy = (1 - tv.y) / 2 * innerHeight, d = (sx - x) ** 2 + (sy - y) ** 2; if (d < best) { best = d; id = a.id; } }
-  follow = id; if (id) camS.r = Math.min(camS.r, GR + 5); selUI(); }
+  for (const a of S.agents) { if (closeM) { const m = meshes.get(a.id); if (!m) continue; tv.copy(m.position); } else { to3(posOf(a), GR, tv); if (tv.dot(cdir) < GR * .15) continue; } tv.project(cam); if (tv.z > 1) continue; const sx = (tv.x + 1) / 2 * innerWidth, sy = (1 - tv.y) / 2 * innerHeight, d = (sx - x) ** 2 + (sy - y) ** 2; if (d < best) { best = d; id = a.id; } }
+  if (closeM && !id) return; follow = id; if (id && !closeM) camS.r = Math.min(camS.r, GR + 5); selUI(); }
 
 /* ───────── 生物畫在地球上：遠的用點、近的用 3D ───────── */
 const MAXA = CAP.sea + CAP.land + 40; const dotG = new THREE.BufferGeometry(); dotG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXA * 3), 3)); dotG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAXA * 3), 3));
@@ -540,6 +550,86 @@ function slowVisual() { const early = S.stage < 2 ? 0 : S.stage === 2 ? Math.min
   amb.intensity = .6 * (1 - S.dis.dark * .5); sun.intensity = 2.3 * (1 - S.dis.dark * .7);
   if (S.stage < 4) { setPlates(S.ma); updGrid(); } paintEarth(); fxPts(); }
 
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3();
+/* ───────── 近看：鏡頭到地面、3D 地面、動作 ───────── */
+let closeM = false; const CR = 10; // 近看的範圍（度）
+const patch = new THREE.Group(); patch.visible = false; scene.add(patch);
+const PN = 34; const pGeo = new THREE.BufferGeometry(); { const n = (PN * 2 + 1) ** 2, idx = []; pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const W2 = PN * 2 + 1; for (let j = 0; j < W2 - 1; j++) for (let i = 0; i < W2 - 1; i++) { const a = j * W2 + i; idx.push(a, a + W2, a + 1, a + 1, a + W2, a + W2 + 1); } pGeo.setIndex(idx); }
+const ground = new THREE.Mesh(pGeo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })); patch.add(ground);
+const wGeo = new THREE.BufferGeometry(); wGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((PN * 2 + 1) ** 2 * 3), 3)); wGeo.setIndex(pGeo.index);
+const waterS = new THREE.Mesh(wGeo, new THREE.MeshStandardMaterial({ color: 0x3f9fc4, transparent: true, opacity: .45, roughness: .3, side: THREE.DoubleSide, depthWrite: false })); waterS.renderOrder = 5; patch.add(waterS);
+// 裝飾：樹（兩種）、草、石頭、水草、仙人掌
+const decoG = (() => { const t = new THREE.Group(); part(new THREE.CylinderGeometry(.012, .018, .1, 5).translate(0, .05, 0), 0x6b4a2e, t); part(new THREE.ConeGeometry(.07, .2, 6).translate(0, .18, 0), 0x2f6b3a, t);
+  const r = new THREE.Group(); part(new THREE.CylinderGeometry(.012, .018, .12, 5).translate(0, .06, 0), 0x6b4a2e, r); part(new THREE.IcosahedronGeometry(.075, 0).translate(0, .17, 0), 0x5f9a48, r);
+  const gr = new THREE.Group(); for (let i = 0; i < 4; i++) { const c = part(new THREE.ConeGeometry(.006, .045, 3).translate(0, .022, 0), 0x8fb05a, gr); c.position.set((i % 2 - .5) * .012, 0, (i > 1 ? .5 : -.5) * .012); c.rotation.z = (i - 1.5) * .25; }
+  const rk = new THREE.Group(); part(new THREE.DodecahedronGeometry(.03, 0), 0x8a8a84, rk).position.y = .01;
+  const sw = new THREE.Group(); for (let i = 0; i < 3; i++) { const c = part(new THREE.ConeGeometry(.008, .12, 3).translate(0, .06, 0), 0x3f8a5a, sw); c.position.x = (i - 1) * .01; c.rotation.z = (i - 1) * .2; }
+  const cc = new THREE.Group(); part(new THREE.CylinderGeometry(.014, .016, .08, 6).translate(0, .04, 0), 0x5a8a4a, cc); part(new THREE.CylinderGeometry(.008, .008, .035, 5).translate(.018, .05, 0), 0x5a8a4a, cc);
+  return { pine: bake(t), round: bake(r), grass: bake(gr), rock: bake(rk), weed: bake(sw), cactus: bake(cc) }; })();
+const DECO = {}; for (const k in decoG) { const m = new THREE.InstancedMesh(decoG[k], VCM, 260); m.count = 0; patch.add(m); DECO[k] = m; }
+let patchC = null, patchT = 0;
+const hn = (x, y) => (Math.sin(x * 12.9 + y * 4.1) * Math.cos(y * 7.3 - x * 2.2) + Math.sin(x * 3.1 - y * 5.7)) * .5;
+function groundAt(v) { const p = landAt(v[0], v[1], v[2]), k = cellOf(v), [lon, lat] = ll(v); if (p < 0) return { sea: true, h: -.12 - .04 * clamp(-cCoast[k], 0, 1) + hn(lon, lat) * .01, k };
+  return { sea: false, h: .015 + Math.abs(hn(lon, lat)) * .02 + (cMt[k] ? .05 + .05 * Math.abs(hn(lon * 2, lat * 2)) : 0), k, b: cB[k] }; }
+function buildPatch(v) { patchC = v; patchT = 0; const [lon0, lat0] = ll(v), W2 = PN * 2 + 1, pa = pGeo.attributes.position.array, ca = pGeo.attributes.color.array, wa = wGeo.attributes.position.array, c = new THREE.Color(), early = S.ma > 470;
+  const cosl = Math.max(.2, Math.cos(lat0 * D2R)); const pts = [];
+  for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const dx = (i - PN) / PN * CR, dy = (j - PN) / PN * CR, gv = v3(lon0 + dx / cosl, clamp(lat0 + dy, -89, 89)), G = groundAt(gv), q = (j * W2 + i) * 3; pts.push([gv, G]);
+    to3(gv, GR + G.h, tv); pa[q] = tv.x; pa[q + 1] = tv.y; pa[q + 2] = tv.z; to3(gv, GR, tv); wa[q] = tv.x; wa[q + 1] = tv.y; wa[q + 2] = tv.z;
+    if (G.sea) c.setRGB(.55, .5, .36); else { const bc = early || S.plant[G.k] < .02 ? (cMt[G.k] ? [112, 100, 92] : [128, 112, 98]) : BIO[G.b].c; c.setRGB(bc[0] / 255, bc[1] / 255, bc[2] / 255); }
+    const n = hn(gv[0] * 40, gv[1] * 40) * .05; c.r += n; c.g += n; c.b += n; c.convertSRGBToLinear(); c.toArray(ca, q); }
+  pGeo.attributes.position.needsUpdate = pGeo.attributes.color.needsUpdate = wGeo.attributes.position.needsUpdate = true; pGeo.computeVertexNormals(); pGeo.computeBoundingSphere(); wGeo.computeBoundingSphere();
+  for (const k in DECO) DECO[k].count = 0; const put = (k, gv, h, s) => { const m = DECO[k]; if (m.count >= 260) return; to3(gv, GR + h, tmpP); upV.copy(tmpP).normalize(); tmpQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upV); tmpQ.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6)); tmpS.setScalar(s); tmpM.compose(tmpP, tmpQ, tmpS); m.setMatrixAt(m.count++, tmpM); };
+  let seed = Math.round((lon0 + 400) * 7 + lat0 * 13); const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 900; i++) { const [gv, G] = pts[Math.floor(r() * pts.length)], s = .45 + r() * .4; if (G.sea) { if (S.ma < 600 && cCoast[G.k] === 0 && r() < .5) put('weed', gv, G.h, s); else if (r() < .06) put('rock', gv, G.h, s); continue; }
+    if (early || S.plant[G.k] < .02) { if (r() < .25) put('rock', gv, G.h, s); continue; } const b = G.b, x = r();
+    if (b === 1 || b === 2) { if (x < .5) put(b === 1 ? 'round' : (r() < .5 ? 'round' : 'pine'), gv, G.h, s); else if (x < .7) put('grass', gv, G.h, s); }
+    else if (b === 7) { if (x < .55) put('pine', gv, G.h, s); } else if (b === 3 || b === 4 || b === 5) { if (x < .6) put('grass', gv, G.h, s); else if (x < .66) put('round', gv, G.h, s * .9); }
+    else if (b === 6) { if (x < .06) put('cactus', gv, G.h, s); else if (x < .14) put('rock', gv, G.h, s); } else if (b === 8 || b === 9 || b === 10) { if (x < .15) put('rock', gv, G.h, s); } }
+  for (const k in DECO) DECO[k].instanceMatrix.needsUpdate = true; }
+const carMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x7a6a62, flatShading: true, roughness: 1 });
+const carMeshes = new Map();
+const ICON = { eat: '🌿', hunt: '❗', kill: '🍖', flee: '💨', scav: '🦴', toCar: '🦴', baby: '💕', hungry: '💧' };
+const ACTT = { eat: '在吃東西', hunt: '在追獵物', kill: '抓到了！', flee: '在逃跑', scav: '在吃屍體', toCar: '聞到屍體的味道', baby: '剛生了小孩', hungry: '肚子很餓', walk: '在四處走' };
+const labBox = document.createElement('div'); labBox.id = 'labs'; labBox.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3'; document.body.appendChild(labBox); const labs = [];
+function closeDraw(time) { // 在 drawAgents 之後：近看的時候換成地面上的樣子
+  const f = follow && S.agents.find(a => a.id === follow); if (!f) { const b = S.lastSp && S.agents.find(x => x.sp === S.lastSp); if (b) { follow = b.id; selUI(); return; } follow = 0; exitClose(); return; }
+  const fv = posOf(f); if (!patchC || angD(fv, patchC) > CR * .45 || (patchT += 1 / 60) > 12) buildPatch(fv);
+  const want = new Set(); let li = 0; cdir.copy(cam.position);
+  for (const a of S.agents) { const v = posOf(a); if (angD(v, patchC) > CR * .95) continue; const sp = spOf(a.sp); if (!sp) continue; want.add(a.id);
+    let m = meshes.get(a.id); if (!m || m.userData.sp !== sp.id) { if (m) scene.remove(m); m = new THREE.Mesh(spGeo(sp), VCM); m.userData = { id: a.id, sp: sp.id }; scene.add(m); meshes.set(a.id, m); }
+    const G = groundAt(v), grow = a.age < 4 ? .45 + a.age / 4 * .55 : 1, s = a.g.size / sp.g.size * .09 * sp.g.size ** .6 * grow; m.scale.setScalar(s);
+    const fast = a.act === 'hunt' || a.act === 'flee', ph = time * (fast ? 16 : 7) + a.id;
+    const y = a.hab === 'sea' ? Math.max(G.h + .03, -.07) + Math.sin(ph * .4) * .006 : (G.sea ? 0 : G.h) + Math.abs(Math.sin(ph)) * (fast ? .012 : .005);
+    to3(v, GR + y, m.position); upV.copy(m.position).normalize(); const nv = step(a, v, .5); to3(nv, GR, fwd).sub(to3(v, GR, rgt)).normalize(); rgt.crossVectors(fwd, upV).normalize(); fwd.crossVectors(upV, rgt).normalize();
+    mtx.makeBasis(fwd, upV, rgt.clone().negate()); m.quaternion.setFromRotationMatrix(mtx);
+    if (a.act === 'eat' || a.act === 'scav') m.rotateZ(-.18 - .12 * Math.abs(Math.sin(time * 5 + a.id))); else if (a.act === 'kill') m.rotateZ(-.3); else if (fast) m.rotateZ(Math.sin(ph) * .06); else if (a.act === 'hungry') m.rotateZ(-.08);
+    const ic = ICON[a.act]; if (ic && li < 40) { tv.copy(m.position).addScaledVector(upV, s * 3.2).project(cam); if (tv.z < 1) { let el = labs[li]; if (!el) { el = document.createElement('div'); el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.4)'; labBox.appendChild(el); labs.push(el); }
+      el.textContent = ic; el.style.left = ((tv.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - tv.y) / 2 * innerHeight) + 'px'; el.style.display = ''; li++; } } }
+  for (let i = li; i < labs.length; i++) labs[i].style.display = 'none';
+  for (const [id, m] of meshes) if (!want.has(id)) { scene.remove(m); meshes.delete(id); }
+  // 屍體：倒在地上
+  const wc = new Set(); for (const c of S.cars || []) { const v = posOf(c); if (angD(v, patchC) > CR * .95) continue; const sp = spOf(c.sp); if (!sp) continue; wc.add(c.id);
+    let m = carMeshes.get(c.id); if (!m) { m = new THREE.Mesh(spGeo(sp), carMat); scene.add(m); carMeshes.set(c.id, m); }
+    const G = groundAt(v), s = c.size / sp.g.size * .09 * sp.g.size ** .6 * clamp(c.food / c.size + .35, .4, 1); m.scale.setScalar(s); to3(v, GR + (G.sea ? G.h + .01 : G.h) + s * .2, m.position); upV.copy(m.position).normalize();
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upV); m.rotateY(c.h || 0); m.rotateX(Math.PI / 2); }
+  for (const [id, m] of carMeshes) if (!wc.has(id)) { scene.remove(m); carMeshes.delete(id); }
+  ring.visible = false; dots.visible = false; }
+const cl3 = { d: .55, h: .3, yaw: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), init: 0 };
+function closeCam() { const f = S.agents.find(a => a.id === follow); if (!f) return; setCloseSky(); const m = meshes.get(f.id); if (!m) return; const p = m.position, up = p.clone().normalize();
+  const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(m.quaternion); fw.addScaledVector(up, -fw.dot(up)).normalize(); fw.applyAxisAngle(up, cl3.yaw);
+  const kz = clamp(m.scale.x / .09, .7, 2.2), want = p.clone().addScaledVector(fw, -cl3.d * kz).addScaledVector(up, cl3.h * kz), look = p.clone().addScaledVector(fw, .12 * kz).addScaledVector(up, .03 * kz);
+  if (!cl3.init) { cl3.pos.copy(want); cl3.look.copy(look); cl3.up.copy(up); cl3.init = 1; } cl3.pos.lerp(want, .05); cl3.look.lerp(look, .12); cl3.up.lerp(up, .1).normalize();
+  // 不要鑽到地下
+  const gv = from3(cl3.pos), G = groundAt(gv), minR = GR + (G.sea ? G.h + .03 : G.h + .05); if (cl3.pos.length() < minR) cl3.pos.setLength(minR); if (f.hab === 'sea' && cl3.pos.length() > GR - .012) cl3.pos.setLength(GR - .012);
+  cam.position.copy(cl3.pos); cam.up.copy(cl3.up); cam.lookAt(cl3.look); if (scene.fog) { scene.fog.near = (closeSea ? .2 : .55) * kz; scene.fog.far = (closeSea ? .9 : 1.5) * kz; } }
+function enterClose() { if (!follow) return; closeM = true; cl3.init = 0; cl3.yaw = 0; patchC = null; patch.visible = true; earth.visible = false; atm.visible = false; microP.visible = algaeP.visible = false; cam.near = .01; cam.updateProjectionMatrix();
+  for (const [, m] of meshes) scene.remove(m); meshes.clear(); setCloseSky(); $('#closeBtn') && ($('#closeBtn').textContent = '回到地球'); selUI(); }
+const spaceBg = scene.background; let closeSea = null;
+function setCloseSky() { const f = S.agents.find(a => a.id === follow), sea = !!f && f.hab === 'sea'; if (sea === closeSea && scene.fog) return; closeSea = sea; const sky = sea ? new THREE.Color('#2f7f9e') : S.stage < 2 ? new THREE.Color('#c99a74') : new THREE.Color('#9cc8ea'); if (S.dis.dark > .3) sky.lerp(new THREE.Color('#3a3236'), S.dis.dark); scene.background = sky; scene.fog = new THREE.Fog(sky, sea ? .25 : .7, sea ? 1.1 : 1.6); waterS.material.opacity = sea ? .7 : .45; }
+function exitClose() { if (!closeM) return; closeM = false; closeSea = null; patch.visible = false; earth.visible = true; atm.visible = true; microP.visible = algaeP.visible = true; dots.visible = true; cam.near = .05; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0); scene.background = spaceBg; scene.fog = null;
+  for (const [, m] of carMeshes) scene.remove(m); carMeshes.clear(); for (const [, m] of meshes) scene.remove(m); meshes.clear(); for (const l of labs) l.style.display = 'none'; selUI(); }
+
 /* ───────── 介面 ───────── */
 function progress() { const s = S.stage; return s === 0 ? S.micro / .95 : s === 1 ? S.o2 : s === 2 ? S.st / 14 : s === 3 ? (S.st < 15 ? S.st / 15 * .2 : .2 + S.co2 * .8) : 1 - S.ma / 635; }
 let cardTO = 0; function bigCard(y, t, p) { $('#cardY').textContent = y; $('#cardT').textContent = t; $('#cardP').textContent = p; $('#card').classList.add('on'); clearTimeout(cardTO); cardTO = setTimeout(() => $('#card').classList.remove('on'), 5600); }
@@ -557,9 +647,9 @@ const bars = (l, v) => `<span>${l}</span><div class="gb"><i style="width:${Math.
 function selUI(soft) { const el = $('#sel'), a = follow && S.agents.find(b => b.id === follow); if (!a) { el.classList.remove('on'); S.lastSp = 0; return; } S.lastSp = a.sp;
   let sp = spOf(a.sp); while (!sp.ann && sp.parent && spOf(sp.parent)) sp = spOf(sp.parent); const par = sp.parent && spOf(sp.parent), g = a.g, k = cellOf(posOf(a));
   const html = `<button class="x" data-act="unsel">×</button><h3>${sp.real ? '★ ' : ''}${esc(sp.name)}</h3><div class="sub">${esc((CL[a.g.cl] || {}).n || '')}・${esc(placeName(k))}・第 ${a.gen} 代・${meatE(g) > .5 ? '吃肉' : plantE(g) > .5 ? (a.hab === 'sea' ? '吃海裡浮游的東西' : '吃草') : '什麼都吃'}${par ? `・從${esc(par.name)}變來` : '・最早的祖先'}</div>
-  <div class="gl">${bars('體型', g.size / 3)}${bars('速度', g.speed)}${bars('吃肉', g.diet)}${a.hab === 'land' ? bars('毛', g.fur) : ''}${bars(a.hab === 'sea' ? '硬殼' : '背刺', g.shell)}${bars(a.hab === 'sea' ? '鰭腳' : '腳', g.limb)}${bars('視力', g.sight)}${a.hab === 'land' ? bars('脖子', g.neck) : ''}${bars('體力', a.e / g.size)}</div>`;
-  if (!soft || el.dataset.h !== String(a.id)) { el.innerHTML = html; el.dataset.h = a.id; } else { el.querySelector('.sub').outerHTML = html.slice(html.indexOf('<div class="sub">'), html.indexOf('<div class="gl">')).trim(); el.querySelector('.gl').outerHTML = html.slice(html.indexOf('<div class="gl">')); }
-  el.classList.add('on'); }
+  <div class="gl">${bars('體型', g.size / 3)}${bars('速度', g.speed)}${bars('吃肉', g.diet)}${a.hab === 'land' ? bars('毛', g.fur) : ''}${bars(a.hab === 'sea' ? '硬殼' : '背刺', g.shell)}${bars(a.hab === 'sea' ? '鰭腳' : '腳', g.limb)}${bars('視力', g.sight)}${a.hab === 'land' ? bars('脖子', g.neck) : ''}${bars('食腐', g.scav || 0)}${bars('體力', a.e / g.size)}</div><div class="cact"><span>${ICON[a.act] || '🐾'} ${ACTT[a.act] || ''}</span><button class="cbtn" data-act="closeT">${closeM ? '回到地球' : '近看'}</button></div>`;
+  if (!soft || el.dataset.h !== String(a.id) + closeM) { el.innerHTML = html; el.dataset.h = String(a.id) + closeM; } else { el.querySelector('.cact span').textContent = `${ICON[a.act] || '🐾'} ${ACTT[a.act] || ''}`; el.querySelector('.sub').outerHTML = html.slice(html.indexOf('<div class="sub">'), html.indexOf('<div class="gl">')).trim(); el.querySelector('.gl').outerHTML = html.slice(html.indexOf('<div class="gl">'), html.indexOf('<div class="cact">')); }
+  el.classList.add('on'); el.classList.toggle('mini', closeM); }
 const sheet = h => { $('#sheet').innerHTML = h; $('#sheet').classList.add('on'); $('#mask').classList.add('on'); };
 const closeSheet = () => { $('#sheet').classList.remove('on'); $('#mask').classList.remove('on'); };
 function envSheet() { const s = S.stage; sheet(`<h2>環境</h2>
@@ -584,7 +674,7 @@ function dexSheet() { const list = S.species.filter(s => s.ann).sort((a, b) => (
     return `<div class="dx${sp.n ? '' : ' ext'}" data-act="dexGo" data-id="${sp.id}"><img src="${thumb(sp)}" alt=""><div><b>${esc(sp.name)}</b><br>${sp.n ? `現在 ${sp.n} 隻・${sp.hab === 'sea' ? '海裡' : '陸上'}` : `已滅絕（${esc(sp.died || '')}）`}<br>${esc((CL[sp.cl] || {}).n || '')}・${par ? `從${esc(par.name)}變來` : '最早的祖先'}・${esc(sp.born)}${sp.where ? `・${esc(sp.where)}` : ''}${sp.first ? '<br>第一種爬上岸的四腳動物' : ''}${sp.real ? `<br><span style="color:#a0622a">★ 真的古生物：${esc(sp.fact)}</span>` : ''}</div></div>`; }).join('')}`); }
 const ACT = {
   speed: () => { speedI = (speedI + 1) % SPEEDS.length; ui(); },
-  env: envSheet, close: closeSheet, unsel: () => { follow = 0; S.lastSp = 0; selUI(); },
+  env: envSheet, close: closeSheet, unsel: () => { follow = 0; S.lastSp = 0; exitClose(); selUI(); }, closeT: () => { closeM ? exitClose() : enterClose(); },
   special: () => S.stage === 3 ? volcano() : disSheet(),
   dex: dexSheet,
   dexGo: d => { const sp = spOf(+d.id); if (!sp || !sp.n) return; const a = S.agents.find(b => b.sp === sp.id); closeSheet(); follow = a.id; camS.r = Math.min(camS.r, GR + 5); selUI(); },
@@ -599,23 +689,23 @@ $('#sheet').addEventListener('input', e => { const k = e.target.dataset.k; if (k
 /* ───────── 存檔 ───────── */
 const r4 = v => Math.round(v * 1e4) / 1e4;
 function save() { try { const o = { ...S, food: Array.from(S.food, v => +v.toFixed(3)), plant: Array.from(S.plant, v => +v.toFixed(3)), agents: S.agents.map(a => { const o = { ...a, tgt: 0 }; delete o._v; delete o._k; if (o.l) o.l = o.l.map(r4); if (o.w) o.w = o.w.map(r4); return o; }) }; lsSet(SAVE, JSON.stringify(o)); } catch (e) {} }
-function load() { const t = lsGet(SAVE); if (!t) return false; try { const o = JSON.parse(t); if (o.v !== 3) return false; const f = fresh(); Object.assign(f, o); f.food = Float32Array.from(o.food || []); f.plant = Float32Array.from(o.plant || []); if (f.food.length !== NC) f.food = new Float32Array(NC); if (f.plant.length !== NC) f.plant = new Float32Array(NC); f.dis = { ...fresh().dis, ...o.dis }; f.ev = o.ev || {}; S = f; return true; } catch (e) { return false; } }
+function load() { const t = lsGet(SAVE); if (!t) return false; try { const o = JSON.parse(t); if (o.v !== 3) return false; const f = fresh(); Object.assign(f, o); f.food = Float32Array.from(o.food || []); f.plant = Float32Array.from(o.plant || []); if (f.food.length !== NC) f.food = new Float32Array(NC); if (f.plant.length !== NC) f.plant = new Float32Array(NC); f.dis = { ...fresh().dis, ...o.dis }; f.ev = o.ev || {}; f.cars = o.cars || []; f.block = o.block || {}; S = f; return true; } catch (e) { return false; } }
 setInterval(() => started && save(), 8000); document.addEventListener('visibilitychange', () => { if (document.hidden && started) save(); }); addEventListener('pagehide', () => started && save());
 
 /* ───────── 開始 ───────── */
 let started = false;
 let last = performance.now(), acc = 0, uiT = 0, slowT = 0; const STEP = .1;
 function frame(now) { const dtR = Math.min(.1, (now - last) / 1000); last = now;
-  if (started) { acc += dtR * SPEEDS[speedI]; let n = 0; while (acc >= STEP && n < 6) { simStep(STEP); acc -= STEP; n++; } if (n >= 6) acc = 0; }
+  if (started) { acc += dtR * SPEEDS[speedI] * (closeM ? .35 : 1); let n = 0; while (acc >= STEP && n < 6) { simStep(STEP); acc -= STEP; n++; } if (n >= 6) acc = 0; }
   if (meteor) { meteor.t += dtR; const t = Math.min(1, meteor.t / 1.6); metMesh.visible = true; to3(meteor.v, GR + 30 * (1 - t), metMesh.position); metMesh.rotation.x += dtR * 5; if (t >= 1) { metMesh.visible = false; metHit(); meteor = null; } }
   slowT -= dtR; if (slowT <= 0) { slowT = .5; slowVisual(); }
   uiT -= dtR; if (uiT <= 0 && started) { uiT = .3; ui(); }
-  drawAgents(now / 1000); placeCam(dtR); R.render(scene, cam); requestAnimationFrame(frame); }
+  if (closeM) { closeDraw(now / 1000); closeCam(); } else { drawAgents(now / 1000); placeCam(dtR); } R.render(scene, cam); requestAnimationFrame(frame); }
 (async () => { const img = new Image(); img.src = 'plates.png'; await img.decode(); const c = document.createElement('canvas'); c.width = PW; c.height = PH; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, PW, PH).data;
   PID = new Uint8Array(PW * PH); PDS = new Uint8Array(PW * PH); for (let i = 0; i < PW * PH; i++) { PID[i] = d[i * 4]; PDS[i] = d[i * 4 + 1]; }
   const had = load(); setPlates(S.ma); updGrid(true); slowVisual();
   $('#stBtns').innerHTML = had ? `<button data-act="begin">繼續</button><br><button class="sm" data-act="newGame">從頭開始</button>` : `<button data-act="begin">開始</button>`;
   requestAnimationFrame(frame); window.__evo.ready = true; })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__evo = { EXT, CL, NUDGE, fixG, landAt, spGeo, get S() { return S; }, set S(v) { S = v; }, simStep, goStage, trigIce, trigDry, trigMet, volcano, pick, spOf, dexSheet, ACT, meshes, cam, camS, get follow() { return follow; }, set follow(v) { follow = v; selUI(); }, setSpeed: i => { speedI = i; ui(); }, notes: TQ, save, load, CD, cP, cB, BIO, NC, posOf, cellOf, setPlates, updGrid, paintEarth };
+window.__evo = { enterClose, exitClose, get closeM() { return closeM; }, EXT, CL, NUDGE, fixG, landAt, spGeo, get S() { return S; }, set S(v) { S = v; }, simStep, goStage, trigIce, trigDry, trigMet, volcano, pick, spOf, dexSheet, ACT, meshes, cam, camS, get follow() { return follow; }, set follow(v) { follow = v; selUI(); }, setSpeed: i => { speedI = i; ui(); }, notes: TQ, save, load, CD, cP, cB, BIO, NC, posOf, cellOf, setPlates, updGrid, paintEarth };
 </script></body></html>
