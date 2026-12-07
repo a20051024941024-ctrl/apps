@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "演化小島",
+  "short_name": "演化小島",
+  "description": "從一片沒有氧氣的海開始，看一顆星球自己長出生命。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#20324a",
+  "theme_color": "#20324a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
