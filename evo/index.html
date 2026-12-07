@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>演化小島</title><meta name="theme-color" content="#20324a">
+<title>演化地球</title><meta name="theme-color" content="#070a14">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,90 +40,133 @@ canvas{display:block;position:fixed;inset:0}
 .dx{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#fff;margin-bottom:8px}
 .dx img{width:64px;height:64px;border-radius:10px;background:#dfeef2;flex:none}
 .dx b{font-size:16px}.dx div{font-size:13px;color:#6b5c50;line-height:1.4}.dx.ext{opacity:.55}
-#start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#5d4a44,#c99a74);color:#fff}
+#start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at 50% 40%,#3a4a7a,#070a14 70%);color:#fff}
 #start h1{font-size:40px;margin:0 0 8px;letter-spacing:4px;text-shadow:0 3px 0 rgba(0,0,0,.2)}#start p{font-size:16px;line-height:1.6;margin:0 0 26px;opacity:.95}
 #start button{border:0;border-radius:30px;padding:14px 44px;font-size:19px;font-weight:800;margin:6px;background:#fff6e4;color:#5d4a44;font-family:inherit}
 #start button.sm{font-size:14px;padding:9px 20px;background:rgba(255,255,255,.25);color:#fff}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;transition:opacity .8s}
 </style></head><body>
-<div id="top" class="pill"><b id="eraT">演化小島</b><span id="eraS"></span><div id="goal"><span id="goalL"></span><div class="bar"><i id="goalB"></i></div></div></div>
+<div id="top" class="pill"><b id="eraT">演化地球</b><span id="eraS"></span><div id="goal"><span id="goalL"></span><div class="bar"><i id="goalB"></i></div></div></div>
 <div id="toasts"></div>
 <div id="card" class="pill"><small id="cardY"></small><b id="cardT"></b><p id="cardP"></p></div>
 <div id="sel" class="pill"></div>
 <div id="bot"><button class="pill" data-act="speed" id="bSpeed">▶ 1倍</button><button class="pill" data-act="env">環境</button><button class="pill" data-act="special" id="bSp" style="display:none"></button><button class="pill" data-act="dex" id="bDex" style="display:none">圖鑑</button></div>
 <div id="mask" data-act="close"></div><div id="sheet"></div><div id="flash"></div>
-<div id="start"><h1>演化小島</h1><p>從一片沒有氧氣的海開始，<br>看一顆星球自己長出生命。</p><div id="stBtns"></div></div>
+<div id="start"><h1>演化地球</h1><p>從 38 億年前一片沒有氧氣的海開始，<br>看地球自己長出生命、大陸自己漂開。</p><div id="stBtns"></div></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const VER = '1796649163';
+
+const VER = '1796651212';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('evo_reload_' + v)) { sessionStorage.setItem('evo_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = Math.random;
 const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-const SAVE = 'evo_v1';
+const SAVE = 'evo_v2', D2R = Math.PI / 180;
 
 /* ───────── 畫面 ───────── */
 const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.setSize(innerWidth, innerHeight);
-R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 document.body.prepend(R.domElement);
-const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xd9b48e, 110, 230);
-const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 500);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .05, 400);
 addEventListener('resize', () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
-const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x6a5a40, 1.3); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.4); sun.position.set(30, 45, 20); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-{ const c = sun.shadow.camera; c.left = c.bottom = -30; c.right = c.top = 30; c.far = 150; } sun.shadow.bias = -.0008; scene.add(sun);
+{ const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); const g = x.createRadialGradient(256, 256, 60, 256, 256, 420); g.addColorStop(0, '#1b2440'); g.addColorStop(1, '#05070e'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  x.fillStyle = '#fff'; for (let i = 0; i < 160; i++) { x.globalAlpha = rnd() * .8 + .2; x.fillRect(rnd() * 512, rnd() * 512, rnd() < .2 ? 2 : 1, rnd() < .2 ? 2 : 1); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
+const amb = new THREE.AmbientLight(0xffffff, .6); scene.add(amb);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.3); scene.add(sun); scene.add(sun.target);
 const flat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .95 });
 const VCM = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 });
 
-// 天空：兩個顏色的漸層
-const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256; const skyX = skyC.getContext('2d'); const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
-const setSky = (a, b) => { const g = skyX.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#' + a.getHexString()); g.addColorStop(1, '#' + b.getHexString()); skyX.fillStyle = g; skyX.fillRect(0, 0, 4, 256); skyT.needsUpdate = true; scene.fog.color.copy(b); };
+/* ───────── 地球、座標 ───────── */
+const GR = 10; // 地球半徑
+// 經緯度 → 單位向量（x 指向經度 0，z 指向北極）
+const v3 = (lon, lat) => { const lo = lon * D2R, la = lat * D2R; return [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)]; };
+const ll = v => [Math.atan2(v[1], v[0]) / D2R, Math.asin(clamp(v[2], -1, 1)) / D2R];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+// 換成畫面上的座標（three 的球：y 朝上）
+const to3 = (v, r = GR, o = new THREE.Vector3()) => { const [lon, lat] = ll(v), phi = (lon + 180) * D2R, cl = Math.cos(lat * D2R); return o.set(-Math.cos(phi) * cl * r, Math.sin(lat * D2R) * r, Math.sin(phi) * cl * r); };
+const from3 = p => { const r = p.length(), lat = Math.asin(p.y / r) / D2R, phi = Math.atan2(p.z, -p.x); return v3(phi / D2R - 180, lat); };
+// 板塊：現在的位置圖（plates.png：紅＝哪一塊、綠＝離海多遠×4）
+const PL = { keys: ["eur", "afr", "nam", "aus", "sam", "mad", "ara", "ind", "ant"], cen: { eur: [-0.13764, 0.77534, 0.61636], afr: [0.94412, 0.30449, 0.12619], nam: [0.00409, -0.71013, 0.70406], aus: [-0.72788, 0.56496, -0.38861], sam: [0.42624, -0.87379, -0.23412], mad: [0.64885, 0.69967, -0.2991], ara: [0.62065, 0.68665, 0.37855], ind: [0.14744, 0.8948, 0.42143], ant: [0.03444, -0.02767, -0.99902] },
+  K: { 900: { nam: [[5, 0], 80], sam: [[-20, 40], 120], afr: [[-15, 70], 160], ara: [[5, 75], 150], mad: [[-35, 75], 160], eur: [[35, 40], 60], ind: [[-35, -25], 0], ant: [[-25, -40], -20], aus: [[10, -35], -40] },
+    540: { nam: [[5, -80], 40], eur: [[25, 20], 50], afr: [[-50, 0], 80], ara: [[-28, 25], 80], mad: [[-55, 30], 80], sam: [[-55, -45], 70], ind: [[-30, 50], 100], ant: [[-15, 60], 110], aus: [[5, 75], 120] },
+    250: { afr: [[-5, 10], -15], ara: [[14, 32], -15], mad: [[-27, 36], -10], sam: [[-17, -19], -40], nam: [[26, -44], -28], eur: [[52, 64], -22], ind: [[-40, 48], 55], ant: [[-66, 35], 60], aus: [[-52, 82], 55] },
+    150: { afr: [[-4, 12], -12], ara: [[15, 34], -12], mad: [[-30, 40], -5], sam: [[-16, -22], -35], nam: [[30, -55], -22], eur: [[52, 68], -18], ind: [[-38, 58], 45], ant: [[-70, 40], 45], aus: [[-55, 95], 45] },
+    66: { afr: [[0, 17], -6], ara: [[18, 42], -6], mad: [[-22, 46], -3], sam: [[-17, -48], -15], nam: [[42, -85], -10], eur: [[50, 80], -8], ind: [[-12, 66], 25], ant: [[-82, 20], 20], aus: [[-48, 120], 25] } } };
+const PNAME = { eur: '歐亞', afr: '非洲', nam: '北美', aus: '澳洲', sam: '南美', mad: '馬達加斯加', ara: '阿拉伯', ind: '印度', ant: '南極' };
+const NP = PL.keys.length, PW = 1024, PH = 512; let PID = null, PDS = null;
+const qv = a => new THREE.Vector3(a[0], a[1], a[2]);
+const keyQ = (k, cfg) => { if (!cfg) return new THREE.Quaternion(); const [[lat, lon], spin] = cfg[k], a = qv(PL.cen[k]), b = qv(v3(lon, lat)); const q1 = new THREE.Quaternion().setFromUnitVectors(a, b); return new THREE.Quaternion().setFromAxisAngle(b, spin * D2R).multiply(q1); };
+const KYS = [900, 540, 250, 150, 66, 0], KQ = KYS.map(y => PL.keys.map(k => keyQ(k, PL.K[y])));
+const PM = PL.keys.map(() => new Float32Array(9)); // 每塊現在的旋轉（3×3，世界 = M × 現在的位置）
+let plateMa = -1;
+function setPlates(ma) { if (Math.abs(ma - plateMa) < .05) return false; plateMa = ma; const m = clamp(ma, 0, 900); let i = 0; while (i < KYS.length - 2 && m < KYS[i + 1]) i++;
+  const t = (KYS[i] - m) / (KYS[i] - KYS[i + 1]), q = new THREE.Quaternion(), M4 = new THREE.Matrix4();
+  for (let p = 0; p < NP; p++) { q.slerpQuaternions(KQ[i][p], KQ[i + 1][p], clamp(t, 0, 1)); M4.makeRotationFromQuaternion(q); const e = M4.elements; const o = PM[p]; o[0] = e[0]; o[1] = e[4]; o[2] = e[8]; o[3] = e[1]; o[4] = e[5]; o[5] = e[9]; o[6] = e[2]; o[7] = e[6]; o[8] = e[10]; } return true; }
+const core = ma => ma > 900 ? clamp((ma - 900) / (3800 - 900), 0, 1) ** .6 * 72 : 0; // 越早，大陸越小（只剩中間）
+// 世界上這一點是哪一塊陸地（-1 是海）
+function landAt(x, y, z) { const c = core(S.ma);
+  for (let p = 0; p < NP; p++) { const m = PM[p], lx = m[0] * x + m[3] * y + m[6] * z, ly = m[1] * x + m[4] * y + m[7] * z, lz = m[2] * x + m[5] * y + m[8] * z;
+    const lon = Math.atan2(ly, lx) / D2R, lat = Math.asin(clamp(lz, -1, 1)) / D2R, px = Math.min(PW - 1, Math.floor((lon + 180) / 360 * PW)), py = Math.min(PH - 1, Math.floor((90 - lat) / 180 * PH)), i = py * PW + px;
+    if (PID[i] === p && PDS[i] >= c) return p; } return -1; }
+const toLocal = (p, v) => { const m = PM[p]; return [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]]; };
+const toWorld = (p, l) => { const m = PM[p]; return [m[0] * l[0] + m[1] * l[1] + m[2] * l[2], m[3] * l[0] + m[4] * l[1] + m[5] * l[2], m[6] * l[0] + m[7] * l[1] + m[8] * l[2]]; };
 
-/* ───────── 地形 ───────── */
-const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-const fbm = (x, y) => vn(x, y) * .55 + vn(x * 2.1, y * 2.1) * .28 + vn(x * 4.3, y * 4.3) * .17;
-const RAD = 22;
-var GN = 48, GS = 1.5, G0 = -36;
-const height = (x, z) => { const d = Math.hypot(x, z * 1.15) / RAD; let h = (1 - d * d) * 3.2 + (fbm(x * .12 + 3, z * .12 + 7) - .5) * 3.5; const m = Math.hypot(x - 8, z + 7); h += Math.max(0, 1 - m / 9) ** 1.6 * 9; return Math.max(h - .6, -6); };
-let landGeo, landCol, triN = 0, triY, triC, triN2;
-{ let g = new THREE.PlaneGeometry(96, 96, 96, 96); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
-  g = g.toNonIndexed(); g.computeVertexNormals(); const pp = g.attributes.position; triN = pp.count / 3; triY = new Float32Array(triN); triC = new Int32Array(triN); triN2 = new Float32Array(triN);
-  landCol = new Float32Array(pp.count * 3); g.setAttribute('color', new THREE.BufferAttribute(landCol, 3)); landGeo = g;
-  for (let t = 0; t < triN; t++) { const i = t * 3, x = (pp.getX(i) + pp.getX(i + 1) + pp.getX(i + 2)) / 3, z = (pp.getZ(i) + pp.getZ(i + 1) + pp.getZ(i + 2)) / 3; triY[t] = (pp.getY(i) + pp.getY(i + 1) + pp.getY(i + 2)) / 3; triC[t] = cellOf(x, z); triN2[t] = hash(Math.round(x * 3), Math.round(z * 3)) * .06; }
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })); m.receiveShadow = true; scene.add(m); }
-function cellOf(x, z) { const i = Math.floor((x - G0) / GS), j = Math.floor((z - G0) / GS); return i < 0 || j < 0 || i >= GN || j >= GN ? -1 : j * GN + i; }
-// 格子：海、陸、沙灘
-const NC = GN * GN, cH = new Float32Array(NC), cT = new Int8Array(NC), cX = new Float32Array(NC), cZ = new Float32Array(NC), cShore = new Uint8Array(NC);
-for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const k = j * GN + i, x = G0 + (i + .5) * GS, z = G0 + (j + .5) * GS, h = height(x, z); cX[k] = x; cZ[k] = z; cH[k] = h; cT[k] = h > .2 ? 1 : (h < -.45 && Math.hypot(x, z) < 34 ? 0 : -1); }
-const nb = (k, r = 1) => { const i = k % GN, j = (k / GN) | 0, o = []; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (!a && !b) continue; const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < GN && jj < GN) o.push(jj * GN + ii); } return o; };
-for (let k = 0; k < NC; k++) if (cT[k] === 1 && nb(k, 2).some(n => cT[n] !== 1)) cShore[k] = 1;
-const SEA = [], LAND = []; for (let k = 0; k < NC; k++) { if (cT[k] === 0) SEA.push(k); else if (cT[k] === 1) LAND.push(k); }
-const SHALLOW = SEA.filter(k => nb(k, 2).some(n => cT[n] !== 0));
+/* ───────── 格子（5 度一格）：陸、海、溫度、濕度、地形區 ───────── */
+const GW = 72, GH = 36, NC = GW * GH;
+const cV = [], cLat = new Float32Array(NC); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const lon = -180 + (i + .5) * 5, lat = 90 - (j + .5) * 5; cV.push(v3(lon, lat)); cLat[j * GW + i] = lat; }
+const cellOf = v => { const [lon, lat] = ll(v); return clamp(Math.floor((90 - lat) / 5), 0, GH - 1) * GW + ((Math.floor((lon + 180) / 5) % GW) + GW) % GW; };
+const NB = []; for (let k = 0; k < NC; k++) { const i = k % GW, j = (k / GW) | 0, o = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const jj = j + b; if (jj < 0 || jj >= GH) continue; o.push(jj * GW + (i + a + GW) % GW); } NB.push(o); }
+const cP = new Int8Array(NC).fill(-1), cCoast = new Uint8Array(NC), cMt = new Uint8Array(NC), cT = new Float32Array(NC), cHum = new Float32Array(NC), cB = new Uint8Array(NC);
+// 地形區
+const BIO = [
+  { n: '海', cap: 0, c: [52, 132, 182] }, { n: '熱帶雨林', cap: 1, c: [40, 112, 52] }, { n: '森林', cap: .8, c: [74, 128, 62] }, { n: '草原', cap: .6, c: [150, 168, 84] }, { n: '莽原', cap: .55, c: [176, 168, 82] },
+  { n: '灌木', cap: .35, c: [170, 160, 96] }, { n: '沙漠', cap: .08, c: [222, 196, 132] }, { n: '針葉林', cap: .5, c: [52, 96, 62] }, { n: '凍原', cap: .2, c: [176, 184, 160] }, { n: '冰原', cap: 0, c: [236, 242, 246] }, { n: '高山', cap: .25, c: [138, 128, 118] } ];
+const FORESTY = new Set([1, 2, 7]), OPEN = new Set([3, 4, 5, 6, 8]);
+function gTemp() { return S.temp * .5 - (S.stage === 3 ? 1.8 * S.ice : 0) - .42 * S.dis.ice - .4 * S.dis.dark; }
+function biomeOf(T, h, mt) { if (mt) return T < -.15 ? 9 : 10; if (T < -.6) return 9; if (T < -.32) return 8; if (T < 0) return h < .2 ? 8 : 7; if (T < .45) return h > .5 ? 2 : h > .22 ? 3 : 6; return h > .55 ? 1 : h > .32 ? 4 : h > .16 ? 5 : 6; }
+let gridT = -1e9;
+function updGrid(force) { const gt = gTemp(); if (!force && Math.abs(plateMa - gridT) < .4 && Math.abs(gt - (updGrid.gt ?? 9)) < .03) return; gridT = plateMa; updGrid.gt = gt;
+  for (let k = 0; k < NC; k++) { const v = cV[k]; cP[k] = landAt(v[0], v[1], v[2]); }
+  // 離海幾格
+  const q = []; cCoast.fill(99); for (let k = 0; k < NC; k++) if (cP[k] < 0) { cCoast[k] = 0; q.push(k); } for (let h = 0; h < q.length; h++) { const k = q[h]; for (const n of NB[k]) if (cCoast[n] > cCoast[k] + 1) { cCoast[n] = cCoast[k] + 1; q.push(n); } }
+  for (let k = 0; k < NC; k++) { cMt[k] = 0; if (cP[k] >= 0) for (const n of NB[k]) if (cP[n] >= 0 && cP[n] !== cP[k]) { cMt[k] = 1; break; } }
+  for (let k = 0; k < NC; k++) { const a = Math.abs(cLat[k]); let T = clamp(1 - a / 40, -1.3, 1) + gt; if (cMt[k]) T -= .45; cT[k] = T;
+    const hum = Math.exp(-(cCoast[k] - 1) / 2.4) * (1 - .55 * bell(a, 26, 8)) + (a < 10 ? .15 : 0) - S.dis.dry * .22; cHum[k] = clamp(hum, 0, 1); cB[k] = cP[k] < 0 ? 0 : biomeOf(T, cHum[k], cMt[k]); } }
 
-// 海、冰
-const water = new THREE.Mesh(new THREE.CircleGeometry(220, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b7a5a, roughness: .35, transparent: true, opacity: .74 })); water.position.y = 0; scene.add(water);
-const iceM = new THREE.Mesh(new THREE.CircleGeometry(220, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf2f7fa, roughness: .6, transparent: true, opacity: 0 })); iceM.position.y = .04; scene.add(iceM);
-// 微生物、藍綠藻（小點點）
-const ptsIn = (n, y0, y1, r0, r1) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { let x, z; for (let k = 0; k < 40; k++) { const th = rnd() * 7, r = lerp(r0, r1, Math.sqrt(rnd())); x = Math.cos(th) * r; z = Math.sin(th) * r; if (height(x, z) < -.6) break; } a.set([x, lerp(y0, y1, rnd()), z], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setDrawRange(0, 0); return g; };
-const dotT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.6, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
-const micro = new THREE.Points(ptsIn(1600, -.3, -2.2, 18, 40), new THREE.PointsMaterial({ color: 0xd9c6e9, size: .7, transparent: true, opacity: .85, map: dotT, depthWrite: false })); scene.add(micro);
-const algae = new THREE.Points(ptsIn(2400, -.12, -.03, 18, 36), new THREE.PointsMaterial({ color: 0x4fdf9f, size: 1.1, transparent: true, opacity: .9, map: dotT, depthWrite: false })); scene.add(algae);
-// 疊層石（藍綠藻堆出來的小土丘）
-const stroma = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.7, 0).scale(1, .55, 1), flat(0x5e8a6a), 26); scene.add(stroma);
-const stromaP = []; for (let i = 0; i < 26; i++) { const k = SHALLOW[(i * 37) % SHALLOW.length]; stromaP.push([cX[k] + (rnd() - .5), Math.max(cH[k], -1.6), cZ[k] + (rnd() - .5), .6 + rnd() * .6]); }
-// 樹
-const TREES = []; for (let i = 0; i < 400 && TREES.length < 80; i++) { const x = (hash(i, 9) - .5) * 40, z = (hash(i, 17) - .5) * 36, y = height(x, z); if (y < .9 || y > 6) continue; TREES.push({ x, y, z, c: cellOf(x, z), s: .7 + hash(i, 3) * .5, pine: hash(i, 5) > .5 }); }
-const trunkI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.12, .18, 1, 5).translate(0, .5, 0), flat(0x6b4a2e), TREES.length);
-const pineI = new THREE.InstancedMesh(new THREE.ConeGeometry(.9, 2.2, 6).translate(0, 2, 0), flat(0x2f6b3a), TREES.length);
-const roundI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0).translate(0, 1.9, 0), flat(0x5f9a48), TREES.length);
-for (const m of [trunkI, pineI, roundI]) { m.castShadow = true; scene.add(m); }
+/* ───────── 地球表面的圖（512×256，每隔一陣子重畫） ───────── */
+const TW = 512, THh = 256, texC = document.createElement('canvas'); texC.width = TW; texC.height = THh; const texX = texC.getContext('2d'), texI = texX.createImageData(TW, THh);
+const earthT = new THREE.CanvasTexture(texC); earthT.colorSpace = THREE.SRGBColorSpace; earthT.anisotropy = 4;
+const earth = new THREE.Mesh(new THREE.SphereGeometry(GR, 96, 64), new THREE.MeshStandardMaterial({ map: earthT, flatShading: true, roughness: .92 })); scene.add(earth);
+const atm = new THREE.Mesh(new THREE.SphereGeometry(GR * 1.06, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { col: { value: new THREE.Color(.45, .7, 1) } },
+  vertexShader: 'varying vec3 n; void main(){ n = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'uniform vec3 col; varying vec3 n; void main(){ float a = pow(clamp(.78 - dot(n, vec3(0,0,1.)),0.,1.), 3.); gl_FragColor = vec4(col, a*1.5); }' })); scene.add(atm);
+const TPV = []; for (let y = 0; y < THh; y++) for (let x = 0; x < TW; x++) TPV.push(v3((x + .5) / TW * 360 - 180, 90 - (y + .5) / THh * 180));
+const TCELL = new Int32Array(TW * THh); for (let i = 0; i < TPV.length; i++) TCELL[i] = cellOf(TPV[i]);
+const TI = new Int32Array(TW * THh * 4), TWt = new Float32Array(TW * THh * 2);
+for (let y = 0; y < THh; y++) for (let x = 0; x < TW; x++) { const i = y * TW + x, lon = (x + .5) / TW * 360 - 180, lat = 90 - (y + .5) / THh * 180, fx = (lon + 180) / 5 - .5, fy = clamp((90 - lat) / 5 - .5, 0, GH - 1.001), i0 = Math.floor(fx), j0 = Math.floor(fy);
+  TI[i * 4] = j0 * GW + (i0 + GW) % GW; TI[i * 4 + 1] = j0 * GW + (i0 + 1) % GW; TI[i * 4 + 2] = Math.min(GH - 1, j0 + 1) * GW + (i0 + GW) % GW; TI[i * 4 + 3] = Math.min(GH - 1, j0 + 1) * GW + (i0 + 1) % GW; TWt[i * 2] = fx - i0; TWt[i * 2 + 1] = fy - j0; }
+const bil = (A, i) => { const a = TI[i * 4], b = TI[i * 4 + 1], c = TI[i * 4 + 2], d = TI[i * 4 + 3], u = TWt[i * 2], v = TWt[i * 2 + 1]; return (A[a] * (1 - u) + A[b] * u) * (1 - v) + (A[c] * (1 - u) + A[d] * u) * v; };
+const TLand = new Int8Array(TW * THh), TShelf = new Uint8Array(TW * THh);
+const TNO = new Float32Array(TW * THh); for (let i = 0; i < TNO.length; i++) { const x = i % TW, y = (i / TW) | 0; TNO[i] = (Math.sin(x * .9) * Math.cos(y * 1.3) + Math.sin(x * .23 + y * .31)) * 5; }
+const TN2 = new Float32Array(TW * THh); for (let i = 0; i < TN2.length; i++) { const x = i % TW, y = (i / TW) | 0; TN2[i] = Math.sin(x * .11 + Math.sin(y * .17) * 2) * Math.cos(y * .13 + Math.sin(x * .07) * 2); }
+function paintEarth() { const d = texI.data, o2 = S.stage >= 2 ? 1 : 0, early = S.ma > 470, ice = S.stage === 3 ? S.ice : 0;
+  const seaA = o2 ? [52, 132, 182] : [96, 116, 92], shelfA = o2 ? [92, 168, 200] : [130, 146, 110], rock = [128, 112, 98], mtR = [110, 100, 92];
+  for (let i = 0; i < TPV.length; i++) { const v = TPV[i]; TLand[i] = landAt(v[0], v[1], v[2]); }
+  // 海岸旁邊淺一點的海（往外 3 個像素）
+  TShelf.fill(0); for (let y = 0; y < THh; y++) for (let x = 0; x < TW; x++) { const i = y * TW + x; if (TLand[i] < 0) continue; for (let b = -3; b <= 3; b++) { const yy = y + b; if (yy < 0 || yy >= THh) continue; for (let a = -3; a <= 3; a++) if (a * a + b * b <= 10) TShelf[yy * TW + (x + a + TW) % TW] = 1; } }
+  for (let i = 0; i < TPV.length; i++) { const k = TCELL[i], p = TLand[i], j = i * 4, n = TNO[i], n2 = TN2[i]; let c; const T = bil(cT, i) + n2 * .07;
+    if (p < 0) { c = TShelf[i] ? shelfA : seaA; if (T < -.78) c = BIO[9].c; }
+    else { const h = clamp(bil(cHum, i) + n2 * .08, 0, 1), mt = cMt[k] && n2 > -.4, b = biomeOf(T, h, mt), pl = bil(S.plant, i);
+      c = (early || pl < .02) && b !== 9 ? (mt ? mtR : rock) : BIO[b].c;
+      if (!early && pl >= .02 && pl < .1 && b !== 9) c = [lerp(rock[0], c[0], (pl - .02) / .08), lerp(rock[1], c[1], (pl - .02) / .08), lerp(rock[2], c[2], (pl - .02) / .08)]; }
+    if (ice) c = [lerp(c[0], 238, ice), lerp(c[1], 243, ice), lerp(c[2], 247, ice)];
+    d[j] = c[0] + n; d[j + 1] = c[1] + n; d[j + 2] = c[2] + n; d[j + 3] = 255; }
+  texX.putImageData(texI, 0, 0); earthT.needsUpdate = true; }
 
-/* ───────── 生物的長相（照基因長出來，烤成一個網格） ───────── */
 function paint(geo, fn) { geo = geo.toNonIndexed(); const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), v = new THREE.Vector3();
   for (let i = 0; i < p.count; i += 3) { v.set(0, 0, 0); for (let k = 0; k < 3; k++) v.x += p.getX(i + k) / 3, v.y += p.getY(i + k) / 3, v.z += p.getZ(i + k) / 3; fn(v, c); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return geo; }
@@ -180,22 +223,25 @@ function seaShape(g) { const { c1, c2, cb } = colsOf(g), sp = g.speed, root = ne
 const GEO = new Map();
 const spGeo = sp => { const k = sp.id; if (!GEO.has(k)) { const r = sp.hab === 'sea' ? seaShape(sp.g) : landShape(sp.g); GEO.set(k, bake(r)); } return GEO.get(k); };
 
-/* ───────── 狀態 ───────── */
+
+/* ───────── 狀態、時間 ───────── */
+const ERAS = [[635, '埃迪卡拉紀'], [539, '寒武紀'], [485, '奧陶紀'], [443, '志留紀'], [419, '泥盆紀'], [359, '石炭紀'], [299, '二疊紀'], [252, '三疊紀'], [201, '侏羅紀'], [145, '白堊紀'], [66, '古近紀'], [23, '新近紀'], [2.6, '第四紀']];
+const eraOf = ma => { let e = ''; for (const [y, n] of ERAS) if (ma <= y) e = n; return e; };
 const STAGES = [
-  { y: [38, 35], t: '一片海', p: '地球上還沒有氧氣，天空是灰橘色的。海裡開始出現很小很小的生命。' },
-  { y: [35, 24], t: '藍綠藻', p: '第一種會曬太陽、吐出氧氣的生物。調好陽光和溫度，讓牠長滿整片海。' },
-  { y: [24, 7.2], t: '天空變藍了', p: '氧氣夠多了，天空慢慢變成藍色。接著，好幾億年過去……' },
-  { y: [7.2, 6.35], t: '雪球地球', p: '整顆星球都結冰了。火山會慢慢把地球暖回來，按「火山噴發」可以快一點。' },
-  { y: [5.4, 4.7], t: '海裡的動物爆發', p: '冰融化了，海裡出現會游的動物。牠們會自己變，點一隻看看。' },
-  { y: [4.7, 3.7], t: '植物上岸', p: '光禿禿的島，第一次開始變綠。等一隻腳夠長的動物爬上來。' },
-  { y: [3.7, 0], t: '第一隻爬上岸的動物', p: '從現在起，島上的動物也會自己變。冰河期、乾旱、隕石隨時會來。' },
+  { y: [3800, 3500], t: '一片海', p: '地球上還沒有氧氣，天空是灰橘色的，陸地只有幾座小火山島。海裡開始出現很小很小的生命。' },
+  { y: [3500, 2400], t: '藍綠藻', p: '第一種會曬太陽、吐出氧氣的生物。調好陽光和溫度，讓牠長滿整片海。' },
+  { y: [2400, 720], t: '天空變藍了', p: '氧氣夠多了，天空慢慢變成藍色。大陸越長越大，擠成一整塊「羅迪尼亞」超大陸……' },
+  { y: [720, 635], t: '雪球地球', p: '整顆星球都結冰了。火山會慢慢把地球暖回來，按「火山噴發」可以快一點。' },
+  { y: [635, 0], t: '', p: '' },
 ];
+const RATE = .35; // 第 4 段以後：每一秒（1 倍速）過幾百萬年
 const GK = ['speed', 'diet', 'fur', 'shell', 'limb', 'sight', 'neck', 'tail', 'pat'];
-const fresh = () => ({ v: 1, stage: 0, t: 0, st: 0, micro: .02, cyan: 0, o2: 0, ice: 0, co2: 0, sun: .5, temp: 0, rain: .6, food: new Float32Array(NC), plant: new Float32Array(NC),
-  agents: [], species: [], nid: 1, nsp: 1, dis: { ice: 0, iceT: 0, dry: 0, dryT: 0, dark: 0, darkT: 0, next: 260 }, landFirst: 0, boost: 0, seen: 0 });
+const fresh = () => ({ v: 2, stage: 0, ma: 3800, t: 0, st: 0, micro: .02, cyan: 0, o2: 0, ice: 0, co2: 0, sun: .5, temp: 0, rain: .6, food: new Float32Array(NC), plant: new Float32Array(NC),
+  agents: [], species: [], nid: 1, nsp: 1, dis: { ice: 0, iceT: 0, dry: 0, dryT: 0, dark: 0, darkT: 0, next: 200 }, ev: {}, boost: 0 });
 let S = fresh();
 const SPEEDS = [1, 5, 20]; let speedI = 0;
 const spOf = id => S.species.find(s => s.id === id);
+const maText = ma => ma <= .005 ? '現在' : ma >= 100 ? `${(ma / 100).toFixed(ma >= 1000 ? 1 : 2).replace(/\.?0+$/, '')} 億年前` : ma >= 1 ? `${Math.round(ma * 100) / 100 >= 10 ? Math.round(ma) : (Math.round(ma * 10) / 10)} 百萬年前` : `${Math.max(1, Math.round(ma * 100))} 萬年前`;
 
 /* ───────── 物種、名字 ───────── */
 function nameOf(g, hab) { const d = [];
@@ -207,199 +253,206 @@ function nameOf(g, hab) { const d = [];
   const h = g.hue, cw = h < .05 || h >= .95 ? '紅' : h < .12 ? '橘' : h < .18 ? '黃' : h < .42 ? '綠' : h < .55 ? '青' : h < .7 ? '藍' : h < .85 ? '紫' : '粉';
   let n = (d.length < 2 ? cw : '') + d.slice(0, 2).map(x => x[0]).join('') + (base === '游蟲' ? '游游蟲' : base === '獸' ? '爬爬獸' : base);
   if (!S.species.length) n = '游游蟲'; const same = S.species.filter(s => s.base === n).length; return { base: n, name: same ? `${n}${'二三四五六七八九'[same - 1] || same + 1}號` : n }; }
-function newSpecies(g, hab, parent) { const nm = nameOf(g, hab); const sp = { id: S.nsp++, name: nm.name, base: nm.base, hab, g: { ...g }, parent: parent ? parent.id : 0, born: yrsText(), n: 0, max: 0, ext: 0 }; S.species.push(sp); return sp; }
+function newSpecies(g, hab, parent, where) { const nm = nameOf(g, hab); const sp = { id: S.nsp++, name: nm.name, base: nm.base, hab, g: { ...g }, parent: parent ? parent.id : 0, born: maText(S.ma), where: where || '', n: 0, max: 0, ext: 0 }; S.species.push(sp); return sp; }
 const gdist = (a, b) => { let d = (Math.log(a.size / b.size) / .8) ** 2; for (const k of GK) if (k !== 'pat' && k !== 'tail') d += (a[k] - b[k]) ** 2; return Math.sqrt(d); };
 function mutate(g) { const o = { ...g }; for (const k of GK) { const big = rnd() < .06; o[k] = clamp(o[k] + gauss() * (big ? .2 : .045), 0, 1); } o.size = clamp(o.size * Math.exp(gauss() * (rnd() < .06 ? .22 : .06)), .25, 3); o.hue = (o.hue + gauss() * .045 + 1) % 1; return o; }
+const placeName = k => { if (k < 0) return ''; if (cP[k] < 0) return '海裡'; return `${PNAME[PL.keys[cP[k]]]}的${BIO[cB[k]].n}`; };
 
-/* ───────── 生物 ───────── */
-const CAP = { sea: 170, land: 170 };
-function spawn(sp, x, z, g, hab) { const a = { id: S.nid++, sp: sp.id, hab: hab || sp.hab, x, z, h: rnd() * 6.283, e: .6 * g.size, age: rnd() * 5, g, gen: 1, life: (45 + 25 * rnd()) * g.size ** .3, think: rnd() * .5, tgt: 0 }; S.agents.push(a); return a; }
-const okCell = (hab, k) => k >= 0 && cT[k] === (hab === 'sea' ? 0 : 1);
-const effTemp = () => S.temp - (S.stage === 3 ? 1.6 * S.ice : 0) - 1.3 * S.dis.ice - .6 * S.dis.dark;
-const sunEff = () => S.sun * (1 - .85 * S.dis.dark);
-const rainEff = () => S.rain * (1 - .92 * S.dis.dry);
+/* ───────── 生物（活在地球表面） ───────── */
+// 海裡的：w = 世界位置；陸上的：p = 哪一塊、l = 在那一塊上的位置（跟著大陸漂）
+const CAP = { sea: 220, land: 220 };
+const posOf = a => a.hab === 'land' ? toWorld(a.p, a.l) : a.w;
+function spawn(sp, v, g, hab) { const a = { id: S.nid++, sp: sp.id, hab: hab || sp.hab, h: rnd() * 6.283, e: .6 * g.size, age: rnd() * 5, g, gen: 1, life: (45 + 25 * rnd()) * g.size ** .3, think: rnd() * .5, tgt: 0 };
+  if (a.hab === 'land') { const k = cellOf(v); a.p = cP[k] >= 0 ? cP[k] : 0; a.l = toLocal(a.p, v); } else a.w = v; S.agents.push(a); return a; }
+const jit = (v, deg) => { const [lon, lat] = ll(v); return v3(lon + gauss() * deg / Math.max(.2, Math.cos(lat * D2R)), clamp(lat + gauss() * deg, -88, 88)); };
+const effT = k => cT[k];
 const spdOf = a => { const g = a.g; return (.6 + g.speed * 1.6) * (a.hab === 'sea' ? 1 - g.limb * .45 : .25 + g.limb * .75) * (1 - g.shell * .35) / g.size ** .15; };
 const meatE = g => clamp(1.3 * g.diet - .2, 0, 1), plantE = g => clamp(1.2 - 1.25 * g.diet, 0, 1);
-let counts = { sea: 0, land: 0 }; const byId = new Map();
+let counts = { sea: 0, land: 0 }; const byId = new Map(); let bucket = new Map();
+const angD = (u, v) => Math.acos(clamp(u[0] * v[0] + u[1] * v[1] + u[2] * v[2], -1, 1)) / D2R; // 角度距離（度）
+function step(a, v, dist) { const [lon, lat] = ll(v), la = lat * D2R, lo = lon * D2R; const N = [-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)], E = [-Math.sin(lo), Math.cos(lo), 0];
+  const r = dist * D2R, c = Math.cos(a.h), s = Math.sin(a.h); return norm([v[0] + (N[0] * c + E[0] * s) * r, v[1] + (N[1] * c + E[1] * s) * r, v[2] + (N[2] * c + E[2] * s) * r]); }
+const headTo = (v, t) => { const [lon, lat] = ll(v), [lon2, lat2] = ll(t); let dl = lon2 - lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; return Math.atan2(dl * Math.cos(lat * D2R), lat2 - lat); };
 function simAgents(dt) {
-  const T = effTemp(), cold = Math.max(0, -T), heat = Math.max(0, T); byId.clear(); counts = { sea: 0, land: 0 }; for (const a of S.agents) { byId.set(a.id, a); counts[a.hab]++; }
+  byId.clear(); counts = { sea: 0, land: 0 }; bucket = new Map();
+  for (const a of S.agents) { byId.set(a.id, a); counts[a.hab]++; a._v = posOf(a); a._k = cellOf(a._v); let b = bucket.get(a._k); if (!b) bucket.set(a._k, b = []); b.push(a); }
+  const near = (k, r) => { const o = []; const ks = [k, ...NB[k]]; if (r > 1) for (const n of NB[k]) for (const m of NB[n]) if (!ks.includes(m)) ks.push(m); for (const x of ks) { const b = bucket.get(x); if (b) o.push(...b); } return o; };
   const born = [];
-  for (const a of S.agents) { if (a.dead) continue; const g = a.g, sea = a.hab === 'sea', spd = spdOf(a), me = meatE(g), pe = plantE(g);
+  for (const a of S.agents) { if (a.dead) continue; const g = a.g, sea = a.hab === 'sea', spd = spdOf(a), me = meatE(g), pe = plantE(g); let v = a._v, k = a._k;
+    if (sea ? cP[k] >= 0 : cP[k] < 0) { // 大陸漂過來、或腳下變成海
+      const alt = NB[k].find(n => sea ? cP[n] < 0 : cP[n] >= 0); if (alt == null) { a.dead = 'drift'; continue; } v = jit(cV[alt], 1); k = alt; if (sea) a.w = v; else { a.p = cP[alt]; a.l = toLocal(a.p, v); } }
+    const b = cB[k], T = effT(k), forest = FORESTY.has(b), open = OPEN.has(b);
     a.think -= dt;
-    if (a.think <= 0) { a.think = .5 + rnd() * .3; const sr = 3 + g.sight * 9; a.tgt = 0; let flee = null, fd = 1e9;
-      if (me > .15) { let bd = sr * sr; for (const b of S.agents) { if (b.dead || b.hab !== a.hab || b.sp === a.sp || b.g.size > g.size * 1.15) continue; const d = (b.x - a.x) ** 2 + (b.z - a.z) ** 2; if (d < bd) { bd = d; a.tgt = b.id; } } }
-      if (pe > .4) { const fr = (2 + g.sight * 7) ** 2; for (const b of S.agents) { if (b.dead || b.hab !== a.hab || meatE(b.g) < .15 || b.g.size < g.size * .8 || b.sp === a.sp) continue; const d = (b.x - a.x) ** 2 + (b.z - a.z) ** 2; if (d < fr && d < fd) { fd = d; flee = b; } } }
-      if (flee) a.h = Math.atan2(a.z - flee.z, a.x - flee.x) + gauss() * .3;
-      else if (a.tgt) { const b = byId.get(a.tgt); a.h = Math.atan2(b.z - a.z, b.x - a.x); }
-      else if (pe > .1) { const c = cellOf(a.x, a.z), arr = sea ? S.food : S.plant; let best = -1, bk = -1; for (const n of nb(c)) if (okCell(a.hab, n) && arr[n] > best) { best = arr[n]; bk = n; } if (bk >= 0 && best > arr[c] + .05) a.h = Math.atan2(cZ[bk] - a.z, cX[bk] - a.x) + gauss() * .4; else a.h += gauss() * .8; }
+    if (a.think <= 0) { a.think = .5 + rnd() * .3; const sr = 1.5 + g.sight * 4.5; a.tgt = 0; let flee = null, fd = 1e9; const nb = near(k, sr > 5 ? 2 : 1);
+      if (me > .15) { let bd = sr; for (const o of nb) { if (o.dead || o.hab !== a.hab || o.sp === a.sp || o.g.size > g.size * 1.15) continue; const d = angD(v, o._v); if (d < bd) { bd = d; a.tgt = o.id; } } }
+      if (pe > .4) { const fr = 1 + g.sight * (forest ? 2 : 4); for (const o of nb) { if (o.dead || o.hab !== a.hab || meatE(o.g) < .15 || o.g.size < g.size * .8 || o.sp === a.sp) continue; const d = angD(v, o._v); if (d < fr && d < fd) { fd = d; flee = o; } } }
+      if (flee) a.h = headTo(flee._v, v) + gauss() * .3;
+      else if (a.tgt) a.h = headTo(v, byId.get(a.tgt)._v);
+      else if (pe > .1) { const arr = sea ? S.food : S.plant; let best = -1, bk = -1; for (const n of NB[k]) if ((sea ? cP[n] < 0 : cP[n] >= 0) && arr[n] > best) { best = arr[n]; bk = n; } if (bk >= 0 && best > arr[k] + .05) a.h = headTo(v, cV[bk]) + gauss() * .4; else a.h += gauss() * .8; }
       else a.h += gauss() * .8; }
-    const nx = a.x + Math.cos(a.h) * spd * dt, nz = a.z + Math.sin(a.h) * spd * dt;
-    if (okCell(a.hab, cellOf(nx, nz))) { a.x = nx; a.z = nz; } else a.h += Math.PI * (.5 + rnd());
-    const c = cellOf(a.x, a.z);
-    // 吃草（海裡吃浮游的東西）
-    if (pe > 0 && c >= 0) { const arr = sea ? S.food : S.plant; let eff = pe; if (sea && cH[c] > -2.2) eff *= 1 + g.limb * .6; const amt = Math.max(0, Math.min(arr[c] - .03, .3 * g.size ** .75 * dt * eff)); arr[c] -= amt; a.e += amt * 1.6; }
-    // 抓
-    if (a.tgt) { const b = byId.get(a.tgt); if (!b || b.dead) a.tgt = 0; else if ((b.x - a.x) ** 2 + (b.z - a.z) ** 2 < (.45 + g.size * .35) ** 2 && rnd() < .14 * clamp(.6 + .5 * (spd - spdOf(b)), .15, 1.2) * (1 - b.g.shell * .6)) { b.dead = 'eaten'; a.e += b.g.size * .7 * me; a.tgt = 0; } }
-    // 花費
+    let mv = spd * dt * .55; if (!sea && b === 10) mv *= .5; if (!sea && b === 6) mv *= .85;
+    const nv = step(a, v, mv), nk = cellOf(nv);
+    if (sea ? cP[nk] < 0 : cP[nk] >= 0) { v = nv; k = nk; if (sea) a.w = v; else { if (cP[nk] !== a.p) a.p = cP[nk]; a.l = toLocal(a.p, v); } } else a.h += Math.PI * (.5 + rnd());
+    a._v = v;
+    // 吃
+    if (pe > 0) { const arr = sea ? S.food : S.plant; let eff = pe; if (!sea && forest) eff *= .45 + .55 * Math.max(g.neck, g.size / 3); if (sea && cCoast[k] === 0 && NB[k].some(n => cP[n] >= 0)) eff *= 1 + g.limb * .6;
+      const amt = Math.max(0, Math.min(arr[k] - .03, .3 * g.size ** .75 * dt * eff * .35)); arr[k] -= amt; a.e += amt * 1.6 / .35 * .35 * 4.5; }
+    if (a.tgt) { const o = byId.get(a.tgt); if (!o || o.dead) a.tgt = 0; else if (angD(v, o._v) < .35 + g.size * .25) { let p = .14 * clamp(.6 + .5 * (spd - spdOf(o)) * (open ? 1.6 : 1), .15, 1.3) * (1 - o.g.shell * .6); if (forest) p *= .35 + .65 * g.sight; if (rnd() < p) { o.dead = 'eaten'; a.e += o.g.size * .7 * me; a.tgt = 0; } } }
+    // 花費：冷熱看毛和體型
+    const cold = Math.max(0, -T), heat = Math.max(0, T - .45);
     let cost = .025 * g.size ** .75 + .03 * g.speed * g.speed * g.size + .01 * g.sight + .01 * g.shell + .012 * me;
-    if (sea) cost += g.limb * .012; else { cost += (1 - g.limb) * .05 + .03 * g.fur * heat + .07 * Math.max(0, cold - g.fur * 1.2); }
+    if (sea) cost += g.limb * .012 + .02 * Math.max(0, cold - .4 - g.size * .2);
+    else cost += (1 - g.limb) * .05 + .07 * Math.max(0, cold - g.fur * 1.1 - g.size * .12) + .05 * heat * (g.fur + .25 * g.size);
     a.e -= cost * dt; a.age += dt; a.e = Math.min(a.e, g.size * 1.2);
     if (a.e <= 0 || a.age > a.life) { a.dead = a.e <= 0 ? 'hungry' : 'old'; continue; }
-    // 生小孩
     if (a.e > .85 * g.size && a.age > 5 && counts[a.hab] + born.length < CAP[a.hab]) { const cg = mutate(g); a.e -= .45 * g.size; let sp = spOf(a.sp);
-      if (gdist(cg, sp.g) > .8) sp = newSpecies(cg, a.hab, sp);
-      const k = spawn(sp, a.x + gauss() * .3, a.z + gauss() * .3, cg, a.hab); k.e = .4 * cg.size; k.age = 0; k.gen = a.gen + 1; S.agents.pop(); born.push(k); }
-    // 上岸
-    if (sea && S.stage >= 5 && g.limb >= .5 && c >= 0 && cH[c] > -2.5) { const land = nb(c, 2).find(n => cT[n] === 1 && S.plant[n] > .15); if (land != null) goAshore(a, land); }
+      if (gdist(cg, sp.g) > .8) sp = newSpecies(cg, a.hab, sp, placeName(k));
+      const kid = spawn(sp, jit(v, .3), cg, a.hab); kid.e = .4 * cg.size; kid.age = 0; kid.gen = a.gen + 1; kid._v = posOf(kid); S.agents.pop(); born.push(kid); }
+    if (sea && S.ma <= 375 && g.limb >= .5) { const land = NB[k].find(n => cP[n] >= 0 && S.plant[n] > .15); if (land != null) goAshore(a, land); }
   }
-  for (const k of born) S.agents.push(k);
+  for (const kid of born) S.agents.push(kid);
   S.agents = S.agents.filter(a => !a.dead);
 }
-function goAshore(a, k) { const old = spOf(a.sp); const ns = newSpecies(a.g, 'land', old); ns.ann = 1; a.hab = 'land'; a.sp = ns.id; a.x = cX[k]; a.z = cZ[k]; a.e = a.g.size * .8;
-  if (!S.landFirst) { S.landFirst = 1; ns.first = 1; note(`${ns.name} 爬上岸了！（從${old.name}變來）`, 'new'); goStage(6); } else note(`又有動物爬上岸：${ns.name}`, 'new'); }
+function goAshore(a, k) { const old = spOf(a.sp), v = jit(cV[k], .8), kk = cellOf(v), cell = cP[kk] >= 0 ? kk : k; const ns = newSpecies(a.g, 'land', old, placeName(cell)); ns.ann = 1;
+  a.hab = 'land'; a.sp = ns.id; a.p = cP[cell]; a.l = toLocal(a.p, cP[kk] >= 0 ? v : cV[k]); delete a.w; a.e = a.g.size * .8;
+  if (!S.ev.land) { S.ev.land = 1; ns.first = 1; bigCard(maText(S.ma), '第一隻爬上岸的動物', `${ns.name} 在${placeName(cell)}爬上岸了。牠是從海裡的${old.name}變來的。從現在起，陸地上也會自己長出各種動物。`); note(`${ns.name} 爬上岸了！`, 'new'); }
+  else note(`又有動物爬上岸：${ns.name}（${placeName(cell)}）`, 'new'); }
 
 /* ───────── 環境 ───────── */
-function simEnv(dt) { const T = effTemp(), se = sunEff(), re = rainEff();
-  if (S.stage >= 4) { const r = .05 * se * bell(T, 0, 1.3) * dt; for (const k of SEA) S.food[k] += r * (.35 - S.food[k]); }
-  if (S.stage >= 5) { const snow = 6.5 + T * 2.5, grow = .05 * clamp(re * 1.6, 0, 1.2) * bell(T, .1, 1.1) * (.3 + se) * dt;
-    for (const k of LAND) { let p = S.plant[k]; if (cH[k] > snow) { S.plant[k] = Math.max(0, p - .05 * dt); continue; }
-      if (p > 0) p += grow * (.25 + p) * (1 - p); if (re < .12) p -= .02 * dt; if (T < -.9) p -= .012 * dt; p -= .03 * S.dis.dark * dt; S.plant[k] = clamp(p, 0, 1); }
-    if (rnd() < dt * 2) for (const k of LAND) if (S.plant[k] < .02 && cH[k] < snow && rnd() < .08 && (cShore[k] || nb(k).some(n => S.plant[n] > .3))) S.plant[k] = .06; }
-}
-function simStep(dt) { S.t += dt; S.st += dt; const st = S.stage, T = effTemp();
-  if (st === 0) { S.micro = Math.min(1, S.micro + .1 * S.micro * (1 - S.micro) * bell(T, .1, .9) * dt); if (S.micro >= .95) goStage(1); }
-  else if (st === 1) { S.cyan = clamp(S.cyan + .07 * S.cyan * (1 - S.cyan) * bell(S.sun, .65, .32) * bell(T, .1, .75) * dt, .02, 1); S.o2 = Math.min(1, S.o2 + .008 * S.cyan * dt); if (S.o2 >= 1) goStage(2); }
-  else if (st === 2) { if (S.st >= 12) goStage(3); }
-  else if (st === 3) { if (S.st < 15) S.ice = Math.min(1, S.st / 15); else if (S.co2 < 1) S.co2 = Math.min(1, S.co2 + .0075 * dt); else { S.ice -= dt / 8; if (S.ice <= 0) { S.ice = 0; goStage(4); } } S.cyan = lerp(S.cyan, S.ice > .5 ? .3 : 1, dt * .05); }
-  if (st >= 3) S.micro = Math.min(1, S.micro + .01 * dt);
-  if (st >= 4) { S.cyan = Math.min(1, S.cyan + .02 * dt); simEnv(dt); simAgents(dt); after(dt); }
-}
+function simEnv(dt) { const se = S.sun * (1 - .85 * S.dis.dark), re = S.rain * (1 - .92 * S.dis.dry);
+  { const r = .05 * se * dt; for (let k = 0; k < NC; k++) if (cP[k] < 0) { const T = cT[k], cap = .35 * clamp(.35 + .65 * bell(T, .5, 1.1), 0, 1); S.food[k] += r * (cap - S.food[k]); } else S.food[k] = 0; }
+  if (S.ma <= 470) { const grow = .05 * clamp(re * 1.6, 0, 1.2) * (.3 + se) * dt;
+    for (let k = 0; k < NC; k++) { if (cP[k] < 0) { S.plant[k] = 0; continue; } const cap = BIO[cB[k]].cap; let p = S.plant[k];
+      if (p > 0) p += grow * (.25 + p) * (cap - p); if (re < .12) p -= .02 * dt; p -= .03 * S.dis.dark * dt; if (p > cap) p -= .02 * dt; S.plant[k] = clamp(p, 0, 1); }
+    if (rnd() < dt * 2) for (let k = 0; k < NC; k++) if (cP[k] >= 0 && S.plant[k] < .02 && BIO[cB[k]].cap > 0 && rnd() < .06 && (cCoast[k] <= 1 || NB[k].some(n => S.plant[n] > .3))) S.plant[k] = .06; } }
+function simStep(dt) { S.t += dt; S.st += dt; const st = S.stage;
+  if (st <= 3) { const T = S.temp * .5;
+    if (st === 0) { S.micro = Math.min(1, S.micro + .1 * S.micro * (1 - S.micro) * bell(T, .05, .5) * dt); if (S.micro >= .95) goStage(1); }
+    else if (st === 1) { S.cyan = clamp(S.cyan + .07 * S.cyan * (1 - S.cyan) * bell(S.sun, .65, .32) * bell(T, .05, .4) * dt, .02, 1); S.o2 = Math.min(1, S.o2 + .008 * S.cyan * dt); if (S.o2 >= 1) goStage(2); }
+    else if (st === 2) { if (S.st >= 14) goStage(3); }
+    else if (st === 3) { if (S.st < 15) S.ice = Math.min(1, S.st / 15); else if (S.co2 < 1) S.co2 = Math.min(1, S.co2 + .0075 * dt); else { S.ice -= dt / 8; if (S.ice <= 0) { S.ice = 0; goStage(4); } } S.cyan = lerp(S.cyan, S.ice > .5 ? .3 : 1, dt * .05); }
+    const s = STAGES[st]; S.ma = lerp(s.y[0], s.y[1], clamp(progress(), 0, 1)); return; }
+  S.ma = Math.max(0, S.ma - RATE * dt); S.cyan = Math.min(1, S.cyan + .02 * dt); S.micro = 1;
+  if (setPlates(S.ma)) updGrid(); else updGrid();
+  simEnv(dt); simAgents(dt); after(dt); events(); }
+function events() { const E = S.ev;
+  if (!E.cam && S.ma <= 539) { E.cam = 1; bigCard('5.39 億年前', '寒武紀', '海裡的動物突然變多、長出眼睛和硬殼。大陸還沒有任何植物，光禿禿的。'); }
+  if (!E.plant && S.ma <= 470) { E.plant = 1; bigCard('4.7 億年前', '植物上岸', '海邊的石頭上第一次長出綠色。會從海岸慢慢往內陸長。'); for (let k = 0; k < NC; k++) if (cP[k] >= 0 && cCoast[k] <= 1 && rnd() < .5) S.plant[k] = .1; }
+  if (!E.now && S.ma <= 0) { E.now = 1; bigCard('現在', '來到現在', '大陸漂到了今天的位置。看看現在活著的是哪些、牠們是從什麼變來的。'); } }
 function after(dt) { const D = S.dis;
-  // 災難的強弱慢慢變
   D.ice = clamp(D.ice + (D.iceT > 0 ? .08 : -.05) * dt, 0, 1); D.iceT = Math.max(0, D.iceT - dt);
   D.dry = clamp(D.dry + (D.dryT > 0 ? .1 : -.06) * dt, 0, 1); D.dryT = Math.max(0, D.dryT - dt);
   D.dark = clamp(D.dark + (D.darkT > 0 ? .5 : -.025) * dt, 0, 1); D.darkT = Math.max(0, D.darkT - dt);
-  if (S.stage >= 6) { D.next -= dt; if (D.next <= 0) { D.next = 240 + rnd() * 240; [trigIce, trigDry, () => trigMet()][Math.floor(rnd() * 3)](true); } }
-  // 卡住的話幫一下：植物上岸太久都沒有動物上來
-  if (S.stage >= 6) { if (counts.land) S.noLand = 0; else if ((S.noLand = (S.noLand || 0) + dt) > 120) { S.noLand = 0; S.boost = 0; S.st = Math.max(S.st, 151); } }
-  if (S.stage >= 5 && S.st > 150 && !S.boost && !counts.land) { S.boost = 1; const sea = S.agents.filter(a => a.hab === 'sea'); if (sea.length) { const a = sea.reduce((m, b) => b.g.limb > m.g.limb ? b : m); a.g.limb = Math.max(.55, a.g.limb); const k = SHALLOW.filter(k => nb(k, 2).some(n => cT[n] === 1 && S.plant[n] > .15))[0]; if (k != null) { a.x = cX[k]; a.z = cZ[k]; } } }
-  if (S.stage === 4 && (S.st > 300 || (S.st > 150 && S.species.filter(s => s.ann && s.n > 0).length >= 3))) goStage(5);
-  // 物種的數量、滅絕
+  if (S.ev.land) { D.next -= dt; if (D.next <= 0) { D.next = 420 + rnd() * 360; [trigIce, trigDry][Math.floor(rnd() * 2)](true); } }
+  // 卡住的話幫一下：375 百萬年前以後一直沒有動物上岸、或陸上全滅太久
+  if (S.ma <= 375 && !counts.land && S.ev.plant) { S.noLand = (S.noLand || 0) + dt; if (S.noLand > (S.ev.land ? 120 : 25)) { S.noLand = 0; const sea = S.agents.filter(a => a.hab === 'sea'); if (sea.length) { const a = sea.reduce((m, b) => b.g.limb > m.g.limb ? b : m); a.g.limb = Math.max(.55, a.g.limb);
+    const ks = []; for (let k = 0; k < NC; k++) if (cP[k] < 0 && NB[k].some(n => cP[n] >= 0 && S.plant[n] > .15)) ks.push(k); if (ks.length) { a.w = jit(cV[ks[Math.floor(rnd() * ks.length)]], .3); } } } } else S.noLand = 0;
   const cnt = new Map(); for (const a of S.agents) cnt.set(a.sp, (cnt.get(a.sp) || 0) + 1);
-  for (const sp of S.species) { const n = cnt.get(sp.id) || 0; sp.n = n; sp.max = Math.max(sp.max, n); if (!sp.ann && n >= 4) { sp.ann = 1; const par = spOf(sp.parent); note(`新物種：${sp.name}${par ? `（從${par.name}變來）` : ''}`, 'new'); } if (!n && !sp.ext && sp.max > 0) { sp.ext = 1; sp.died = yrsText(); if (sp.ann && sp.max >= 6) note(`${sp.name} 滅絕了`, 'ext'); } }
-  // 全滅：海底還有活著的小東西
-  if (!S.agents.length) { if (!S.allDead) { S.allDead = 1; note('所有動物都死光了……', 'ext'); } else if ((S.allDead += dt) > 12) { S.allDead = 0; reseed(); note('海底還有活下來的小東西，又開始游了', 'new'); } }
-}
+  for (const sp of S.species) { const n = cnt.get(sp.id) || 0; sp.n = n; sp.max = Math.max(sp.max, n); if (!sp.ann && n >= 4) { sp.ann = 1; const par = spOf(sp.parent); note(`新物種：${sp.name}${par ? `（從${par.name}變來）` : ''}${sp.where ? `・${sp.where}` : ''}`, 'new'); }
+    if (!n && !sp.ext && sp.max > 0) { sp.ext = 1; sp.died = maText(S.ma); if (sp.ann && sp.max >= 6) note(`${sp.name} 滅絕了`, 'ext'); } }
+  if (!S.agents.length) { if (!S.allDead) { S.allDead = 1; note('所有動物都死光了……', 'ext'); } else if ((S.allDead += dt) > 12) { S.allDead = 0; reseed(); note('海底還有活下來的小東西，又開始游了', 'new'); } } }
 function reseed() { const base = { size: .5, speed: .35, diet: .12, fur: 0, shell: .15, limb: .25, sight: .3, neck: 0, tail: .5, hue: .52, pat: .2 };
-  let sp = S.species.find(s => s.id === 1); if (!sp) { sp = newSpecies(base, 'sea'); sp.ann = 1; } else { sp.ext = 0; }
-  for (let i = 0; i < 30; i++) { const k = SHALLOW[Math.floor(rnd() * SHALLOW.length)]; spawn(sp, cX[k] + gauss() * .4, cZ[k] + gauss() * .4, mutate(sp.g), 'sea'); } }
-function goStage(k) { S.stage = k; S.st = 0; showCard(k);
-  if (k === 4) { S.food.fill(.35); if (!S.agents.length) reseed(); }
-  if (k === 5) for (const c of LAND) if (cShore[c] && rnd() < .5) S.plant[c] = .1;
+  let sp = S.species.find(s => s.id === 1); if (!sp) { sp = newSpecies(base, 'sea'); sp.ann = 1; } else sp.ext = 0;
+  const ks = []; for (let k = 0; k < NC; k++) if (cP[k] < 0 && Math.abs(cLat[k]) < 50 && NB[k].some(n => cP[n] >= 0)) ks.push(k);
+  for (let i = 0; i < 48; i++) spawn(sp, jit(cV[ks[Math.floor(rnd() * ks.length)]], 1.5), mutate(sp.g), 'sea'); }
+function goStage(k) { S.stage = k; S.st = 0; if (k <= 3) { const s = STAGES[k]; bigCard(maText(s.y[0]), s.t, s.p); }
+  if (k === 4) { S.ma = 635; setPlates(S.ma); updGrid(true); S.food.fill(.35); bigCard('6.35 億年前', '冰融化了：多細胞生物', '雪球地球結束，海裡出現第一批由很多細胞組成的動物。牠們會自己變，點一隻看看。'); if (!S.agents.length) reseed(); }
   ui(); save(); }
 
 /* ───────── 災難 ───────── */
 const CD = { ice: 0, dry: 0, met: 0, vol: 0 }; const nowS = () => performance.now() / 1000;
-function trigIce(nat) { S.dis.iceT = 90; S.dis.ice = Math.max(S.dis.ice, .05); disCard('冰河期', '氣溫一直往下掉，雪越積越多。沒有毛的動物會撐不住。', nat); if (!nat) CD.ice = nowS() + 30; }
-function trigDry(nat) { S.dis.dryT = 80; disCard('乾旱', '很久很久沒有下雨，草一片一片枯掉。吃草的先餓，吃肉的接著餓。', nat); if (!nat) CD.dry = nowS() + 30; }
+function trigIce(nat) { S.dis.iceT = nat ? 55 : 90; S.dis.ice = Math.max(S.dis.ice, .05); disCard('冰河期', '氣溫一直往下掉，冰從兩極往赤道長。沒有毛的動物會撐不住。', nat); if (!nat) CD.ice = nowS() + 30; }
+function trigDry(nat) { S.dis.dryT = nat ? 45 : 80; disCard('乾旱', '很久很久沒有下雨，沙漠越來越大。吃草的先餓，吃肉的接著餓。', nat); if (!nat) CD.dry = nowS() + 30; }
 let meteor = null;
-function trigMet(nat) { if (meteor) return; const k = LAND[Math.floor(rnd() * LAND.length)]; meteor = { x: cX[k], z: cZ[k], t: 0 }; if (!nat) CD.met = nowS() + 120; S.metNat = !!nat; }
-function metHit() { const { x, z } = meteor; const r2 = 81; let dead = 0; for (const a of S.agents) if ((a.x - x) ** 2 + (a.z - z) ** 2 < r2) { a.dead = 'met'; dead++; } S.agents = S.agents.filter(a => !a.dead);
-  for (const k of LAND) if ((cX[k] - x) ** 2 + (cZ[k] - z) ** 2 < r2 * 1.4) S.plant[k] = 0; S.dis.darkT = 60; $('#flash').style.transition = 'none'; $('#flash').style.opacity = 1; requestAnimationFrame(() => { $('#flash').style.transition = 'opacity 1.6s'; $('#flash').style.opacity = 0; });
-  shake = 1; disCard('隕石', `撞擊的地方 ${dead} 隻當場不見了。灰塵把太陽遮住，草長不出來，接下來才是真正的災難。`, S.metNat); }
-function volcano() { if (S.stage !== 3 || nowS() < CD.vol || S.st < 15) return; S.co2 = Math.min(1, S.co2 + .12); CD.vol = nowS() + 10; shake = .4; note('火山噴發！地球暖了一點', 'dis'); ui(); }
+function trigMet(nat) { if (meteor) return; const ks = []; for (let k = 0; k < NC; k++) if (cP[k] >= 0) ks.push(k); const k = ks[Math.floor(rnd() * ks.length)] ?? 0; meteor = { v: jit(cV[k], 1), t: 0 }; if (!nat) CD.met = nowS() + 120; S.metNat = !!nat; }
+function metHit() { const v = meteor.v; let dead = 0; for (const a of S.agents) if (angD(v, posOf(a)) < 14) { a.dead = 'met'; dead++; } S.agents = S.agents.filter(a => !a.dead);
+  for (let k = 0; k < NC; k++) if (angD(v, cV[k]) < 18) S.plant[k] = 0; S.dis.darkT = 60; $('#flash').style.transition = 'none'; $('#flash').style.opacity = 1; requestAnimationFrame(() => { $('#flash').style.transition = 'opacity 1.6s'; $('#flash').style.opacity = 0; });
+  shake = .6; disCard('隕石', `撞擊的地方 ${dead} 隻當場不見了。灰塵把太陽遮住，全世界的草都長不好，接下來才是真正的災難。`, S.metNat); }
+function volcano() { if (S.stage !== 3 || nowS() < CD.vol || S.st < 15) return; S.co2 = Math.min(1, S.co2 + .12); CD.vol = nowS() + 10; shake = .3; note('火山噴發！地球暖了一點', 'dis'); ui(); }
 
-/* ───────── 鏡頭、點選 ───────── */
-const baseR = () => innerWidth < innerHeight ? 78 : 50; const camS = { r: baseR(), th: .2, ph: .72, tx: 0, ty: 0, tz: 0 }; let shake = 0, follow = 0;
-function placeCam(dtR) { if (follow) { const a = S.agents.find(b => b.id === follow); if (!a) { const sid = S.lastSp, b = sid && S.agents.find(x => x.sp === sid); if (b) { follow = b.id; selUI(); } } const a2 = S.agents.find(b => b.id === follow); if (a2) { const a = a2, m = meshes.get(a.id); camS.tx = lerp(camS.tx, a.x, .08); camS.tz = lerp(camS.tz, a.z, .08); camS.ty = lerp(camS.ty, m ? m.position.y : 0, .08); } else { follow = 0; selUI(); } }
-  else { camS.tx = lerp(camS.tx, 0, .02); camS.tz = lerp(camS.tz, 0, .02); camS.ty = lerp(camS.ty, 0, .02); }
-  const { r, th, ph } = camS, sx = shake ? (rnd() - .5) * shake : 0, sy = shake ? (rnd() - .5) * shake : 0; shake = Math.max(0, shake - dtR * 1.5);
-  cam.position.set(camS.tx + r * Math.sin(ph) * Math.sin(th) + sx, camS.ty + r * Math.cos(ph) + sy, camS.tz + r * Math.sin(ph) * Math.cos(th)); cam.lookAt(camS.tx, camS.ty, camS.tz); }
+/* ───────── 鏡頭（繞著地球轉）、點選 ───────── */
+const baseR = () => innerWidth < innerHeight ? 64 : 34;
+const camS = { r: baseR(), th: 1.74, ph: 1.45 }; let shake = 0, follow = 0;
+function placeCam(dtR) { if (follow) { const a = S.agents.find(b => b.id === follow); if (!a) { const sid = S.lastSp, b = sid && S.agents.find(x => x.sp === sid); if (b) { follow = b.id; selUI(); } }
+    const a2 = S.agents.find(b => b.id === follow); if (a2) { const p = to3(posOf(a2), 1), th = Math.atan2(p.x, p.z), ph = Math.acos(clamp(p.y, -1, 1)); let d = th - camS.th; d = Math.atan2(Math.sin(d), Math.cos(d)); camS.th += d * .06; camS.ph = lerp(camS.ph, clamp(ph, .15, 2.99), .06); } else { follow = 0; selUI(); } }
+  const { r, th, ph } = camS; cam.position.set(r * Math.sin(ph) * Math.sin(th), r * Math.cos(ph), r * Math.sin(ph) * Math.cos(th));
+  if (shake) { cam.position.x += (rnd() - .5) * shake; cam.position.y += (rnd() - .5) * shake; shake = Math.max(0, shake - dtR * 1.2); }
+  cam.lookAt(0, 0, 0); sun.position.copy(cam.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), .6).add(new THREE.Vector3(0, 12, 0)); }
 const P = new Map(); let pinch = 0, down = null;
 R.domElement.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), m: 0 }; if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
 R.domElement.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; const o = P.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1]; P.set(e.pointerId, [e.clientX, e.clientY]);
-  if (P.size === 1) { camS.th -= dx * .006; camS.ph = clamp(camS.ph - dy * .005, .25, 1.4); if (down) down.m += Math.abs(dx) + Math.abs(dy); }
-  else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) camS.r = clamp(camS.r * pinch / d, 8, 110); pinch = d; if (down) down.m = 99; } });
+  if (P.size === 1) { const k = .005 * (camS.r - GR) / 30; camS.th -= dx * k; camS.ph = clamp(camS.ph - dy * k, .12, 3.02); if (down) { down.m += Math.abs(dx) + Math.abs(dy); if (down.m > 10 && follow) { follow = 0; S.lastSp = 0; selUI(); } } }
+  else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) camS.r = clamp(GR + (camS.r - GR) * pinch / d, GR + 1.2, 80); pinch = d; if (down) down.m = 99; } });
 const up = e => { P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (!P.size && down && down.m < 10 && performance.now() - down.t < 500) pick(e.clientX, e.clientY); if (!P.size) down = null; };
 R.domElement.addEventListener('pointerup', up); R.domElement.addEventListener('pointercancel', e => { P.delete(e.pointerId); down = null; });
-R.domElement.addEventListener('wheel', e => { camS.r = clamp(camS.r * (1 + e.deltaY * .001), 8, 110); }, { passive: true });
-const ray = new THREE.Raycaster();
-function pick(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), cam); const list = [...meshes.values()]; const hit = ray.intersectObjects(list, false)[0];
-  let id = hit ? hit.object.userData.id : 0;
-  if (!id) { // 手指點不準：找離點的位置最近的一隻
-    let best = 34 ** 2, v = new THREE.Vector3(); for (const m of list) { v.copy(m.position).project(cam); const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight, d = (sx - x) ** 2 + (sy - y) ** 2; if (d < best) { best = d; id = m.userData.id; } } }
-  follow = id; if (id) camS.r = Math.min(camS.r, 22); selUI(); }
+R.domElement.addEventListener('wheel', e => { camS.r = clamp(GR + (camS.r - GR) * (1 + e.deltaY * .001), GR + 1.2, 80); }, { passive: true });
+const tv = new THREE.Vector3(), cdir = new THREE.Vector3();
+function pick(x, y) { let best = 30 ** 2, id = 0; cdir.copy(cam.position).normalize();
+  for (const a of S.agents) { to3(posOf(a), GR, tv); if (tv.dot(cdir) < GR * .15) continue; tv.project(cam); const sx = (tv.x + 1) / 2 * innerWidth, sy = (1 - tv.y) / 2 * innerHeight, d = (sx - x) ** 2 + (sy - y) ** 2; if (d < best) { best = d; id = a.id; } }
+  follow = id; if (id) camS.r = Math.min(camS.r, GR + 5); selUI(); }
 
-/* ───────── 每一格畫面 ───────── */
-const meshes = new Map(); const ring = new THREE.Mesh(new THREE.RingGeometry(.7, .9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .9, depthTest: false })); ring.renderOrder = 9; ring.visible = false; scene.add(ring);
-const metMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 0), new THREE.MeshBasicMaterial({ color: 0xffb050 })); metMesh.visible = false; scene.add(metMesh);
-const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3();
-let slow = 0;
-const SKY = { early: [new THREE.Color('#8f6e5e'), new THREE.Color('#d9b48e')], blue: [new THREE.Color('#6fa9dc'), new THREE.Color('#e3f0f5')], ice: [new THREE.Color('#b9cfe0'), new THREE.Color('#f2f6f8')], dark: [new THREE.Color('#2a2228'), new THREE.Color('#5a4a48')], dry: new THREE.Color('#ead39a') };
-const C = (r, g, b) => new THREE.Color(r, g, b);
-const COL = { rock: C(.2, .17, .14), sand: C(.66, .55, .34), floor: C(.32, .3, .22), deep: C(.1, .14, .16), grass: C(.16, .4, .1), dry: C(.5, .4, .14), snow: C(.92, .95, 1) };
-function slowVisual() { const T = effTemp(), o2 = S.stage >= 2 ? (S.stage === 2 ? Math.min(1, S.st / 10) : 1) : 0;
-  const top = SKY.early[0].clone().lerp(SKY.blue[0], o2), bot = SKY.early[1].clone().lerp(SKY.blue[1], o2); const ic = Math.max(S.stage === 3 ? S.ice : 0, S.dis.ice * .55);
-  top.lerp(SKY.ice[0], ic); bot.lerp(SKY.ice[1], ic); bot.lerp(SKY.dry, S.dis.dry * .5); top.lerp(SKY.dark[0], S.dis.dark * .85); bot.lerp(SKY.dark[1], S.dis.dark * .85); setSky(top, bot);
-  water.material.color.set(0x6b7a5a).lerp(new THREE.Color(0x3f9fc4), o2); sun.intensity = 2.4 * (1 - S.dis.dark * .75); hemi.intensity = 1.3 * (1 - S.dis.dark * .5);
-  iceM.material.opacity = (S.stage === 3 ? S.ice : 0) * .93;
-  const snowL = S.stage >= 4 ? 6.8 + T * 2.5 : 99, landIce = S.stage === 3 ? S.ice : 0, c = new THREE.Color();
-  for (let t = 0; t < triN; t++) { const y = triY[t], k = triC[t], n = triN2[t];
-    if (y < -.1) c.copy(COL.floor).lerp(COL.deep, clamp(-y / 5, 0, 1)); else if (y < .45) c.copy(COL.sand); else { c.copy(COL.rock); c.r += n * .5; c.g += n * .5; c.b += n * .5; const p = k >= 0 ? S.plant[k] : 0; if (p > 0) { c.lerp(COL.grass.clone().lerp(COL.dry, S.dis.dry * .8), Math.min(1, p * 4)); c.g += n * .6; } if (y > snowL) c.copy(COL.snow); }
-    if (landIce && y > -.1) c.lerp(COL.snow, landIce); else if (S.dis.ice > .3 && y > 2.5 - S.dis.ice * 2) c.lerp(COL.snow, (S.dis.ice - .3) * 1.2);
-    c.toArray(landCol, t * 9); c.toArray(landCol, t * 9 + 3); c.toArray(landCol, t * 9 + 6); }
-  landGeo.attributes.color.needsUpdate = true;
-  // 樹
-  TREES.forEach((tr, i) => { const p = S.stage >= 5 && tr.c >= 0 ? S.plant[tr.c] : 0, s = clamp((p - .3) * 4, 0, 1) * tr.s * (tr.y > snowL - .5 ? 0 : 1); tmpS.setScalar(s || .0001); tmpM.compose(tmpP.set(tr.x, tr.y, tr.z), tmpQ.identity(), tmpS);
-    trunkI.setMatrixAt(i, tmpM); pineI.setMatrixAt(i, tr.pine ? tmpM : tmpM.clone().scale(tmpS.setScalar(.0001))); roundI.setMatrixAt(i, tr.pine ? tmpM.clone().scale(tmpS.setScalar(.0001)) : tmpM); });
-  trunkI.instanceMatrix.needsUpdate = pineI.instanceMatrix.needsUpdate = roundI.instanceMatrix.needsUpdate = true;
-  stromaP.forEach((s, i) => { const v = S.stage >= 1 ? clamp(S.cyan * 1.3 - .2, 0, 1) * s[3] : 0; tmpS.setScalar(v || .0001); tmpM.compose(tmpP.set(s[0], s[1], s[2]), tmpQ.identity(), tmpS); stroma.setMatrixAt(i, tmpM); }); stroma.instanceMatrix.needsUpdate = true;
-  micro.geometry.setDrawRange(0, Math.round((S.stage < 4 ? S.micro : .25) * 1600));
-  let alg = S.cyan; if (S.stage >= 4) { let f = 0; for (const k of SEA) f += S.food[k]; alg = f / SEA.length * 2.2; } algae.geometry.setDrawRange(0, Math.round(alg * 2400)); algae.material.opacity = S.stage === 3 ? .9 * (1 - S.ice) : .9;
-}
-function drawAgents(time) { const alive = new Set();
-  for (const a of S.agents) { alive.add(a.id); let m = meshes.get(a.id); const sp = spOf(a.sp); if (!sp) continue;
-    if (!m || m.userData.sp !== sp.id) { if (m) scene.remove(m); m = new THREE.Mesh(spGeo(sp), VCM); m.castShadow = true; m.userData = { id: a.id, sp: sp.id, h: a.h, x: a.x, z: a.z }; scene.add(m); meshes.set(a.id, m); }
-    const u = m.userData, k = .03 + Math.min(.5, SPEEDS[speedI] * .03); u.x = lerp(u.x, a.x, .35); u.z = lerp(u.z, a.z, .35); let dh = a.h - u.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); u.h += dh * .15;
-    const s = a.g.size / sp.g.size * 1.5 * sp.g.size ** .9; m.scale.setScalar(s); const ph = time * 6 * spdOf(a) + a.id;
-    if (a.hab === 'sea') { const c = cellOf(u.x, u.z), fl = c >= 0 ? cH[c] : -3; m.position.set(u.x, clamp(fl * .45, -1.7, -.45) + Math.sin(ph * .5) * .06, u.z); m.rotation.set(0, -u.h + Math.sin(ph) * .12, 0); }
-    else { m.position.set(u.x, height(u.x, u.z) + Math.abs(Math.sin(ph)) * .06 * s, u.z); m.rotation.set(0, -u.h, Math.sin(ph) * .04); } void k; }
-  for (const [id, m] of meshes) if (!alive.has(id)) { scene.remove(m); meshes.delete(id); }
-  const f = follow && meshes.get(follow); ring.visible = !!f; if (f) { ring.position.set(f.position.x, f.position.y + .06, f.position.z); ring.scale.setScalar(f.scale.x * .9 + Math.sin(time * 4) * .05); } }
+/* ───────── 生物畫在地球上：遠的用點、近的用 3D ───────── */
+const MAXA = CAP.sea + CAP.land + 40; const dotG = new THREE.BufferGeometry(); dotG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXA * 3), 3)); dotG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAXA * 3), 3));
+const dotT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.55, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+const dots = new THREE.Points(dotG, new THREE.PointsMaterial({ size: .32, vertexColors: true, map: dotT, transparent: true, depthWrite: false })); scene.add(dots);
+const fx = { micro: [], algae: [] }; for (let i = 0; i < 900; i++) fx.micro.push(v3(rnd() * 360 - 180, Math.asin(rnd() * 1.8 - .9) / D2R)); for (let i = 0; i < 1400; i++) fx.algae.push(v3(rnd() * 360 - 180, Math.asin(rnd() * 1.7 - .85) / D2R));
+const mkPts = (n, col, sz) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setDrawRange(0, 0); const p = new THREE.Points(g, new THREE.PointsMaterial({ color: col, size: sz, map: dotT, transparent: true, depthWrite: false, opacity: .9 })); scene.add(p); return p; };
+const microP = mkPts(900, 0xe6d2f2, .16), algaeP = mkPts(1400, 0x4fdf9f, .26);
+function fxPts() { const put = (P, list, frac, r) => { const a = P.geometry.attributes.position.array; let n = 0; const want = Math.round(list.length * frac); for (const v of list) { if (n >= want) break; if (landAt(v[0], v[1], v[2]) >= 0) continue; to3(v, r, tv); a[n * 3] = tv.x; a[n * 3 + 1] = tv.y; a[n * 3 + 2] = tv.z; n++; } P.geometry.setDrawRange(0, n); P.geometry.attributes.position.needsUpdate = true; };
+  put(microP, fx.micro, S.stage < 4 ? S.micro : 0, GR * 1.003); put(algaeP, fx.algae, S.stage === 0 ? 0 : S.stage === 3 ? S.cyan * (1 - S.ice) : S.stage < 4 ? S.cyan : 0, GR * 1.004); }
+const meshes = new Map(); const ring = new THREE.Mesh(new THREE.RingGeometry(.35, .46, 24), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .95, depthTest: false, side: THREE.DoubleSide })); ring.renderOrder = 9; ring.visible = false; scene.add(ring);
+const metMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 0), new THREE.MeshBasicMaterial({ color: 0xffb050 })); metMesh.visible = false; scene.add(metMesh);
+const spColor = new Map(); const colOfSp = sp => { if (!spColor.has(sp.id)) spColor.set(sp.id, new THREE.Color().setHSL(sp.g.hue, .75, sp.hab === 'sea' ? .62 : .58)); return spColor.get(sp.id); };
+const upV = new THREE.Vector3(), fwd = new THREE.Vector3(), mtx = new THREE.Matrix4(), rgt = new THREE.Vector3();
+function drawAgents(time) { const pa = dotG.attributes.position.array, ca = dotG.attributes.color.array; let n = 0; const close = camS.r < GR + 9; cdir.copy(cam.position).normalize(); const want = new Set();
+  const list = []; for (const a of S.agents) { const sp = spOf(a.sp); if (!sp) continue; const v = posOf(a); to3(v, GR * 1.006, tv); pa[n * 3] = tv.x; pa[n * 3 + 1] = tv.y; pa[n * 3 + 2] = tv.z; colOfSp(sp).toArray(ca, n * 3); n++;
+    if (close) { const d = tv.clone().normalize().dot(cdir); if (d > .9) list.push([d, a, sp, v]); } }
+  dotG.setDrawRange(0, n); dotG.attributes.position.needsUpdate = dotG.attributes.color.needsUpdate = true; dots.material.size = close ? .22 : .45;
+  if (close) { list.sort((x, y) => y[0] - x[0]); for (const [, a, sp, v] of list.slice(0, 140)) { want.add(a.id); let m = meshes.get(a.id);
+      if (!m || m.userData.sp !== sp.id) { if (m) scene.remove(m); m = new THREE.Mesh(spGeo(sp), VCM); m.userData = { id: a.id, sp: sp.id }; scene.add(m); meshes.set(a.id, m); }
+      const s = a.g.size / sp.g.size * .3 * sp.g.size ** .9; m.scale.setScalar(s); const ph = time * 6 * spdOf(a) + a.id;
+      to3(v, GR + (a.hab === 'sea' ? -.05 : .02) + (a.hab === 'land' ? Math.abs(Math.sin(ph)) * .02 : Math.sin(ph * .5) * .015), m.position); upV.copy(m.position).normalize();
+      const nv = step(a, v, 1); to3(nv, GR, fwd).sub(to3(v, GR, rgt)).normalize(); rgt.crossVectors(fwd, upV).normalize(); fwd.crossVectors(upV, rgt).normalize();
+      mtx.makeBasis(fwd, upV, rgt.negate()); m.quaternion.setFromRotationMatrix(mtx); } }
+  for (const [id, m] of meshes) if (!want.has(id)) { scene.remove(m); meshes.delete(id); }
+  const f = follow && S.agents.find(a => a.id === follow); ring.visible = !!f; if (f) { to3(posOf(f), GR + .03, ring.position); ring.lookAt(0, 0, 0); ring.scale.setScalar((close ? 1 : 2.2) + Math.sin(time * 4) * .1); } }
+function slowVisual() { const early = S.stage < 2 ? 0 : S.stage === 2 ? Math.min(1, S.st / 10) : 1;
+  atm.material.uniforms.col.value.setRGB(lerp(1, .45, early), lerp(.62, .7, early), lerp(.35, 1, early)); if (S.dis.dark > .1) atm.material.uniforms.col.value.lerp(new THREE.Color(.25, .2, .2), S.dis.dark * .8);
+  amb.intensity = .6 * (1 - S.dis.dark * .5); sun.intensity = 2.3 * (1 - S.dis.dark * .7);
+  if (S.stage < 4) { setPlates(S.ma); updGrid(); } paintEarth(); fxPts(); }
 
 /* ───────── 介面 ───────── */
-function yrsText() { const st = STAGES[S.stage], p = progress(); const y = st.y[0] - (st.y[0] - st.y[1]) * clamp(p, 0, 1); return y <= .0001 ? '現在' : y >= 1 ? `${y.toFixed(1)} 億年前` : `${Math.max(1, Math.round(y * 10000))} 萬年前`; }
-function progress() { const s = S.stage; return s === 0 ? S.micro / .95 : s === 1 ? S.o2 : s === 2 ? S.st / 12 : s === 3 ? (S.st < 15 ? S.st / 15 * .2 : .2 + S.co2 * .8) : s === 4 ? S.st / 300 : s === 5 ? S.st / 200 : S.st / 2400; }
-let cardTO = 0; function showCard(k) { const s = STAGES[k]; $('#cardY').textContent = `${s.y[0]} 億年前`; $('#cardT').textContent = s.t; $('#cardP').textContent = s.p; $('#card').classList.add('on'); clearTimeout(cardTO); cardTO = setTimeout(() => $('#card').classList.remove('on'), 5200); }
-function disCard(t, p, nat) { $('#cardY').textContent = nat ? '大自然' : '你按下去的'; $('#cardT').textContent = t; $('#cardP').textContent = p; $('#card').classList.add('on'); clearTimeout(cardTO); cardTO = setTimeout(() => $('#card').classList.remove('on'), 4800); note(`${t}來了`, 'dis'); }
-const TQ = []; function note(t, k) { const el = document.createElement('div'); el.className = 'toast pill ' + (k || ''); el.textContent = t; const box = $('#toasts'); box.prepend(el); while (box.children.length > 3) box.lastChild.remove(); setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 600); }, 4500); TQ.push(t); if (TQ.length > 50) TQ.shift(); }
-function ui() { const s = S.stage, st = STAGES[s]; $('#eraT').textContent = `${yrsText()}・${st.t}`;
+function progress() { const s = S.stage; return s === 0 ? S.micro / .95 : s === 1 ? S.o2 : s === 2 ? S.st / 14 : s === 3 ? (S.st < 15 ? S.st / 15 * .2 : .2 + S.co2 * .8) : 1 - S.ma / 635; }
+let cardTO = 0; function bigCard(y, t, p) { $('#cardY').textContent = y; $('#cardT').textContent = t; $('#cardP').textContent = p; $('#card').classList.add('on'); clearTimeout(cardTO); cardTO = setTimeout(() => $('#card').classList.remove('on'), 5600); }
+function disCard(t, p, nat) { bigCard(nat ? '大自然' : '你按下去的', t, p); note(`${t}來了`, 'dis'); }
+const TQ = []; function note(t, k) { const el = document.createElement('div'); el.className = 'toast pill ' + (k || ''); el.textContent = t; const box = $('#toasts'); box.prepend(el); while (box.children.length > 3) box.lastChild.remove(); setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 600); }, 4500); TQ.push(t); if (TQ.length > 60) TQ.shift(); }
+function ui() { const s = S.stage; $('#eraT').textContent = s <= 3 ? `${maText(S.ma)}・${STAGES[s].t}` : `${maText(S.ma)}・${eraOf(S.ma)}`;
   let gl = '', gv = 0; const alive = S.species.filter(x => x.ann && x.n > 0).length;
-  if (s === 0) { gl = '微生物'; gv = S.micro / .95; } else if (s === 1) { gl = '氧氣'; gv = S.o2; } else if (s === 2) { gl = '天空'; gv = S.st / 12; } else if (s === 3) { gl = S.st < 15 ? '結冰中' : '火山把地球暖回來'; gv = S.st < 15 ? S.ice : S.co2; }
-  else if (s === 4) { gl = `海裡 ${counts.sea} 隻・${alive} 種`; gv = S.st / 300; } else if (s === 5) { let g = 0; for (const k of LAND) g += S.plant[k] > .2 ? 1 : 0; gl = `島上的綠色 ${Math.round(g / LAND.length * 100)}%・等動物爬上岸`; gv = g / LAND.length; }
+  if (s === 0) { gl = '微生物'; gv = S.micro / .95; } else if (s === 1) { gl = '氧氣'; gv = S.o2; } else if (s === 2) { gl = '天空'; gv = S.st / 14; } else if (s === 3) { gl = S.st < 15 ? '結冰中' : '火山把地球暖回來'; gv = S.st < 15 ? S.ice : S.co2; }
   else { gl = `海裡 ${counts.sea}・陸上 ${counts.land}・現存 ${alive} 種`; gv = -1; }
   $('#goalL').textContent = gl; $('#goal .bar').style.display = gv < 0 ? 'none' : ''; $('#goalB').style.width = Math.round(clamp(gv, 0, 1) * 100) + '%';
-  $('#eraS').textContent = s === 1 && bell(S.sun, .65, .32) < .6 ? (S.sun < .65 ? '陽光太少，藍綠藻長得很慢' : '陽光太強，藍綠藻曬傷了') : s === 1 && bell(effTemp(), .1, .75) < .6 ? (effTemp() < 0 ? '太冷了，藍綠藻長不動' : '太熱了，藍綠藻長不動') : S.dis.dark > .3 ? '灰塵遮住太陽，草長不出來' : S.dis.ice > .3 ? '冰河期：越來越冷' : S.dis.dry > .3 ? '乾旱：很久沒下雨' : '';
-  const b = $('#bSp'); if (s === 3) { b.style.display = ''; const cd = Math.ceil(CD.vol - nowS()); b.textContent = cd > 0 ? `火山 ${cd}` : '火山噴發'; b.disabled = cd > 0 || S.st < 15; b.classList.toggle('hot', !b.disabled); } else if (s >= 6) { b.style.display = ''; b.textContent = '災難'; b.disabled = false; b.classList.remove('hot'); } else b.style.display = 'none';
+  const T = S.temp * .5; $('#eraS').textContent = s === 1 && bell(S.sun, .65, .32) < .6 ? (S.sun < .65 ? '陽光太少，藍綠藻長得很慢' : '陽光太強，藍綠藻曬傷了') : s <= 1 && bell(T, .05, .4) < .6 ? (T < 0 ? '太冷了，長不動' : '太熱了，長不動') : S.dis.dark > .3 ? '灰塵遮住太陽，草長不出來' : S.dis.ice > .3 ? '冰河期：越來越冷' : S.dis.dry > .3 ? '乾旱：很久沒下雨' : s >= 4 && S.ma > 470 ? '陸地上還沒有植物' : s >= 4 && !S.ev.land ? (S.ma > 375 ? '植物在長，動物還在海裡' : '等一隻腳夠長的動物爬上岸') : '';
+  const b = $('#bSp'); if (s === 3) { b.style.display = ''; const cd = Math.ceil(CD.vol - nowS()); b.textContent = cd > 0 ? `火山 ${cd}` : '火山噴發'; b.disabled = cd > 0 || S.st < 15; b.classList.toggle('hot', !b.disabled); } else if (S.ev.land) { b.style.display = ''; b.textContent = '災難'; b.disabled = false; b.classList.remove('hot'); } else b.style.display = 'none';
   $('#bDex').style.display = s >= 4 ? '' : 'none'; $('#bSpeed').textContent = ['▶ 1倍', '▶▶ 5倍', '▶▶▶ 20倍'][speedI]; if (follow) selUI(true); }
 const bars = (l, v) => `<span>${l}</span><div class="gb"><i style="width:${Math.round(clamp(v, 0, 1) * 100)}%"></i></div>`;
-function selUI(soft) { const el = $('#sel'), a = follow && S.agents.find(b => b.id === follow); if (!a) { el.classList.remove('on'); S.lastSp = 0; return; } S.lastSp = a.sp; let sp = spOf(a.sp); while (!sp.ann && sp.parent && spOf(sp.parent)) sp = spOf(sp.parent); const par = sp.parent && spOf(sp.parent), g = a.g;
-  const html = `<button class="x" data-act="unsel">×</button><h3>${esc(sp.name)}</h3><div class="sub">${a.hab === 'sea' ? '住在海裡' : '住在陸上'}・第 ${a.gen} 代・${meatE(g) > .5 ? '吃肉' : plantE(g) > .5 ? (a.hab === 'sea' ? '吃海裡浮游的東西' : '吃草') : '什麼都吃'}${par ? `・從${esc(par.name)}變來` : '・最早的祖先'}</div>
+function selUI(soft) { const el = $('#sel'), a = follow && S.agents.find(b => b.id === follow); if (!a) { el.classList.remove('on'); S.lastSp = 0; return; } S.lastSp = a.sp;
+  let sp = spOf(a.sp); while (!sp.ann && sp.parent && spOf(sp.parent)) sp = spOf(sp.parent); const par = sp.parent && spOf(sp.parent), g = a.g, k = cellOf(posOf(a));
+  const html = `<button class="x" data-act="unsel">×</button><h3>${esc(sp.name)}</h3><div class="sub">${esc(placeName(k))}・第 ${a.gen} 代・${meatE(g) > .5 ? '吃肉' : plantE(g) > .5 ? (a.hab === 'sea' ? '吃海裡浮游的東西' : '吃草') : '什麼都吃'}${par ? `・從${esc(par.name)}變來` : '・最早的祖先'}</div>
   <div class="gl">${bars('體型', g.size / 3)}${bars('速度', g.speed)}${bars('吃肉', g.diet)}${a.hab === 'land' ? bars('毛', g.fur) : ''}${bars(a.hab === 'sea' ? '硬殼' : '背刺', g.shell)}${bars(a.hab === 'sea' ? '鰭腳' : '腳', g.limb)}${bars('視力', g.sight)}${a.hab === 'land' ? bars('脖子', g.neck) : ''}${bars('體力', a.e / g.size)}</div>`;
-  if (!soft || el.dataset.h !== String(a.id)) { el.innerHTML = html; el.dataset.h = a.id; } else el.querySelector('.gl').outerHTML = html.slice(html.indexOf('<div class="gl">'));
+  if (!soft || el.dataset.h !== String(a.id)) { el.innerHTML = html; el.dataset.h = a.id; } else { el.querySelector('.sub').outerHTML = html.slice(html.indexOf('<div class="sub">'), html.indexOf('<div class="gl">')).trim(); el.querySelector('.gl').outerHTML = html.slice(html.indexOf('<div class="gl">')); }
   el.classList.add('on'); }
 const sheet = h => { $('#sheet').innerHTML = h; $('#sheet').classList.add('on'); $('#mask').classList.add('on'); };
 const closeSheet = () => { $('#sheet').classList.remove('on'); $('#mask').classList.remove('on'); };
 function envSheet() { const s = S.stage; sheet(`<h2>環境</h2>
   <div class="sl"><label>陽光<span id="vSun"></span></label><input type="range" min="0" max="1" step=".01" value="${S.sun}" data-k="sun"></div>
   <div class="sl"><label>溫度<span id="vTemp"></span></label><input type="range" min="-1" max="1" step=".01" value="${S.temp}" data-k="temp"></div>
-  ${s >= 5 ? `<div class="sl"><label>雨量<span id="vRain"></span></label><input type="range" min="0" max="1" step=".01" value="${S.rain}" data-k="rain"></div>` : ''}
-  <div class="small" style="font-size:13px;color:#7a6a5c">${s <= 1 ? '藍綠藻喜歡陽光多一點、溫度剛好的海。' : s >= 5 ? '雨多草就長得好；冷一點，毛多的動物比較吃香。' : '溫度會影響海裡的食物有多少。'}</div>`); envLabels(); }
+  ${s >= 4 ? `<div class="sl"><label>雨量<span id="vRain"></span></label><input type="range" min="0" max="1" step=".01" value="${S.rain}" data-k="rain"></div>` : ''}
+  <div style="font-size:13px;color:#7a6a5c">${s <= 1 ? '藍綠藻喜歡陽光多一點、溫度剛好的海。' : '整顆地球變冷，冰就從兩極往外長；變熱，沙漠和雨林會變大。'}</div>`); envLabels(); }
 function envLabels() { const w = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))]; const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
   set('#vSun', w(S.sun, ['很暗', '偏暗', '剛好', '很亮', '刺眼'])); set('#vTemp', w((S.temp + 1) / 2, ['很冷', '偏冷', '剛好', '偏熱', '很熱'])); set('#vRain', w(S.rain, ['幾乎不下', '少', '剛好', '多', '一直下'])); }
 function disSheet() { const t = nowS(), cd = k => Math.max(0, Math.ceil(CD[k] - t));
-  sheet(`<h2>災難</h2><button class="big" data-act="dIce" ${cd('ice') ? 'disabled' : ''}>冰河期${cd('ice') ? `（${cd('ice')} 秒後）` : ''}<small>變冷很久。沒有毛的會撐不住。</small></button>
-  <button class="big" data-act="dDry" ${cd('dry') ? 'disabled' : ''}>乾旱${cd('dry') ? `（${cd('dry')} 秒後）` : ''}<small>很久不下雨，草會枯。</small></button>
+  sheet(`<h2>災難</h2><button class="big" data-act="dIce" ${cd('ice') ? 'disabled' : ''}>冰河期${cd('ice') ? `（${cd('ice')} 秒後）` : ''}<small>冰從兩極往赤道長。沒有毛的會撐不住。</small></button>
+  <button class="big" data-act="dDry" ${cd('dry') ? 'disabled' : ''}>乾旱${cd('dry') ? `（${cd('dry')} 秒後）` : ''}<small>很久不下雨，沙漠變大、草會枯。</small></button>
   <button class="big" data-act="dMet" ${cd('met') || meteor ? 'disabled' : ''}>隕石${cd('met') ? `（${cd('met')} 秒後）` : ''}<small>最大的災難。大部分的物種會消失。</small></button>
   <div style="font-size:13px;color:#7a6a5c">不按的話，大自然也會自己來。</div>`); }
 let thumbR = null; const thumbs = new Map();
@@ -408,37 +461,40 @@ function thumb(sp) { if (thumbs.has(sp.id)) return thumbs.get(sp.id); try { if (
     const bs = m.geometry.boundingSphere, c = new THREE.PerspectiveCamera(30, 1, .01, 50); c.position.set(bs.center.x + .4, bs.center.y + bs.radius * .9, bs.center.z + bs.radius * 3.6); c.lookAt(bs.center); thumbR.render(s, c); const u = thumbR.domElement.toDataURL(); thumbs.set(sp.id, u); return u; } catch (e) { return ''; } }
 function dexSheet() { const list = S.species.filter(s => s.ann).sort((a, b) => (b.n > 0) - (a.n > 0) || b.id - a.id);
   sheet(`<h2>圖鑑・${list.length} 種（現存 ${list.filter(s => s.n > 0).length}）</h2>${list.map(sp => { const par = sp.parent && spOf(sp.parent);
-    return `<div class="dx${sp.n ? '' : ' ext'}" data-act="dexGo" data-id="${sp.id}"><img src="${thumb(sp)}" alt=""><div><b>${esc(sp.name)}</b><br>${sp.n ? `現在 ${sp.n} 隻・${sp.hab === 'sea' ? '海裡' : '陸上'}` : `已滅絕（${esc(sp.died || '')}）`}<br>${par ? `從${esc(par.name)}變來` : '最早的祖先'}・${esc(sp.born)}出現${sp.first ? '<br>第一種爬上岸的動物' : ''}</div></div>`; }).join('')}`); }
+    return `<div class="dx${sp.n ? '' : ' ext'}" data-act="dexGo" data-id="${sp.id}"><img src="${thumb(sp)}" alt=""><div><b>${esc(sp.name)}</b><br>${sp.n ? `現在 ${sp.n} 隻・${sp.hab === 'sea' ? '海裡' : '陸上'}` : `已滅絕（${esc(sp.died || '')}）`}<br>${par ? `從${esc(par.name)}變來` : '最早的祖先'}・${esc(sp.born)}${sp.where ? `・${esc(sp.where)}` : ''}${sp.first ? '<br>第一種爬上岸的動物' : ''}</div></div>`; }).join('')}`); }
 const ACT = {
   speed: () => { speedI = (speedI + 1) % SPEEDS.length; ui(); },
   env: envSheet, close: closeSheet, unsel: () => { follow = 0; S.lastSp = 0; selUI(); },
   special: () => S.stage === 3 ? volcano() : disSheet(),
   dex: dexSheet,
-  dexGo: d => { const sp = spOf(+d.id); if (!sp || !sp.n) return; const a = S.agents.find(b => b.sp === sp.id); closeSheet(); follow = a.id; camS.r = Math.min(camS.r, 20); selUI(); },
+  dexGo: d => { const sp = spOf(+d.id); if (!sp || !sp.n) return; const a = S.agents.find(b => b.sp === sp.id); closeSheet(); follow = a.id; camS.r = Math.min(camS.r, GR + 5); selUI(); },
   dIce: () => { closeSheet(); trigIce(); ui(); }, dDry: () => { closeSheet(); trigDry(); ui(); }, dMet: () => { closeSheet(); trigMet(); ui(); },
-  begin: () => { $('#start').style.display = 'none'; started = true; showCard(S.stage); ui(); },
-  newGame: d => { if (!d.sure) { const b = document.querySelector('[data-act=newGame]'); b.dataset.sure = 1; b.textContent = '再按一次，從頭開始'; return; } S = fresh(); for (const [, m] of meshes) scene.remove(m); meshes.clear(); GEO.clear(); thumbs.clear(); follow = 0; save(); ACT.begin(); },
+  begin: () => { $('#start').style.display = 'none'; started = true; if (S.stage <= 3) { const s = STAGES[S.stage]; bigCard(maText(S.ma), s.t, s.p); } else bigCard(maText(S.ma), eraOf(S.ma), '繼續上次的地球。'); ui(); },
+  newGame: d => { if (!d.sure) { const b = document.querySelector('[data-act=newGame]'); b.dataset.sure = 1; b.textContent = '再按一次，從頭開始'; return; } S = fresh(); for (const [, m] of meshes) scene.remove(m); meshes.clear(); GEO.clear(); thumbs.clear(); follow = 0; plateMa = -1; setPlates(S.ma); updGrid(true); slowVisual(); save(); ACT.begin(); },
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && ACT[el.dataset.act]) ACT[el.dataset.act](el.dataset, el); });
 $('#sheet').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { S[k] = +e.target.value; envLabels(); } });
 
 /* ───────── 存檔 ───────── */
-function save() { try { const o = { ...S, food: Array.from(S.food, v => +v.toFixed(3)), plant: Array.from(S.plant, v => +v.toFixed(3)), agents: S.agents.map(a => ({ ...a, tgt: 0 })) }; lsSet(SAVE, JSON.stringify(o)); } catch (e) {} }
-function load() { const t = lsGet(SAVE); if (!t) return false; try { const o = JSON.parse(t); if (o.v !== 1) return false; const f = fresh(); Object.assign(f, o); f.food = Float32Array.from(o.food || []); f.plant = Float32Array.from(o.plant || []); if (f.food.length !== NC) f.food = new Float32Array(NC); if (f.plant.length !== NC) f.plant = new Float32Array(NC); f.dis = { ...fresh().dis, ...o.dis }; S = f; return true; } catch (e) { return false; } }
-setInterval(save, 8000); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
+const r4 = v => Math.round(v * 1e4) / 1e4;
+function save() { try { const o = { ...S, food: Array.from(S.food, v => +v.toFixed(3)), plant: Array.from(S.plant, v => +v.toFixed(3)), agents: S.agents.map(a => { const o = { ...a, tgt: 0 }; delete o._v; delete o._k; if (o.l) o.l = o.l.map(r4); if (o.w) o.w = o.w.map(r4); return o; }) }; lsSet(SAVE, JSON.stringify(o)); } catch (e) {} }
+function load() { const t = lsGet(SAVE); if (!t) return false; try { const o = JSON.parse(t); if (o.v !== 2) return false; const f = fresh(); Object.assign(f, o); f.food = Float32Array.from(o.food || []); f.plant = Float32Array.from(o.plant || []); if (f.food.length !== NC) f.food = new Float32Array(NC); if (f.plant.length !== NC) f.plant = new Float32Array(NC); f.dis = { ...fresh().dis, ...o.dis }; f.ev = o.ev || {}; S = f; return true; } catch (e) { return false; } }
+setInterval(() => started && save(), 8000); document.addEventListener('visibilitychange', () => { if (document.hidden && started) save(); }); addEventListener('pagehide', () => started && save());
 
 /* ───────── 開始 ───────── */
 let started = false;
-const had = load();
-$('#stBtns').innerHTML = had ? `<button data-act="begin">繼續</button><br><button class="sm" data-act="newGame">從頭開始</button>` : `<button data-act="begin">開始</button>`;
 let last = performance.now(), acc = 0, uiT = 0, slowT = 0; const STEP = .1;
 function frame(now) { const dtR = Math.min(.1, (now - last) / 1000); last = now;
   if (started) { acc += dtR * SPEEDS[speedI]; let n = 0; while (acc >= STEP && n < 6) { simStep(STEP); acc -= STEP; n++; } if (n >= 6) acc = 0; }
-  if (meteor) { meteor.t += dtR; const t = Math.min(1, meteor.t / 1.6); metMesh.visible = true; metMesh.position.set(meteor.x + 40 * (1 - t), height(meteor.x, meteor.z) + 60 * (1 - t), meteor.z - 20 * (1 - t)); metMesh.rotation.x += dtR * 5; if (t >= 1) { metMesh.visible = false; metHit(); meteor = null; } }
-  slowT -= dtR; if (slowT <= 0) { slowT = .4; slowVisual(); }
+  if (meteor) { meteor.t += dtR; const t = Math.min(1, meteor.t / 1.6); metMesh.visible = true; to3(meteor.v, GR + 30 * (1 - t), metMesh.position); metMesh.rotation.x += dtR * 5; if (t >= 1) { metMesh.visible = false; metHit(); meteor = null; } }
+  slowT -= dtR; if (slowT <= 0) { slowT = .5; slowVisual(); }
   uiT -= dtR; if (uiT <= 0 && started) { uiT = .3; ui(); }
   drawAgents(now / 1000); placeCam(dtR); R.render(scene, cam); requestAnimationFrame(frame); }
-slowVisual(); requestAnimationFrame(frame);
+(async () => { const img = new Image(); img.src = 'plates.png'; await img.decode(); const c = document.createElement('canvas'); c.width = PW; c.height = PH; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, PW, PH).data;
+  PID = new Uint8Array(PW * PH); PDS = new Uint8Array(PW * PH); for (let i = 0; i < PW * PH; i++) { PID[i] = d[i * 4]; PDS[i] = d[i * 4 + 1]; }
+  const had = load(); setPlates(S.ma); updGrid(true); slowVisual();
+  $('#stBtns').innerHTML = had ? `<button data-act="begin">繼續</button><br><button class="sm" data-act="newGame">從頭開始</button>` : `<button data-act="begin">開始</button>`;
+  requestAnimationFrame(frame); window.__evo.ready = true; })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__evo = { spGeo, get S() { return S; }, set S(v) { S = v; }, simStep, goStage, trigIce, trigDry, trigMet, volcano, pick, spOf, dexSheet, ACT, meshes, cam, camS, get follow() { return follow; }, set follow(v) { follow = v; selUI(); }, setSpeed: i => { speedI = i; ui(); }, notes: TQ, save, load, CD };
+window.__evo = { landAt, spGeo, get S() { return S; }, set S(v) { S = v; }, simStep, goStage, trigIce, trigDry, trigMet, volcano, pick, spOf, dexSheet, ACT, meshes, cam, camS, get follow() { return follow; }, set follow(v) { follow = v; selUI(); }, setSpeed: i => { speedI = i; ui(); }, notes: TQ, save, load, CD, cP, cB, BIO, NC, posOf, cellOf, setPlates, updGrid, paintEarth };
 </script></body></html>
