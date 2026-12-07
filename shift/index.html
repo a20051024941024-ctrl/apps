@@ -152,7 +152,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 <div id="cheer"><img alt=""></div>
 <script>
 'use strict';
-const VER = '1796612923';
+const VER = '1796613204';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 
 /* ---------- 小工具 ---------- */
@@ -182,7 +182,7 @@ function clean(j) {   // 讀進來的資料先檢查，壞的丟掉
   const sid = x => String(x == null ? '' : x).replace(/[^\w-]/g, '').slice(0, 24);
   if (!j || j.v !== 1 || !Array.isArray(j.places) || !Array.isArray(j.shifts)) return null;
   const o = blank(), T = /^\d\d:\d\d$/, D = /^\d{4}-\d\d-\d\d$/;
-  o.places = j.places.filter(p => p && p.id && typeof p.name === 'string' && p.rate > 0).map(p => ({ id: sid(p.id), name: p.name.slice(0, 12), rate: +p.rate, cycle: CYC[p.cycle] ? p.cycle : 'd10', brk: Math.max(0, +p.brk || 0), color: (+p.color || 0) % COLORS.length, ot: otOk(p.ot) }));
+  o.places = j.places.filter(p => p && p.id && typeof p.name === 'string' && p.rate > 0).map(p => ({ id: sid(p.id), name: p.name.slice(0, 12), rate: +p.rate, cycle: CYC[p.cycle] ? p.cycle : 'd10', brk: Math.max(0, +p.brk || 0), color: (+p.color || 0) % COLORS.length, ot: otOk(p.ot), ins: Math.min(9999, Math.max(0, Math.round(+p.ins || 0))) }));
   o.shifts = j.shifts.filter(s => s && s.id && D.test(s.d) && (T.test(s.s) || (!s.s && s.m > 0)) && (!s.e || T.test(s.e)) && s.r > 0).map(s => { const hm = s.s ? 0 : Math.min(1440, Math.round(+s.m)), x = { id: sid(s.id), d: s.d, p: sid(s.p), s: s.s || '', e: hm ? '' : s.e || '', r: +s.r, b: hm ? 0 : Math.max(0, +s.b || 0), n: String(s.n || '').slice(0, 30), st: s.st === 'cancel' ? 'cancel' : hm || (s.st === 'done' && s.e) ? 'done' : 'plan' }; if (hm) x.m = hm; return x; });   // e 空的＝只記了幾點上班；s 空的、有 m＝只記了那天做幾分鐘
   if (j.pays && typeof j.pays === 'object') for (const k in j.pays) { const p = j.pays[k]; if (p && p.amt >= 0) o.pays[k] = { amt: +p.amt, at: String(p.at || ''), n: String(p.n || '').slice(0, 40) }; }
   o.goal = Math.max(0, +j.goal || 0); o.last = j.last && j.last.p ? { p: sid(j.last.p), s: T.test(j.last.s) ? j.last.s : '', e: T.test(j.last.e) ? j.last.e : '' } : null;
@@ -229,13 +229,17 @@ function otAdd(sh, mf = mins) {   /* 加班多出來的錢：同一天、同一�
   const t1 = Math.max(0, Math.min(b, 600) - Math.min(a, 600)), t2 = Math.max(0, b - Math.max(a, 600));
   return Math.round((t1 * (ot[0] - 1) + t2 * (ot[1] - 1)) / 60 * sh.r); }
 const otTxt = n => n ? `（含加班多的 ${money(n)} 元）` : '';
-const payOf = sh => Math.round(mins(sh) / 60 * sh.r) + otAdd(sh);
+function insCut(sh) {   /* 勞健保：有上班的那天扣一次，算在那天、那個場地的第一班上 */
+  const pl = P(sh.p), n = pl && pl.ins; if (!n || sh.st === 'cancel') return 0; if (!sh.d) return n;
+  const L = S.shifts.filter(x => x.d === sh.d && x.p === sh.p && x.st !== 'cancel').sort((a, b) => a.s.localeCompare(b.s) || a.id.localeCompare(b.id)); return L[0] === sh ? n : 0; }
+const cutTxt = sh => { const n = insCut(sh); return otTxt(otAdd(sh)) + (n ? `（已扣勞健保 ${money(n)} 元）` : ''); };
+const payOf = sh => Math.max(0, Math.round(mins(sh) / 60 * sh.r) + otAdd(sh) - insCut(sh));
 const SLOT = ['早上', '中午', '下午'], slot = sh => { if (!sh.s) return 3; const m = toMin(sh.s); return m < 630 ? 0 : m < 900 ? 1 : 2; };   // 幾點上班分三種：10:30 前、15:00 前、15:00 以後
 function estMins(sh) {   // 還沒填下班時間：拿自己在同一個場地、同一種時段做完的班平均一下；沒有就回 0
   if (!EST) { EST = {}; for (const x of S.shifts) if (x.st === 'done' && mins(x) > 0) for (const k of [x.p + '|' + slot(x), x.p]) { const o = EST[k] = EST[k] || [0, 0]; o[0] += mins(x); o[1]++; } }
   const o = EST[sh.p + '|' + slot(sh)] || EST[sh.p]; return o ? Math.round(o[0] / o[1] / 15) * 15 : 0; }
 const estM = sh => sh.e ? mins(sh) : estMins(sh);
-const estP = sh => Math.round(estM(sh) / 60 * sh.r) + otAdd(sh, estM);
+const estP = sh => { const b = Math.round(estM(sh) / 60 * sh.r); return b ? Math.max(0, b + otAdd(sh, estM) - insCut(sh)) : 0; };
 const live = sh => sh.st !== 'cancel';
 const startDT = sh => { const d = pd(sh.d); d.setMinutes(toMin(sh.s)); return d; };
 const endDT = sh => { const d = pd(sh.d), a = toMin(sh.s), b = toMin(sh.e); d.setMinutes(b + (b <= a ? 1440 : 0)); return d; };
@@ -262,9 +266,10 @@ const owed = g => g.pay ? Math.max(0, g.due - g.pay.amt) : g.due;
 function monthSum(ym) { const o = { done: 0, plan: 0, nd: 0, np: 0, md: 0, mp: 0, nc: 0, ne: 0, nu: 0 };
   for (const sh of S.shifts) { if (!sh.d.startsWith(ym)) continue; if (!live(sh)) { o.nc++; continue; } const p = estP(sh), m = estM(sh); if (sh.st === 'done') { o.done += p; o.nd++; o.md += m; } else { o.plan += p; o.np++; o.mp += m; if (!sh.e) m ? o.ne++ : o.nu++; } } return o; }
 function detailText(g) { const L = [`【${(P(g.p) || {}).name || '場地'}】${perLabel(g.per)}`];
-  for (const sh of g.done) L.push(`${mdw(sh.d)}${sh.s ? ` ${sh.s}–${sh.e}` : ''}　${hrs(mins(sh))} 小時　${money(payOf(sh))} 元${otTxt(otAdd(sh))}`);
+  for (const sh of g.done) L.push(`${mdw(sh.d)}${sh.s ? ` ${sh.s}–${sh.e}` : ''}　${hrs(mins(sh))} 小時　${money(payOf(sh))} 元${cutTxt(sh)}`);
   const rates = [...new Set(g.done.map(sh => sh.r))];
   L.push(`共 ${g.done.length} 班 ${hrs(g.mins)} 小時${rates.length === 1 ? `（時薪 ${money(rates[0])} 元）` : ''}，應領 ${money(g.due)} 元`);
+  const cut = g.done.reduce((a, sh) => a + insCut(sh), 0); if (cut) L.push(`（已經扣掉勞健保 ${money(cut)} 元）`);
   if (g.pay && g.pay.amt !== g.due) L.push(`實領 ${money(g.pay.amt)} 元，${g.pay.amt < g.due ? '少' : '多'} ${money(Math.abs(g.pay.amt - g.due))} 元`);
   return L.join('\n'); }
 
@@ -295,7 +300,7 @@ function render() { $('#hdrDate').textContent = mdw(today()); ({ home: renderHom
 function dots() { const n = pending().length, a = $('#dotHome'); a.hidden = !n; a.textContent = n;
   const m = groups().filter(g => (g.over && g.due > 0 && !g.pay) || (g.pay && g.pay.amt < g.due)).length, b = $('#dotPay'); b.hidden = !m; b.textContent = m; }
 function row(sh, o = {}) { const op = !sh.e && !sh.m, cross = !op && !sh.m && toMin(sh.e) <= toMin(sh.s), ep = op ? estP(sh) : 0;
-  return `<div class="row${live(sh) ? '' : ' off'}" data-edit="${sh.id}"><i class="bar" style="background:${pcolor(sh)}"></i><div class="rt"><b>${o.noPlace ? mdw(sh.d) : (o.noDate ? '' : mdw(sh.d) + '　') + esc(pname(sh))}</b><span>${sh.m ? `${hrs(sh.m)} 小時` : op ? `${sh.s} 上班　下班時間還沒填` : `${sh.s}–${sh.e}${cross ? '（隔天）' : ''}　${hrs(mins(sh))} 小時${sh.b ? `（已扣休息 ${sh.b} 分）` : ''}`}${op ? '' : otTxt(otAdd(sh))}${sh.n ? '　' + esc(sh.n) : ''}</span></div><div class="rm">${!live(sh) ? '<em class="tag grey">取消了</em>' : op ? (ep ? `<b>${money(ep)}</b><small>元</small><em class="tag grey">大約</em>` : '<em class="tag grey">下班後算</em>') : `<b>${money(payOf(sh))}</b><small>元</small>${sh.st === 'done' ? '<em class="tag ok">做完</em>' : ''}`}</div></div>`; }
+  return `<div class="row${live(sh) ? '' : ' off'}" data-edit="${sh.id}"><i class="bar" style="background:${pcolor(sh)}"></i><div class="rt"><b>${o.noPlace ? mdw(sh.d) : (o.noDate ? '' : mdw(sh.d) + '　') + esc(pname(sh))}</b><span>${sh.m ? `${hrs(sh.m)} 小時` : op ? `${sh.s} 上班　下班時間還沒填` : `${sh.s}–${sh.e}${cross ? '（隔天）' : ''}　${hrs(mins(sh))} 小時${sh.b ? `（已扣休息 ${sh.b} 分）` : ''}`}${op ? '' : cutTxt(sh)}${sh.n ? '　' + esc(sh.n) : ''}</span></div><div class="rm">${!live(sh) ? '<em class="tag grey">取消了</em>' : op ? (ep ? `<b>${money(ep)}</b><small>元</small><em class="tag grey">大約</em>` : '<em class="tag grey">下班後算</em>') : `<b>${money(payOf(sh))}</b><small>元</small>${sh.st === 'done' ? '<em class="tag ok">做完</em>' : ''}`}</div></div>`; }
 function mascot() { const t = today(), h = NOW().getHours(), td = S.shifts.filter(sh => sh.d === t && live(sh));
   if (!S.shifts.length) return 1;
   if (pending().length) return 8;
@@ -347,7 +352,7 @@ function renderPay() { const G = groups(), A = G.filter(g => g.due > 0 && !g.pay
   if (C.length) h += '<div class="sec">已經領到</div>' + C.slice(0, 12).map(gcard).join('');
   $('#main').innerHTML = h; }
 
-function renderSet() { $('#main').innerHTML = `<div class="card"><h3>場地</h3>${S.places.map(p => `<div class="row" data-act="place" data-id="${p.id}"><i class="bar" style="background:${COLORS[p.color % COLORS.length]}"></i><div class="rt"><b>${esc(p.name)}</b><span>時薪 ${money(p.rate)} 元　${CYC[p.cycle]}${p.brk ? `　休息扣 ${p.brk} 分` : ''}${p.ot ? `　加班 ×${p.ot[0]}、×${p.ot[1]}` : ''}</span></div><div class="rm muted">›</div></div>`).join('') || '<div class="empty">還沒有場地。</div>'}<button class="btn ghost wide" data-act="place">加一個場地</button></div>
+function renderSet() { $('#main').innerHTML = `<div class="card"><h3>場地</h3>${S.places.map(p => `<div class="row" data-act="place" data-id="${p.id}"><i class="bar" style="background:${COLORS[p.color % COLORS.length]}"></i><div class="rt"><b>${esc(p.name)}</b><span>時薪 ${money(p.rate)} 元　${CYC[p.cycle]}${p.brk ? `　休息扣 ${p.brk} 分` : ''}${p.ot ? `　加班 ×${p.ot[0]}、×${p.ot[1]}` : ''}${p.ins ? `　勞健保一天扣 ${money(p.ins)}` : ''}</span></div><div class="rm muted">›</div></div>`).join('') || '<div class="empty">還沒有場地。</div>'}<button class="btn ghost wide" data-act="place">加一個場地</button></div>
   <div class="card"><h3>這個月想賺多少</h3><div class="inl"><input id="goal" type="number" inputmode="numeric" placeholder="不設定就留空" value="${S.goal || ''}"><button class="btn sm" data-act="goal">存</button></div><div class="small muted" style="margin-top:6px">首頁會顯示離目標還差多少。</div></div>
   <div class="card"><h3>備份</h3><div class="small muted">記錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機就會不見，偶爾備份一下。</div><div class="btns"><button class="btn sm ghost" data-act="exp">下載備份檔</button><button class="btn sm ghost" data-act="expCopy">複製備份文字</button></div><div class="btns"><button class="btn sm ghost" data-act="imp">從備份檔還原</button><button class="btn sm ghost" data-act="impText">貼上備份文字還原</button></div><input id="impFile" type="file" accept=".json,application/json,text/plain" hidden></div>
   <div class="card"><h3>帳號（可不用）</h3>${ME ? `<div class="small muted">已登入：<b style="color:var(--ink)">${esc((ME.user_metadata || {}).login || '')}</b>。改了東西會自己存到雲端；換手機用同一個名稱和密碼登入，記錄就回來了。</div><div class="btns"><button class="btn sm ghost" data-act="acSync">現在同步</button><button class="btn sm ghost" data-act="acOut">登出</button></div>` : `<div class="small muted">不登入也能用。想換手機也看得到記錄，才需要帳號。名稱和密碼自己取，不用信箱；密碼忘了沒辦法找回來，要記好。</div><label>名稱<input id="aN" type="text" maxlength="20" autocomplete="username" autocapitalize="off"></label><label>密碼（至少 6 個字）<span class="inl" style="margin-top:4px"><input id="aP" type="password" maxlength="40" autocomplete="current-password"><button type="button" class="btn sm ghost" data-act="acEye">看密碼</button></span></label><div class="btns"><button class="btn sm" data-act="acNew">第一次用，建立帳號</button><button class="btn sm ghost" data-act="acIn">已經有帳號，登入</button></div>`}</div>
@@ -393,7 +398,7 @@ function calc() { const f = F, el = $('#fCalc'); if (!f || !el) return; const dt
   if (!f.s || !(f.r > 0)) { el.textContent = '填好幾點上班和時薪，這裡會算給你看。'; return; }
   if (!f.e) { const m = estMins(f), p = Math.round(m / 60 * f.r); el.innerHTML = `只填幾點上班也可以，下班時間之後再補。${m ? `<br>照你之前的平均，大約 ${hrs(m)} 小時、<b>${money(p)} 元</b>${n > 1 ? `，${n} 天大約 <b>${money(p * n)} 元</b>` : ''}。` : ''}`; return; }
   if (f.s === f.e) { el.textContent = '上班和下班時間不能一樣。'; return; }
-  const m = mins(f), p = payOf(f); el.innerHTML = `${toMin(f.e) <= toMin(f.s) ? '下班比上班早，當成做到隔天。<br>' : ''}${hrs(m)} 小時 × ${money(f.r)} 元${otAdd(f) ? ' ＋加班' : ''} ＝ <b>${money(p)} 元</b>${otTxt(otAdd(f))}${n > 1 ? `<br>${n} 天一共 <b>${money(p * n)} 元</b>` : ''}`; }
+  const m = mins(f), p = payOf(f); el.innerHTML = `${toMin(f.e) <= toMin(f.s) ? '下班比上班早，當成做到隔天。<br>' : ''}${hrs(m)} 小時 × ${money(f.r)} 元${otAdd(f) ? ' ＋加班' : ''}${insCut(f) ? ' －勞健保' : ''} ＝ <b>${money(p)} 元</b>${cutTxt(f)}${n > 1 ? `<br>${n} 天一共 <b>${money(p * n)} 元</b>` : ''}`; }
 
 /* ---------- 讀班表文字：把貼進來的字讀成一班一班 ---------- */
 const WDN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 日: 0, 天: 0 }, AP = '上午|早上|凌晨|中午|下午|晚上|傍晚|早|晚';
@@ -485,6 +490,7 @@ function openPlace(id, cb) { const p = id ? P(id) : null; PF = { id: id || null,
   sheet(`<h2>${p ? '改場地' : '加場地'}</h2>
   <label>名字（自己看得懂就好）<input id="pN" type="text" maxlength="12" value="${esc(p ? p.name : '')}" placeholder="例如：A 店"></label>
   <div class="two"><label>時薪（元）<input id="pR" type="number" inputmode="numeric" value="${p ? p.rate : ''}"></label><label>休息要扣（分鐘）<input id="pB" type="number" inputmode="numeric" value="${p && p.brk ? p.brk : ''}" placeholder="0"></label></div>
+  <label>勞健保：有上班那天扣多少（元，沒有扣就不用填）<input id="pI" type="number" inputmode="numeric" value="${p && p.ins ? p.ins : ''}" placeholder="0"></label>
   <div class="lab">多久發一次薪水</div><div class="chips" id="pCyc">${Object.keys(CYC).map(k => `<button type="button" class="chip${PF.cycle === k ? ' on' : ''}" data-act="pCyc" data-c="${k}">${CYC[k]}</button>`).join('')}</div><div class="small muted" id="pCycTxt" style="margin-top:6px">${CYCTXT[PF.cycle]}</div>
   <div class="lab">一天做超過 8 小時</div><div class="chips" id="pOt"><button type="button" class="chip${PF.ot ? '' : ' on'}" data-act="pOt" data-v="0">照原本時薪</button><button type="button" class="chip${PF.ot ? ' on' : ''}" data-act="pOt" data-v="1">算加班</button></div>
   <div id="pOtBox"${PF.ot ? '' : ' hidden'}><div class="two"><label>第 9、10 小時 ×<input id="pO1" type="number" inputmode="decimal" step="0.01" value="${PF.ot ? PF.ot[0] : 1.34}"></label><label>第 11 小時以後 ×<input id="pO2" type="number" inputmode="decimal" step="0.01" value="${PF.ot ? PF.ot[1] : 1.67}"></label></div><div class="small muted" style="margin-top:6px">一般規定是 1.34 和 1.67。公司給的不一樣就改成公司的。同一天、同一個場地的班會加起來算。</div></div>
@@ -593,12 +599,13 @@ const A = {
   pCyc: (d, el) => { PF.cycle = d.c; $$('#pCyc .chip').forEach(c => c.classList.toggle('on', c === el)); $('#pCycTxt').textContent = CYCTXT[d.c]; sheetDirty = true; },
   pCol: (d, el) => { PF.color = +d.i; $$('#pCol .sw').forEach(c => c.classList.toggle('on', c === el)); sheetDirty = true; },
   pSave: () => { const name = $('#pN').value.trim(), rate = Math.round(+$('#pR').value || 0), brk = Math.max(0, Math.round(+$('#pB').value || 0)); if (!name) return toast('場地要有名字'); if (!(rate > 0)) return toast('時薪要填');
+    const ins = Math.min(9999, Math.max(0, Math.round(+$('#pI').value || 0)));
     const ot = PF.ot ? otOk([$('#pO1').value, $('#pO2').value]) : null; if (PF.ot && !ot) return toast('加班的倍數要填 1 到 5 之間');
     let p = PF.id ? P(PF.id) : null;
     if (p) { if (p.cycle !== PF.cycle && Object.keys(S.pays).some(k => k.startsWith(p.id + '|')) && !confirm('改了發薪方式，這個場地之前記的「領到了」要重新對一次。確定要改嗎？')) return;
       if (p.rate !== rate) { const fut = S.shifts.filter(sh => sh.p === p.id && sh.st === 'plan'); if (fut.length && confirm(`還沒做的 ${fut.length} 班，時薪也改成 ${rate} 元嗎？`)) fut.forEach(sh => { sh.r = rate; }); }
-      Object.assign(p, { name, rate, brk, cycle: PF.cycle, color: PF.color, ot }); }
-    else S.places.push(p = { id: uid(), name, rate, brk, cycle: PF.cycle, color: PF.color, ot });
+      Object.assign(p, { name, rate, brk, cycle: PF.cycle, color: PF.color, ot, ins }); }
+    else S.places.push(p = { id: uid(), name, rate, brk, cycle: PF.cycle, color: PF.color, ot, ins });
     save(); sheetDirty = false; const cb = PF.cb; PF = null; if (cb) cb(p.id); else { closeSheet(); render(); toast('存好了'); } },
   pDel: () => { if (S.shifts.some(sh => sh.p === PF.id)) return toast('這個場地還有記錄，不能刪。可以改名字。', 3200); if (!confirm('刪掉這個場地？')) return; S.places = S.places.filter(p => p.id !== PF.id); save(); sheetDirty = false; closeSheet(); render(); },
   /* 對帳 */
@@ -642,7 +649,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 setInterval(() => { if (!document.hidden && !sheetOpen && V.tab === 'home') render(); }, 60000);
 [2, 4, 5, 8, 17, 18, 21, 22, 23, 24].forEach(n => { new Image().src = `img/${pad(n)}.webp`; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__shift = { otAdd, get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
+window.__shift = { otAdd, insCut, get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
 render();
 if (lsGet('shift.auth')) sbInit().then(() => ME && reconcile()).then(() => { if (V.tab === 'set' || ME) render(); }).catch(() => { });   // 之前登入過：開 App 時跟雲端對一下
 try { indexedDB.deleteDatabase('shift_pic'); localStorage.removeItem('shift_pic_hide'); } catch (e) { }   // 之前放過的班表照片清掉（那個功能拿掉了）
