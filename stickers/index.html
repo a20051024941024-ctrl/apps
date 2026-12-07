@@ -73,7 +73,7 @@ textarea{min-height:90px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 'use strict';
-const VER = '1796624690';
+const VER = '1796624895';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('st_reload_' + v)) { sessionStorage.setItem('st_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
@@ -151,13 +151,13 @@ function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Pro
 const HEAD2 = `請參考我附的阿桌角色圖，畫同一個角色（髮型、衣服、臉型都一樣）。
 畫風：手繪塗鴉感，線條有點抖、粗細不均，顏色平塗，不要陰影漸層，粗黑外框，像 LINE 貼圖。
 畫面分成 2×2 四格，每格一個阿桌的動作，四格大小一樣，格子之間留白，不要畫格線。
-阿桌穿白襯衫、黑背心、紅色蝴蝶結領結、黑長褲，袖子放下來。托盤一律是深咖啡色的圓形防滑托盤：很薄很平，邊緣一圈矮矮的小邊，表面有細細的防滑紋路，不是銀色、不是金屬的。沒有戴耳機、沒有麥克風、胸前沒有名牌。
+阿桌穿白襯衫、黑背心、紅色蝴蝶結領結、黑長褲，袖子放下來。皮膚是淡淡的蜜桃膚色，跟角色圖一樣，不要太白。托盤一律是深咖啡色的圓形防滑托盤：很薄很平，邊緣一圈矮矮的小邊，表面有細細的防滑紋路，不是銀色、不是金屬的。沒有戴耳機、沒有麥克風、胸前沒有名牌。
 每一格頭都擺正、臉正對前面，不要歪頭，不要畫眉毛。兩隻眼睛永遠左右對稱、一樣大、一樣高。
 背景純白，不要畫任何文字、對話框。`;
 const HEAD1 = `請參考我附的阿桌角色圖，畫同一個角色（髮型、衣服、臉型都一樣）。
 畫風：手繪塗鴉感，線條有點抖、粗細不均，顏色平塗，不要陰影漸層，粗黑外框，像 LINE 貼圖。
 只畫一個阿桌，置中，背景純白，不要畫任何文字、對話框。
-阿桌穿白襯衫、黑背心、紅色蝴蝶結領結、黑長褲，袖子放下來。托盤一律是深咖啡色的圓形防滑托盤：很薄很平，邊緣一圈矮矮的小邊，表面有細細的防滑紋路，不是銀色、不是金屬的。沒有戴耳機、沒有麥克風、胸前沒有名牌。
+阿桌穿白襯衫、黑背心、紅色蝴蝶結領結、黑長褲，袖子放下來。皮膚是淡淡的蜜桃膚色，跟角色圖一樣，不要太白。托盤一律是深咖啡色的圓形防滑托盤：很薄很平，邊緣一圈矮矮的小邊，表面有細細的防滑紋路，不是銀色、不是金屬的。沒有戴耳機、沒有麥克風、胸前沒有名牌。
 頭擺正、臉正對前面，不要歪頭，不要畫眉毛。兩隻眼睛左右對稱、一樣大、一樣高。`;
 const newSet = title => ({ kind: 'sticker', id: 'st_' + uid(), title, chars: '阿桌', head2: HEAD2, head1: HEAD1, main: 0, at: Date.now(),
   groups: Array.from({ length: 6 }, (_, g) => ({ name: `第 ${g + 1} 張`, slots: Array.from({ length: 4 }, (_, i) => ({ t: '', c: COLS[(g * 4 + i) % COLS.length], d: '', img: null, q: -1, hist: [] })) })) });
