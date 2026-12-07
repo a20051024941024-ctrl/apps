@@ -60,7 +60,7 @@ canvas{display:block;position:fixed;inset:0}
 <script type="module">
 import * as THREE from 'three';
 
-const VER = '1796656219';
+const VER = '1796656792';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('evo_reload_' + v)) { sessionStorage.setItem('evo_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = Math.random;
@@ -123,6 +123,7 @@ const GW = 72, GH = 36, NC = GW * GH;
 const cV = [], cLat = new Float32Array(NC); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const lon = -180 + (i + .5) * 5, lat = 90 - (j + .5) * 5; cV.push(v3(lon, lat)); cLat[j * GW + i] = lat; }
 const cellOf = v => { const [lon, lat] = ll(v); return clamp(Math.floor((90 - lat) / 5), 0, GH - 1) * GW + ((Math.floor((lon + 180) / 5) % GW) + GW) % GW; };
 const NB = []; for (let k = 0; k < NC; k++) { const i = k % GW, j = (k / GW) | 0, o = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const jj = j + b; if (jj < 0 || jj >= GH) continue; o.push(jj * GW + (i + a + GW) % GW); } NB.push(o); }
+const cComp = new Int16Array(NC).fill(-1), compSize = [], isIsland = k => k >= 0 && cP[k] >= 0 && compSize[cComp[k]] <= 14;
 const cP = new Int8Array(NC).fill(-1), cCoast = new Uint8Array(NC), cMt = new Uint8Array(NC), cT = new Float32Array(NC), cHum = new Float32Array(NC), cB = new Uint8Array(NC);
 // 地形區
 const BIO = [
@@ -141,6 +142,7 @@ function updGrid(force) { const gt = gTemp(); if (!force && Math.abs(plateMa - g
   for (let k = 0; k < NC; k++) { const v = cV[k]; cP[k] = landAt(v[0], v[1], v[2]); }
   // 離海幾格
   const q = []; cCoast.fill(99); for (let k = 0; k < NC; k++) if (cP[k] < 0) { cCoast[k] = 0; q.push(k); } for (let h = 0; h < q.length; h++) { const k = q[h]; for (const n of NB[k]) if (cCoast[n] > cCoast[k] + 1) { cCoast[n] = cCoast[k] + 1; q.push(n); } }
+  cComp.fill(-1); compSize.length = 0; for (let k = 0; k < NC; k++) { if (cP[k] < 0 || cComp[k] >= 0) continue; const id = compSize.length, q = [k]; cComp[k] = id; let n = 0; for (let h = 0; h < q.length; h++) { n++; for (const m of NB[q[h]]) if (cP[m] >= 0 && cComp[m] < 0) { cComp[m] = id; q.push(m); } } compSize.push(n); }
   for (let k = 0; k < NC; k++) { cMt[k] = 0; if (cP[k] >= 0) for (const n of NB[k]) if (cP[n] >= 0 && cP[n] !== cP[k]) { cMt[k] = 1; break; } }
   for (let k = 0; k < NC; k++) { const a = Math.abs(cLat[k]); let T = clamp(1 - a / 40, -1.3, 1) + gt; if (cMt[k]) T -= .45; cT[k] = T;
     const hum = Math.exp(-(cCoast[k] - 1) / 2.4) * (1 - .55 * bell(a, 26, 8)) + (a < 10 ? .15 : 0) - S.dis.dry * .22; cHum[k] = clamp(hum, 0, 1); cB[k] = cP[k] < 0 ? 0 : biomeOf(T, cHum[k], cMt[k]); } }
@@ -218,7 +220,11 @@ function landShape(g) { const cl = g.cl || 'mammal', { c1, c2, cb } = colsOf(g),
   else { const sg = new THREE.BoxGeometry(sn, hd * .55, hd * (sprawl ? 1.2 : 1), 2, 1, 1), sp2 = sg.attributes.position; for (let i = 0; i < sp2.count; i++) { const t = sp2.getX(i) / sn + .5; sp2.setZ(i, sp2.getZ(i) * (1 - t * .45)); sp2.setY(i, sp2.getY(i) * (1 - t * .3)); }
     part(sg, c1, H, hd * .7 + sn / 2, -hd * .05, 0); const lo = part(sg.clone().scale(1, .55, .92), cb, H, hd * .7 + sn / 2, -hd * .42, 0); lo.rotation.z = teeth ? -.12 : 0;
     if (teeth) { const tm = flat(0xfff8e8), nt = Math.max(3, Math.round(sn / hd * 4)); for (const s2 of [1, -1]) for (let i = 0; i < nt; i++) { const t = (i + .5) / nt, big = i % 3 === 1 ? 1.4 : 1; const tt = part(cone(hd * .07 * big, hd * .22 * big * teeth, 3), tm, H, hd * .7 + sn * t, -hd * .3, s2 * hd * .5 * (1 - t * .45) * .9); tt.rotation.x = Math.PI; } } }
-  if (mam && (g.wing || 0) > .6) for (const z of [1, -1]) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(.2, .75); sh.lineTo(-.15, .9); sh.lineTo(-.4, .55); sh.lineTo(-.3, 0); const w = part(new THREE.ExtrudeGeometry(sh, { depth: .01, bevelEnabled: false }), c2.clone().offsetHSL(0, -.1, -.1), root, bl * .2, bodyY + .02, z * bw * .6); w.rotation.x = z * Math.PI / 2 * .8; }
+  if (mam && (g.wing || 0) > .6) for (const z of [1, -1]) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(.35, 1.2); sh.lineTo(-.1, 1.4); sh.lineTo(-.5, .95); sh.lineTo(-.6, .3); sh.lineTo(-.4, 0); const w = part(new THREE.ExtrudeGeometry(sh, { depth: .015, bevelEnabled: false }), c1.clone().offsetHSL(0, -.15, -.18), root, bl * .2, bodyY + bh * .4, z * bw * .5); w.rotation.x = z * Math.PI / 2 * .7; }
+  const hn2 = g.horn || 0; if (hn2 > .35) { const hc = 0xe8dcc0;
+    if (mam) { const h = part(cone(hd * .14, hd * (.5 + hn2 * 1.1), 4), hc, H, hd * .55, hd * .38, 0); h.rotation.z = -.55; }
+    else if (dino) { const fr = part(new THREE.CylinderGeometry(hd * (.9 + hn2 * .5), hd * (.9 + hn2 * .5), .02, 10).rotateZ(Math.PI / 2), c2, H, -hd * .45, hd * .35, 0); fr.rotation.z = -.5; for (const z of [hd * .35, -hd * .35]) { const h = part(cone(hd * .1, hd * (.5 + hn2 * .9), 4), hc, H, hd * .2, hd * .55, z); h.rotation.z = -.8; } const n2 = part(cone(hd * .09, hd * .35, 4), hc, H, hd * .9, hd * .2, 0); n2.rotation.z = -.6; void fr; }
+    else for (const z of [hd * .3, -hd * .3]) { const h = part(cone(hd * .07, hd * .3 * (1 + hn2), 4), hc, H, -hd * .1, hd * .45, z); h.rotation.z = .5; } }
   if (mam && g.diet > .78) for (const z of [hd * .22, -hd * .22]) { const f = part(cone(hd * .09, hd * .75, 3), 0xfff8e8, H, hd * .7 + sn * .6, -hd * .25, z); f.rotation.set(Math.PI, 0, -.15); }
   const es = hd * (.14 + .08 * g.sight); for (const z of [hd * .55, -hd * .55]) { const e = part(new THREE.IcosahedronGeometry(es, 0), 0x1a1420, H, hd * .45, hd * .28, z); part(new THREE.IcosahedronGeometry(es * .35, 0), 0xffffff, e, es * .45, es * .4, z > 0 ? es * .3 : -es * .3); }
   if (mam && g.diet < .55) for (const z of [hd * .45, -hd * .45]) { const e = part(cone(hd * .25, hd * (.2 + .25 * (1 - g.diet)), 4), c1, H, -hd * .2, hd * .55, z); e.rotation.x = z > 0 ? .35 : -.35; e.rotation.z = .25; }
@@ -286,7 +292,7 @@ const STAGES = [
   { y: [635, 0], t: '', p: '' },
 ];
 const RATE = .35; // 第 4 段以後：每一秒（1 倍速）過幾百萬年
-const GK = ['speed', 'diet', 'fur', 'shell', 'limb', 'sight', 'neck', 'tail', 'pat', 'scav', 'wing', 'feather'];
+const GK = ['speed', 'diet', 'fur', 'shell', 'limb', 'sight', 'neck', 'tail', 'pat', 'scav', 'wing', 'feather', 'horn'];
 const fresh0 = 1; const fresh = () => ({ cars: [], ncar: 1, v: 3, stage: 0, ma: 3800, t: 0, st: 0, micro: .02, cyan: 0, o2: 0, ice: 0, co2: 0, sun: .5, temp: 0, rain: .6, food: new Float32Array(NC), plant: new Float32Array(NC),
   agents: [], species: [], nid: 1, nsp: 1, dis: { ice: 0, iceT: 0, dry: 0, dryT: 0, dark: 0, darkT: 0, hot: 0, hotT: 0, next: 200 }, ev: {}, boost: 0, block: {}, used: {} });
 let S = fresh();
@@ -300,7 +306,7 @@ const CL = {
   worm: { n: '軟身動物', hab: 'sea', max: 1.2 }, arthro: { n: '節肢動物', hab: 'sea', max: 2.6 }, jawless: { n: '無頜魚', hab: 'sea', max: 1.4 },
   jawfish: { n: '有頜魚', hab: 'sea', max: 3 }, lobefin: { n: '肉鰭魚', hab: 'sea', max: 2.2 }, tetra: { n: '兩棲類', hab: 'land', max: 2 },
   reptile: { n: '爬行類', hab: 'land', max: 2.2 }, synapsid: { n: '合弓類', hab: 'land', max: 2.4 }, dino: { n: '恐龍', hab: 'land', max: 4.5 },
-  mammal: { n: '哺乳類', hab: 'land', max: 3.5 }, bird: { n: '鳥類', hab: 'land', max: .7 }, ptero: { n: '翼龍', hab: 'land', max: 3 } };
+  mammal: { n: '哺乳類', hab: 'land', max: 3.5 }, bird: { n: '鳥類', hab: 'land', max: .9 }, ptero: { n: '翼龍', hab: 'land', max: 3 } };
 // [百萬年前, 從哪一類, 變成哪一類, 第一次出現時的說明]
 const STEPS = [
   [539, 'worm', 'arthro', '寒武紀大爆發', '長出眼睛和硬殼的節肢動物出現了。看得見的比較會找吃的，也比較會逃，沒有眼睛的慢慢被淘汰。'],
@@ -336,6 +342,9 @@ const REAL = [
   ['始祖鳥', 'bird', () => true, '有羽毛和翅膀，但嘴裡還有牙齒、翅膀上還有爪子。'],
   ['始祖馬', 'mammal', (g, ma) => ma <= 56 && ma >= 40 && g.size < .6 && g.diet < .3, '最早的馬，只有狐狸那麼大，住在森林裡吃樹葉，前腳有四根腳趾。'],
   ['馬', 'mammal', (g, ma) => ma <= 5 && g.speed > .75 && g.diet < .25 && g.size > 1.3, '草原出現以後，馬的腳越來越長、只剩一根腳趾，牙齒也變得很耐磨。'],
+  ['三角龍', 'dino', (g, ma) => ma <= 70 && (g.horn || 0) > .6 && g.diet < .4, '頭上三根角、脖子後面一大片骨盾，跟暴龍住在同一個時代。'],
+  ['板齒犀', 'mammal', (g, ma) => ma <= 3 && (g.horn || 0) > .6, '人稱「西伯利亞獨角獸」，額頭上一根超過一公尺的大角，幾萬年前才滅絕。'],
+  ['阿根廷巨鷹', 'bird', (g, ma) => ma <= 10 && g.size > .75, '最大的飛鳥之一，翅膀張開有 7 公尺。'],
   ['猛獁象', 'mammal', (g, ma) => ma <= 5 && g.size > 1.8 && g.fur > .45, '全身長毛的大象，住在冰河期寒冷的草原。'],
   ['劍齒虎', 'mammal', (g, ma) => ma <= 10 && g.diet > .6 && g.size > 1.1, '上排有兩根很長的犬齒，專門獵大型動物。'],
   ['長頸鹿', 'mammal', (g, ma) => ma <= 10 && g.neck > .65 && g.diet < .45, '脖子很長，專吃別人吃不到的高處樹葉。'],
@@ -347,6 +356,7 @@ const NUDGE = [
   ['腕龍', 'dino', 154, 146, { diet: .1, size: 3.8, neck: .95, speed: .3, shell: .1, hue: .3, pat: .2 }], ['暴龍', 'dino', 68.5, 66.3, { diet: .95, size: 3.8, speed: .55, neck: .1, shell: .1, hue: .09, pat: .3 }],
   ['風神翼龍', 'ptero', 70, 67, { size: 3, neck: .8, diet: .6, hue: .05, pat: .4 }], ['蝙蝠', 'mammal', 52, 48, { size: .3, wing: .95, diet: .55, fur: .6, hue: .05 }],
   ['始祖馬', 'mammal', 55, 50, { size: .45, diet: .1, speed: .5, hue: .08, pat: .3 }], ['馬', 'mammal', 4, 1, { size: 1.8, speed: .92, diet: .05, limb: 1, neck: .45, hue: .07, pat: .1 }],
+  ['三角龍', 'dino', 68, 66.4, { horn: .95, size: 3, diet: .1, shell: .25, neck: .15, speed: .3, hue: .12, pat: .2 }], ['阿根廷巨鷹', 'bird', 7, 5, { size: .88, diet: .8, hue: .07, pat: .2 }], ['板齒犀', 'mammal', 2.2, .2, { horn: .95, size: 2.6, fur: .75, diet: .08, speed: .45, hue: .08, pat: .1 }],
   ['長頸鹿', 'mammal', 8, 2, { neck: .95, diet: .1, size: 2.2, hue: .11, pat: .9 }], ['劍齒虎', 'mammal', 2.5, .3, { diet: .9, size: 1.5, speed: .6, fur: .4, hue: .1, pat: .2 }], ['猛獁象', 'mammal', .8, .05, { size: 2.6, fur: .9, diet: .1, neck: .2, hue: .07, pat: .1 }] ];
 function nudge() { S.used = S.used || {}; for (const [nm, cl, t0, t1, set] of NUDGE) { if (S.used[nm] || S.ma > (t0 + t1) / 2 || S.ma < t1 - 5) continue; const pool = S.agents.filter(a => a.g.cl === cl); if (!pool.length) continue;
     const a0 = pool[Math.floor(rnd() * pool.length)], g = fixG({ ...a0.g, ...set }), sp = newSpecies(g, CL[cl].hab, spOf(a0.sp), placeName(cellOf(posOf(a0))));
@@ -357,7 +367,7 @@ function nameOf(g, hab) { const d = [], cl = g.cl;
   if (g.size > 1.7) d.push(['大', g.size - 1.7]); if (g.size < .4) d.push(['小', .4 - g.size]);
   if (g.speed > .68) d.push([hab === 'land' ? '長腿' : '快', g.speed - .68]); if (g.diet > .62) d.push(['尖牙', g.diet - .62]);
   if (cl === 'mammal' && g.fur > .55) d.push(['毛毛', g.fur - .55]); if (g.shell > .55) d.push([hab === 'land' ? (cl === 'synapsid' ? '帆背' : '刺背') : '硬殼', g.shell - .55]);
-  if (hab === 'land' && g.neck > .6) d.push(['長脖', g.neck - .6]); if (cl === 'mammal' && (g.wing || 0) > .6) d.push(['飛', 1]); if (cl === 'dino' && (g.feather || 0) > .6) d.push(['羽毛', g.feather - .5]); if (cl === 'lobefin' && g.limb > .38) d.push(['腳', g.limb - .38]); if (g.sight > .72) d.push(['大眼', g.sight - .72]); if ((g.scav || 0) > .6) d.push(['食腐', g.scav - .5]);
+  if (hab === 'land' && g.neck > .6) d.push(['長脖', g.neck - .6]); if (cl === 'mammal' && (g.wing || 0) > .6) d.push(['飛', 1]); if (cl === 'dino' && (g.feather || 0) > .6) d.push(['羽毛', g.feather - .5]); if ((g.horn || 0) > .6) d.push([cl === 'mammal' ? '獨角' : '角', g.horn - .4]); if (cl === 'lobefin' && g.limb > .38) d.push(['腳', g.limb - .38]); if (g.sight > .72) d.push(['大眼', g.sight - .72]); if ((g.scav || 0) > .6) d.push(['食腐', g.scav - .5]);
   d.sort((a, b) => b[1] - a[1]); const h = g.hue, cw = h < .05 || h >= .95 ? '紅' : h < .12 ? '橘' : h < .18 ? '黃' : h < .42 ? '綠' : h < .55 ? '青' : h < .7 ? '藍' : h < .85 ? '紫' : '粉';
   const n = (d.length < 2 ? cw : '') + d.slice(0, 2).map(x => x[0]).join('') + (SUF[cl] || '獸');
   const same = S.species.filter(s => s.base === n).length; return { base: n, name: same ? `${n}${'二三四五六七八九'[same - 1] || same + 1}號` : n }; }
@@ -378,9 +388,9 @@ function fixG(g) { const cl = g.cl, c = CL[cl]; g.size = clamp(g.size, .25, c ? 
   if (cl === 'bird') { g.shell = 0; g.neck = Math.min(g.neck, .4); }
   const flyOK = cl === 'bird' || cl === 'ptero' || (cl === 'mammal' && S.ma <= 56); g.wing = flyOK ? (cl === 'mammal' ? (g.wing || 0) : Math.max(g.wing || 0, .85)) : 0;
   g.feather = cl === 'dino' ? (g.feather || 0) : cl === 'bird' ? Math.max(g.feather || 0, .7) : 0;
-  if (cl === 'ptero') { g.fur = 0; g.shell = 0; } if (cl === 'mammal' && g.wing > .5) g.size = Math.min(g.size, .5);
+  if (cl === 'ptero') { g.fur = 0; g.shell = 0; } if (!(cl === 'mammal' || cl === 'dino' || cl === 'reptile')) g.horn = 0; if (cl === 'mammal' && g.wing > .5) g.size = Math.min(g.size, .5);
   return g; }
-function mutate(g) { const o = { ...g }; for (const k of GK) { const big = rnd() < .06; o[k] = clamp((o[k] ?? 0) + gauss() * (big ? .2 : .045), 0, 1); } o.size = o.size * Math.exp(gauss() * (rnd() < .06 ? .22 : .06)); o.hue = (o.hue + gauss() * .045 + 1) % 1; o.scav = clamp((g.scav || 0) * .9 + (rnd() < .05 ? Math.abs(gauss()) * .3 : gauss() * .02), 0, 1); o.wing = clamp((g.wing || 0) * (g.cl === 'mammal' ? .9 : 1) + (rnd() < .04 ? Math.abs(gauss()) * .35 : gauss() * .02), 0, 1); return fixG(o); }
+function mutate(g) { const o = { ...g }; for (const k of GK) { const big = rnd() < .06; o[k] = clamp((o[k] ?? 0) + gauss() * (big ? .2 : .045), 0, 1); } o.size = o.size * Math.exp(gauss() * (rnd() < .06 ? .22 : .06)); o.hue = (o.hue + gauss() * .045 + 1) % 1; o.scav = clamp((g.scav || 0) * .9 + (rnd() < .05 ? Math.abs(gauss()) * .3 : gauss() * .02), 0, 1); o.horn = clamp((g.horn || 0) * .93 + (rnd() < .05 ? Math.abs(gauss()) * .35 : gauss() * .02), 0, 1); o.wing = clamp((g.wing || 0) * (g.cl === 'mammal' ? .9 : 1) + (rnd() < .04 ? Math.abs(gauss()) * .35 : gauss() * .02), 0, 1); return fixG(o); }
 // 換一類（例如爬行類生出第一隻恐龍）
 function leap(cg, k) { for (const s of STEPS) if (S.ma <= s[0] && cg.cl === s[1] && (s[2] !== 'bird' || cg.size < 1.2)) { const p = S.ev['cl_' + s[2]] ? .0015 : .006; if (rnd() < p) { const o = fixG({ ...cg, cl: s[2] }); if (s[2] === 'dino') { o.limb = Math.max(o.limb, .7); o.speed = Math.max(o.speed, .45); } if (s[2] === 'mammal' || s[2] === 'bird' || s[2] === 'ptero') o.size = Math.min(o.size, .5); if (s[2] === 'mammal') o.fur = Math.max(o.fur, .45); if (s[2] === 'arthro') { o.shell = Math.max(o.shell, .4); o.sight = Math.max(o.sight, .4); } if (s[2] === 'lobefin') o.limb = Math.max(o.limb, .25); return o; } } return null; }
 /* ───────── 五次大滅絕（照真的時間；可以擋下來） ───────── */
@@ -398,7 +408,7 @@ function runExt(x) { const before = S.species.filter(s => s.ann && s.n > 0).leng
   S.agents = S.agents.filter(a => !a.dead); if (x.env) x.env(); S.dis.darkT = Math.max(S.dis.darkT, x.id === 'kpg' ? 12 : 6);
   const cnt = new Map(); for (const a of S.agents) cnt.set(a.sp, 1); const after = S.species.filter(s => s.ann && cnt.has(s.id)).length;
   bigCard(maText(x.ma), x.n, `${x.why}\n${before} 種裡只剩 ${after} 種活下來。`); note(`${x.n}：${before} 種剩 ${after} 種`, 'dis'); S.extLog = S.extLog || []; S.extLog.push([x.id, before, after]); }
-const placeName = k => { if (k < 0) return ''; if (cP[k] < 0) return '海裡'; return `${PNAME[PL.keys[cP[k]]]}的${BIO[cB[k]].n}`; };
+const placeName = k => { if (k < 0) return ''; if (cP[k] < 0) return '海裡'; return isIsland(k) ? `小島上的${BIO[cB[k]].n}` : `${PNAME[PL.keys[cP[k]]]}的${BIO[cB[k]].n}`; };
 
 /* ───────── 生物（活在地球表面） ───────── */
 // 海裡的：w = 世界位置；陸上的：p = 哪一塊、l = 在那一塊上的位置（跟著大陸漂）
@@ -443,15 +453,17 @@ function simAgents(dt) {
     if (fly || (sea ? cP[nk] < 0 : cP[nk] >= 0)) { v = nv; k = nk; if (sea) a.w = v; else if (cP[nk] >= 0) { a.p = cP[nk]; a.l = toLocal(a.p, v); } else { a.p = -1; a.w = v; } } else a.h += Math.PI * (.5 + rnd());
     a._v = v;
     // 吃
-    if (pe > 0) { const arr = sea ? S.food : S.plant; let eff = pe * (1 - .6 * (g.scav || 0)); if (!sea && forest) eff *= .45 + .55 * Math.max(g.neck, g.size / 3); if (sea && cCoast[k] === 0 && NB[k].some(n => cP[n] >= 0)) eff *= 1 + g.limb * .6;
+    const isl = !sea && isIsland(k);
+    if (pe > 0) { const arr = sea ? S.food : S.plant; let eff = pe * (1 - .6 * (g.scav || 0)); if (isl && g.size < .7) eff *= 1.15; if (!sea && forest) eff *= .45 + .55 * Math.max(g.neck, g.size / 3); if (sea && cCoast[k] === 0 && NB[k].some(n => cP[n] >= 0)) eff *= 1 + g.limb * .6;
       eff *= effC(g.cl); if (!sea) { const fl = floraOf(S.ma); if (fl >= 5 && g.size < .8) eff *= 1.15; if (fl >= 6 && open) eff *= .75 + .5 * g.speed; } const amt = Math.max(0, Math.min(arr[k] - .03, .3 * g.size ** .75 * dt * eff * .35)); arr[k] -= amt; a.e += amt * 1.6 / .35 * .35 * 4.5; a.ate = amt > 1e-4; } else a.ate = false;
-    if (a.tgt) { const o = byId.get(a.tgt); if (!o || o.dead) a.tgt = 0; else if (angD(v, o._v) < .35 + g.size * .25) { let p = .14 * clamp(.6 + .5 * (spd - spdOf(o)) * (open ? 1.6 : 1), .15, 1.3) * (1 - o.g.shell * .6); if (forest) p *= .35 + .65 * g.sight; if (canFly(o) && !fly) p *= .35; if (rnd() < p) { o.dead = 'eaten'; o._v = o._v || posOf(o); cev(o._v, '🍖', `${nmA(a)} 抓到了 ${nmB(a, o)}`, '抓到了！'); addCar(o, .35); a.e += o.g.size * .7 * me * effC(g.cl) * (1 - .4 * (g.scav || 0)); a.tgt = 0; a.kill = 2; } } }
+    if (a.tgt) { const o = byId.get(a.tgt); if (!o || o.dead) a.tgt = 0; else if (angD(v, o._v) < .35 + g.size * .25) { let p = .14 * clamp(.6 + .5 * (spd - spdOf(o)) * (open ? 1.6 : 1), .15, 1.3) * (1 - o.g.shell * .6); if (forest) p *= .35 + .65 * g.sight; if (canFly(o) && !fly) p *= .35; p *= 1 - .45 * (o.g.horn || 0) * Math.min(1, o.g.size / g.size); if (rnd() < p) { o.dead = 'eaten'; o._v = o._v || posOf(o); cev(o._v, '🍖', `${nmA(a)} 抓到了 ${nmB(a, o)}`, '抓到了！'); addCar(o, .35); a.e += o.g.size * .7 * me * effC(g.cl) * (1 - .4 * (g.scav || 0)); a.tgt = 0; a.kill = 2; } } }
     if (a.car) { const c = S.cars.find(x => x.id === a.car); if (!c || c.food < .02) a.car = 0; else if (angD(v, posOf(c)) < .3 + g.size * .2) { const sc = g.scav || 0, amt = Math.min(c.food, .6 * g.size * dt * (.3 + .9 * sc) * (me > .3 ? 1 : .6)); c.food -= amt; a.e += amt * 2.2 * effC(g.cl); a.eating = 1; } }
     // 花費：冷熱看毛和體型
     const cold = Math.max(0, -T), heat = Math.max(0, T - .45);
-    let cost = (1 - Math.min(1, effC(g.cl))) * .05 + .025 * g.size ** .75 + .03 * g.speed * g.speed * g.size + .01 * g.sight + .01 * g.shell + .012 * me + .022 * (g.scav || 0) + (fly ? .02 + (cP[k] < 0 ? .03 : 0) : 0);
+    let cost = (1 - Math.min(1, effC(g.cl))) * .05 + .025 * g.size ** .75 + .03 * g.speed * g.speed * g.size + .01 * g.sight + .01 * g.shell + .012 * me + .022 * (g.scav || 0) + .008 * (g.horn || 0) + (fly ? .02 + (cP[k] < 0 ? .03 : 0) : 0);
     if (sea) cost += g.limb * .012 + .02 * Math.max(0, cold - .4 - g.size * .2);
     else cost += (g.cl === 'tetra' && cCoast[k] > 2 ? .035 : 0) + (1 - g.limb) * .05 + .07 * Math.max(0, cold - g.fur * 1.1 - g.size * .12) + .05 * heat * (g.fur + .25 * g.size);
+    if (isl) cost += .025 * Math.max(0, g.size - 1); // 小島：食物少，大隻的吃虧
     a.e -= cost * dt; a.age += dt; a.e = Math.min(a.e, g.size * 1.2);
     if (a.e <= 0 || a.age > a.life) { a.dead = a.e <= 0 ? 'hungry' : 'old'; cev(v, '💀', `${nmA(a)} ${a.dead === 'hungry' ? '餓死了' : '老死了'}`, a.dead === 'hungry' ? '餓死了' : '老死了'); addCar(a, .5); continue; }
     a.kill = Math.max(0, (a.kill || 0) - dt); a.babyT = Math.max(0, (a.babyT || 0) - dt);
@@ -469,6 +481,15 @@ function simAgents(dt) {
 const CLOG = [], CEV = [];
 const nmA = a => { if (!a) return '?'; const sp = spOf(a.sp); return sp ? sp.name : '?'; }; const nmB = (a, b) => { const x = nmA(b); return x === nmA(a) ? '另一群' + x : x; };
 function cev(v, ic, txt, pop) { if (typeof closeM === 'undefined' || !closeM || !patchC || !v || angD(v, patchC) > CR * .9) return; CLOG.unshift(`${ic} ${txt}`); if (CLOG.length > 4) CLOG.length = 4; const el = document.getElementById('clog'); if (el) el.innerHTML = CLOG.map((t, i) => `<div style="opacity:${1 - i * .18}">${esc(t)}</div>`).join(''); if (pop) CEV.push({ v: v.slice(), t: performance.now(), txt: pop }); }
+const ancMax = sp => { let m = 0, p = spOf(sp.parent), n = 0; while (p && n++ < 60) { m = Math.max(m, p.g.size); p = spOf(p.parent); } return m; };
+const LEG = [
+  { n: '飛龍', t: '這一種長得像傳說中的「雙足飛龍」：兩隻腳、兩片大翅膀、滿嘴利牙。真實世界裡最接近的就是翼龍，最大的翼龍站起來跟長頸鹿一樣高。', c: sp => sp.cl === 'ptero' && sp.g.size >= 2 && sp.g.diet >= .55 },
+  { n: '海怪', t: '這種巨大的海中獵食者，就像古代水手口中的海怪。真實的海裡有過十幾公尺長的滄龍、頭上包骨板的鄧氏魚，現在也還有大王烏賊。', c: sp => sp.hab === 'sea' && sp.g.size >= 2.4 && sp.g.diet >= .65 },
+  { n: '獨角獸', t: '額頭上一根大角的草食動物，就像傳說中的獨角獸。這是真的有過的：「西伯利亞獨角獸」板齒犀，幾萬年前才滅絕。', c: sp => sp.cl === 'mammal' && (sp.g.horn || 0) >= .6 && sp.g.diet <= .4 },
+  { n: '大鵬鳥', t: '又大又會飛的猛禽，就像傳說中的大鵬、鳳凰。真實世界有阿根廷巨鷹，翅膀張開 7 公尺。', c: sp => sp.cl === 'bird' && sp.g.size >= .75 },
+  { n: '獨眼巨人', t: '小島上食物少，大象一代一代越長越小。古人在地中海小島挖到這種侏儒象的頭骨，中間有一個大洞（其實是鼻子），就以為是只有一隻眼睛的巨人。', c: sp => sp.cl === 'mammal' && String(sp.where).startsWith('小島') && sp.g.size < .9 && ancMax(sp) >= 1.6 },
+];
+function legend(sp) { S.legs = S.legs || {}; const L = LEG.find(l => !S.legs[l.n] && l.c(sp)); if (!L) return; S.legs[L.n] = sp.id; sp.leg = L.n; bigCard('傳說彩蛋', `${sp.name}：像傳說中的${L.n}`, L.t); note(`🐉 ${sp.name} 長得像傳說中的${L.n}`, 'new'); }
 function addCar(a, frac) { if (!S.cars) S.cars = []; if (a.hab === 'land' && !(a.p >= 0)) return; const c = { id: S.ncar = (S.ncar || 1) + 1, hab: a.hab, sp: a.sp, size: a.g.size, food: a.g.size * frac, t: 0, h: a.h }; if (a.hab === 'land') { c.p = a.p; c.l = a.l.slice(); } else c.w = (a._v || a.w).slice(); S.cars.push(c); if (S.cars.length > 160) S.cars.shift(); }
 function goAshore(a, k) { const old = spOf(a.sp), v = jit(cV[k], .8), kk = cellOf(v), cell = cP[kk] >= 0 ? kk : k; a.g = fixG({ ...a.g, cl: 'tetra' }); const ns = newSpecies(a.g, 'land', old, placeName(cell)); ns.ann = 1;
   a.hab = 'land'; a.sp = ns.id; a.p = cP[cell]; a.l = toLocal(a.p, cP[kk] >= 0 ? v : cV[k]); delete a.w; a.e = a.g.size * .8;
@@ -515,7 +536,8 @@ function after(dt) { const D = S.dis;
   if (S.ma <= 375 && !counts.land && S.ev.plant) { S.noLand = (S.noLand || 0) + dt; if (S.noLand > (S.ev.land ? 35 : 25)) { S.noLand = 0; const lobe = S.agents.filter(a => a.g.cl === 'lobefin'), sea = lobe.length ? lobe : S.agents.filter(a => a.hab === 'sea' && a.g.cl !== 'worm' && a.g.cl !== 'arthro'); if (sea.length) { const a = sea.reduce((m, b) => b.g.limb > m.g.limb ? b : m); a.g.limb = Math.max(.55, a.g.limb); if (a.g.cl !== 'lobefin') { a.g = fixG({ ...a.g, cl: 'lobefin', limb: .55 }); a.sp = newSpecies(a.g, 'sea', spOf(a.sp), '海裡').id; }
     const ks = []; for (let k = 0; k < NC; k++) if (cP[k] < 0 && NB[k].some(n => cP[n] >= 0 && S.plant[n] > .15)) ks.push(k); if (ks.length) { a.w = jit(cV[ks[Math.floor(rnd() * ks.length)]], .3); } } } } else S.noLand = 0;
   const cnt = new Map(); S.dinoN = 0; S.birdN = 0; for (const a of S.agents) { cnt.set(a.sp, (cnt.get(a.sp) || 0) + 1); if (a.g.cl === 'dino') S.dinoN++; if (a.g.cl === 'bird') S.birdN++; }
-  for (const sp of S.species) { const n = cnt.get(sp.id) || 0; sp.n = n; sp.max = Math.max(sp.max, n); if (!sp.ann && n >= 4) { sp.ann = 1; const par = spOf(sp.parent); note(`新物種：${sp.name}${par ? `（從${par.name}變來）` : ''}${sp.where ? `・${sp.where}` : ''}`, 'new'); }
+  for (const sp of S.species) { const n = cnt.get(sp.id) || 0; sp.n = n; sp.max = Math.max(sp.max, n); if (sp.ann && !sp.legC && n > 0) { sp.legC = 1; legend(sp); }
+    if (!sp.ann && n >= 4) { sp.ann = 1; const par = spOf(sp.parent); note(`新物種：${sp.name}${par ? `（從${par.name}變來）` : ''}${sp.where ? `・${sp.where}` : ''}`, 'new'); }
     if (!n && !sp.ext && sp.max > 0) { sp.ext = 1; sp.dma = S.ma; sp.died = maText(S.ma); if (sp.ann && sp.max >= 6) note(`${sp.name} 滅絕了`, 'ext'); } }
   if (!S.agents.length) { if (!S.allDead) { S.allDead = 1; note('所有動物都死光了……', 'ext'); } else if ((S.allDead += dt) > 12) { S.allDead = 0; reseed(); note('海底還有活下來的小東西，又開始游了', 'new'); } } }
 function reseed() { const base = { size: .55, speed: .3, diet: .1, fur: 0, shell: .1, limb: .1, sight: .05, neck: 0, tail: .5, hue: .08, pat: .3, scav: 0, cl: 'worm' };
@@ -754,7 +776,7 @@ function summarySheet() { const A = S.agents, top = h => { const c = {}; for (co
   <button class="big" data-act="tree">看生命樹</button>`); }
 function dexSheet() { const list = S.species.filter(s => s.ann).sort((a, b) => (b.n > 0) - (a.n > 0) || b.id - a.id);
   sheet(`<h2>圖鑑・${list.length} 種（現存 ${list.filter(s => s.n > 0).length}）</h2><div style="display:flex;gap:8px;margin-bottom:8px"><button class="big" data-act="tree" style="margin:0;text-align:center">生命樹</button><button class="big" data-act="summary" style="margin:0;text-align:center">結算</button></div>${list.map(sp => { const par = sp.parent && spOf(sp.parent);
-    return `<div class="dx${sp.n ? '' : ' ext'}" data-act="dexGo" data-id="${sp.id}"><img src="${thumb(sp)}" alt=""><div><b>${esc(sp.name)}</b><br>${sp.n ? `現在 ${sp.n} 隻・${sp.hab === 'sea' ? '海裡' : '陸上'}` : `已滅絕（${esc(sp.died || '')}）`}<br>${esc((CL[sp.cl] || {}).n || '')}・${par ? `從${esc(par.name)}變來` : '最早的祖先'}・${esc(sp.born)}${sp.where ? `・${esc(sp.where)}` : ''}${sp.first ? '<br>第一種爬上岸的四腳動物' : ''}${sp.real ? `<br><span style="color:#a0622a">★ 真的古生物：${esc(sp.fact)}</span>` : ''}</div></div>`; }).join('')}`); }
+    return `<div class="dx${sp.n ? '' : ' ext'}" data-act="dexGo" data-id="${sp.id}"><img src="${thumb(sp)}" alt=""><div><b>${esc(sp.name)}</b><br>${sp.n ? `現在 ${sp.n} 隻・${sp.hab === 'sea' ? '海裡' : '陸上'}` : `已滅絕（${esc(sp.died || '')}）`}<br>${esc((CL[sp.cl] || {}).n || '')}・${par ? `從${esc(par.name)}變來` : '最早的祖先'}・${esc(sp.born)}${sp.where ? `・${esc(sp.where)}` : ''}${sp.first ? '<br>第一種爬上岸的四腳動物' : ''}${sp.real ? `<br><span style="color:#a0622a">★ 真的古生物：${esc(sp.fact)}</span>` : ''}${sp.leg ? `<br><span style="color:#7a4ab0">🐉 長得像傳說中的${esc(sp.leg)}</span>` : ''}</div></div>`; }).join('')}`); }
 const ACT = {
   speed: () => { speedI = (speedI + 1) % SPEEDS.length; ui(); },
   env: envSheet, close: closeSheet, unsel: () => { follow = 0; S.lastSp = 0; exitClose(); selUI(); }, closeT: () => { closeM ? exitClose() : enterClose(); },
@@ -790,5 +812,5 @@ function frame(now) { const dtR = Math.min(.1, (now - last) / 1000); last = now;
   $('#stBtns').innerHTML = had ? `<button data-act="begin">繼續</button><br><button class="sm" data-act="newGame">從頭開始</button>` : `<button data-act="begin">開始</button>`;
   requestAnimationFrame(frame); window.__evo.ready = true; })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__evo = { treeSheet, summarySheet, enterClose, exitClose, get closeM() { return closeM; }, EXT, CL, NUDGE, fixG, landAt, spGeo, get S() { return S; }, set S(v) { S = v; }, simStep, goStage, trigIce, trigDry, trigMet, volcano, pick, spOf, dexSheet, ACT, meshes, cam, camS, get follow() { return follow; }, set follow(v) { follow = v; selUI(); }, setSpeed: i => { speedI = i; ui(); }, notes: TQ, save, load, CD, cP, cB, BIO, NC, posOf, cellOf, setPlates, updGrid, paintEarth };
+window.__evo = { LEG, legend, isIsland, treeSheet, summarySheet, enterClose, exitClose, get closeM() { return closeM; }, EXT, CL, NUDGE, fixG, landAt, spGeo, get S() { return S; }, set S(v) { S = v; }, simStep, goStage, trigIce, trigDry, trigMet, volcano, pick, spOf, dexSheet, ACT, meshes, cam, camS, get follow() { return follow; }, set follow(v) { follow = v; selUI(); }, setSpeed: i => { speedI = i; ui(); }, notes: TQ, save, load, CD, cP, cB, BIO, NC, posOf, cellOf, setPlates, updGrid, paintEarth };
 </script></body></html>
