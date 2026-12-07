@@ -26,6 +26,14 @@ canvas{display:block;position:fixed;inset:0}
 .card small{display:block;font-size:10.5px;font-weight:700;color:#6b5c50;margin-top:1px}
 #next{width:46px;flex:0 0 46px;text-align:center;font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000}
 #next img{width:46px;height:46px;border-radius:9px;background:rgba(255,250,240,.8);display:block;opacity:.85}
+#tray{display:flex;gap:6px;align-items:stretch}
+.card.prop{display:flex;flex-direction:column;justify-content:center;min-height:62px;font-size:15px;cursor:grab;touch-action:none}
+.card.go{background:#e8642a;color:#fff;font-size:17px}.card.go small{color:#fff}
+#handBox{display:none;flex-direction:column;gap:6px}
+.card{touch-action:none}
+#ghost{position:fixed;z-index:20;pointer-events:none;display:none;transform:translate(-50%,-90%);width:64px;text-align:center;font-weight:900;font-size:15px;color:#fff;text-shadow:0 1px 3px #000}
+#ghost img{width:64px;height:64px;border-radius:12px;background:rgba(255,250,240,.85);box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#ghost.bad{opacity:.4}
 #selInfo{position:fixed;left:8px;right:8px;text-align:center;z-index:5;pointer-events:none;font-size:12.5px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;line-height:1.35}
 #toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 52px);z-index:6;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(80vw,420px)}
 .toast{padding:7px 12px;font-size:14px;font-weight:800;animation:tin .3s ease;transition:opacity .5s;text-align:center}
@@ -58,20 +66,21 @@ canvas{display:block;position:fixed;inset:0}
 <div class="pill tm"><i id="c1"></i><span id="n1">對方 0</span><span class="nb"><b id="h1"></b></span></div></div>
 <div id="toasts"></div><div id="lbl"></div>
 <div id="selInfo"></div>
-<div id="dock"><div id="eggs" class="pill"><span>蛋</span><span id="eN">0</span><div class="bar" id="eBar"></div></div><div id="hand"></div></div>
+<div id="dock"><div id="tray"></div><div id="handBox"><div id="eggs" class="pill"><span>巢裡的蛋</span><span id="eN">0</span><div class="bar" id="eBar"></div></div><div id="hand"></div></div></div><div id="ghost"></div>
 <div class="ov" id="start"><div class="card2 pill">
 <h1>塑膠恐龍大戰</h1><p>客廳的巧拼就是戰場。搶恐龍蛋、帶回自己的巢孵，倒下的恐龍就能復活。</p>
-<ul><li>手上有 <b>4 張恐龍卡</b>。按一張卡，再點<b>自己這半邊</b>的地上，恐龍就放下去。</li>
-<li>出卡要花<b>蛋</b>，巢會慢慢生蛋（最多 10 顆）。打倒對手、搶到中間的大蛋都會多拿蛋。</li>
+<ul><li>開打前先<b>擺場地</b>：把小樹、積木、抱枕、石頭拖到自己這半邊。</li>
+<li>開打後從下面把<b>恐龍卡拖到自己這半邊</b>放下去。<b>按住自己的恐龍</b>可以拿起來換地方。</li>
+<li>出卡要花<b>巢裡的蛋</b>，巢會慢慢生蛋。<b>小隻的恐龍走到對方巢邊會偷蛋</b>，叼回家就是你的；被咬到蛋會掉在地上。</li>
 <li>放下去的恐龍會<b>自己往前走、自己打</b>，打到底就去撞對方的巢。甲龍、劍龍會<b>留在原地守</b>。</li>
-<li>小恐龍放在<b>抱枕</b>旁邊會躲起來，對方看不到，可以埋伏。</li>
+<li>小樹、抱枕旁邊的白圈可以<b>躲</b>；被撞到的恐龍會<b>翻倒</b>，躺一下再站起來。</li>
 <li><b>打破對方的巢就贏</b>。4 分鐘到了，巢剩比較多血的贏。</li></ul>
 <div class="teams"><button class="tg" id="pickH">草食隊<small>皮厚、會守<br>三角龍・甲龍・劍龍・腕龍・小草食</small></button>
 <button class="to" id="pickC">肉食隊<small>很兇、很快<br>暴龍・棘龍・迅猛龍・蛇頸龍</small></button></div></div></div>
 <div class="ov" id="end" style="display:none"><div class="card2 pill"><h1 id="eT"></h1><p id="eS"></p><button class="big" id="again">再玩一次</button></div></div>
 <script type="module">
 import * as THREE from './lib/three.module.js';
-const VER = '1796665876';
+const VER = '1796667161';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('dino_reload_' + v)) { sessionStorage.setItem('dino_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -202,6 +211,14 @@ MODELS.spino = function (mat) { const body = new THREE.Group(), head = new THREE
   for (const s of [-1, 1]) { tube(body, [[.9, 2.5, s * .36], [1.3, 2.1, s * .42], [1.6, 2.1, s * .44]], () => [.09, .09], mat); const l = new THREE.Group(); bipedLeg(l, mat, -.3, 2.1, s * .45, 2.1, .36); legs.push({ g: l, pv: [-.3, 2.1, s * .45], ph: s > 0 ? 0 : Math.PI }); }
   return { body, head, hp: [1.3, 3.2, 0], jaw, jp: [1.4, 3.15, 0], legs, tx: -1.2, h: 4.4, amp: .55 }; };
 
+// 竊蛋龍：頭上有高高的冠、嘴巴像鳥喙
+MODELS.ovi = function (mat) { const body = new THREE.Group(), head = new THREE.Group(), legs = [];
+  tube(body, [[-2.2, 1.5, 0], [-1.3, 1.65, 0], [-.4, 1.75, 0], [.4, 1.95, 0], [.75, 2.4, 0], [.9, 2.75, 0]], t => { const w = t < .5 ? lerp(.05, .4, t / .5) : lerp(.4, .17, (t - .5) / .5); return [w, w * 1.2]; }, mat);
+  ell(head, mat, 1.15, 2.85, 0, .36, .3, .22); cone(head, IVORY, 1.5, 2.75, 0, .14, .32, 0, 0, -1.9); eyes(head, 1.2, 2.98, .18, .06);
+  const cr = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .06, 16, 1, false, 0, Math.PI), mat); cr.rotation.set(Math.PI / 2, 0, Math.PI / 2); cr.position.set(1.12, 3.08, 0); head.add(cr);
+  for (const s of [-1, 1]) { tube(body, [[.45, 2.0, s * .24], [.8, 1.7, s * .32], [1.1, 1.75, s * .32]], () => [.07, .07], mat); const l = new THREE.Group(); bipedLeg(l, mat, -.15, 1.65, s * .26, 1.65, .27); legs.push({ g: l, pv: [-.15, 1.65, s * .26], ph: s > 0 ? 0 : Math.PI }); }
+  return { body, head, hp: [.85, 2.6, 0], legs, tx: -.7, h: 3.2, amp: .6 }; };
+
 // ================= 規則 =================
 const K = {
   small: { name: '小草食', diet: 0, sc: .36, r: .5, hp: 90, dmg: 7, rate: .7, spd: 2.6, reach: .4, size: 1, cd: 99 },
@@ -212,6 +229,7 @@ const K = {
   raptor: { name: '迅猛龍', diet: 1, sc: .4, r: .55, hp: 125, dmg: 12, rate: .75, spd: 2.7, reach: .45, size: 1, sk: '飛撲', cd: 6 },
   trex: { name: '暴龍', diet: 1, sc: .56, r: .95, hp: 1150, dmg: 60, rate: 1.3, spd: 1.5, reach: .6, size: 3, sk: '吼', cd: 10 },
   spino: { name: '棘龍', diet: 1, sc: .5, r: .9, hp: 760, dmg: 38, rate: 1.2, spd: 1.6, reach: .6, size: 3, wade: true, cd: 99 },
+  ovi: { name: '竊蛋龍', diet: 2, sc: .4, r: .5, hp: 120, dmg: 6, rate: .8, spd: 3.1, reach: .4, size: 1, cd: 99, thief: true, grab: 2 },
   plesio: { name: '蛇頸龍', diet: 1, sc: .6, r: .8, hp: 600, dmg: 34, rate: 2.2, spd: 1.8, reach: .8, size: 2, sk: '拖下水', cd: 9, water: true },
 };
 const CARDS = {
@@ -225,26 +243,26 @@ const CARDS = {
   trex: { kind: 'trex', n: 1, cost: 6, name: '暴龍', tip: '大口咬・吼' },
   spino: { kind: 'spino', n: 1, cost: 5, name: '棘龍', tip: '會走過臉盆' },
   plesio: { kind: 'plesio', n: 1, cost: 4, name: '蛇頸龍', tip: '放進臉盆' },
+  ovi: { kind: 'ovi', n: 1, cost: 3, name: '竊蛋龍', tip: '一次偷兩顆蛋' },
 };
-const DECK = [['smalls', 'trike', 'ankylo', 'stego', 'brachio'], ['raptor1', 'raptors', 'trex', 'spino', 'plesio']];
+const DECK = [['smalls', 'trike', 'ankylo', 'stego', 'brachio', 'ovi'], ['raptor1', 'raptors', 'trex', 'spino', 'plesio', 'ovi']];
 const COLS = [0x2f6fd6, 0xf2a01a, 0x8cc63f, 0x9a5a2a, 0xf06aa8, 0x4ec3f0, 0xb7d630, 0xd8262e, 0xf5c400, 0x7b3fc4, 0x12a59a, 0xe04a90, 0x3aa0a0, 0xff8a3a, 0x8a6ad8, 0x2fb06a, 0xc8a040];
-const KCOL = { small: 0xf06aa8, trike: 0x2f6fd6, ankylo: 0x9a5a2a, stego: 0xb7d630, brachio: 0x8cc63f, raptor: 0xf5c400, trex: 0xd8262e, spino: 0x12a59a, plesio: 0xe04a90 };
+const KCOL = { small: 0xf06aa8, trike: 0x2f6fd6, ankylo: 0x9a5a2a, stego: 0xb7d630, brachio: 0x8cc63f, raptor: 0xf5c400, trex: 0xd8262e, spino: 0x12a59a, plesio: 0xe04a90, ovi: 0xff8a3a };
 const TEAMC = [0x2fd84a, 0xff6a1a];
+const EGGG = new THREE.SphereGeometry(.24, 14, 10).scale(1, 1.3, 1);
 const G0 = .1, LANDR = 2.85, PLR = 1.7, DUR = 240, HL = 11, HW = 7, LANE = 4.4, EMAX = 10, NESTHP = 4000;
 let PORT = innerHeight > innerWidth, MX, MZ;
 const P = (u, v) => PORT ? [v, -u] : [u, v];
 const UV = (x, z) => PORT ? [-z, x] : [x, z];
-const PILLOWS = [[-5.6, 2.1], [-5.6, -2.1], [5.6, 2.1], [5.6, -2.1]];
-const pillowW = p => P(p[0], p[1]);
-const hidden = u => !u.dead && (u.k.size === 1) && S.t > u.revealT && PILLOWS.some(p => { const [px, pz] = pillowW(p); return Math.hypot(u.x - px, u.z - pz) < 1.9; });
+const PROPT = { tree: { name: '小樹', r: .55, hide: 1.6, hideSize: 2, n: 3 }, block: { name: '積木', r: .62, n: 3 }, pillow: { name: '抱枕', r: .9, hide: 1.9, hideSize: 1, n: 2 }, rock: { name: '石頭', r: .5, n: 2 } };
+const hidden = u => !u.dead && !u.held && S.t > u.revealT && S.props.some(p => p.def.hide && !p.fallen && u.k.size <= p.def.hideSize && Math.hypot(u.x - p.x, u.z - p.z) < p.def.hide);
 const spotted = (e, team) => !hidden(e) || S.units.some(o => !o.dead && o.team === team && Math.hypot(o.x - e.x, o.z - e.z) < 2.0);
-
 function resolve(u, x, z) {
   const r = u ? u.k.r * .5 : .3;
   if (u && u.k.water) { const d = Math.hypot(x, z); if (d > PLR) { x *= PLR / d; z *= PLR / d; } return [x, z]; }
   x = clamp(x, -MX + r, MX - r); z = clamp(z, -MZ + r, MZ - r);
   if (!(u && u.k.wade)) { const d = Math.hypot(x, z); if (d < LANDR + r) { if (d < .01) { x = LANDR + r; z = 0; } else { x *= (LANDR + r) / d; z *= (LANDR + r) / d; } } }
-  for (const p of PILLOWS) { const [px, pz] = pillowW(p), dx = x - px, dz = z - pz, dd = Math.hypot(dx, dz), m = .9 + r * .6; if (dd < m) { if (dd < .01) x += m; else { x = px + dx / dd * m; z = pz + dz / dd * m; } } }
+  if (S) for (const p of S.props) { if (p.fallen) continue; const dx = x - p.x, dz = z - p.z, dd = Math.hypot(dx, dz), m = p.def.r + r * .6; if (dd < m) { if (dd < .01) x += m; else { x = p.x + dx / dd * m; z = p.z + dz / dd * m; } } }
   return [x, z];
 }
 
@@ -272,11 +290,6 @@ function buildField() {
   const basin = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), bm); basin.position.y = G0; basin.castShadow = basin.receiveShadow = true; world.add(basin);
   const bot = new THREE.Mesh(new THREE.CircleGeometry(1.9, 32).rotateX(-Math.PI / 2), bm); bot.position.y = G0 + .01; world.add(bot);
   const water = new THREE.Mesh(new THREE.CircleGeometry(2.45, 40).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x2f9be0, transparent: true, opacity: .84, roughness: .05, clearcoat: 1 })); water.position.y = G0 + .58; world.add(water);
-  // 抱枕
-  for (const p of PILLOWS) { const [x, z] = pillowW(p); const g = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: p[1] > 0 ? 0xf08ab0 : 0x7ab0e8, roughness: .95 }));
-    g.scale.set(1.15, .5, .95); if (PORT) g.scale.set(.95, .5, 1.15); g.position.set(x, G0 + .4, z); g.castShadow = g.receiveShadow = true; world.add(g);
-    const sm = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 6, 40).rotateX(Math.PI / 2), matte(0xffffff)); sm.scale.set(g.scale.x * 1.01, 1, g.scale.z * 1.01); sm.position.set(x, G0 + .4, z); world.add(sm);
-    const zone = new THREE.Mesh(new THREE.RingGeometry(1.8, 1.92, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, depthWrite: false })); zone.position.set(x, G0 + .015, z); world.add(zone); }
   // 角落：積木、彈珠、阿兵哥、盆栽（裝飾）
   const bc = [0xe8463c, 0x3c78d8, 0xf2c230, 0x3fae57];
   for (const [u, v, k, t] of [[-HL - 1.2, -HW + 1, 0, 'box'], [-HL - 1.3, -HW + 2.1, 1, 'cyl'], [HL + 1.2, HW - 1, 2, 'box'], [HL + 1.4, HW - 2.2, 3, 'cyl'], [-3, HW + 1.2, 1, 'box'], [4, -HW - 1.2, 2, 'cyl']]) {
@@ -292,6 +305,24 @@ function buildField() {
   { const [x, z] = P(-HL / 2 - .25, 0); zoneMesh = new THREE.Mesh(new THREE.PlaneGeometry(PORT ? 2 * HW - .4 : HL - 1.3, PORT ? HL - 1.3 : 2 * HW - .4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false })); zoneMesh.position.set(x, G0 + .03, z); zoneMesh.visible = false; world.add(zoneMesh); }
 }
 
+function makeProp(type) { const g = new THREE.Group();
+  if (type === 'tree') { const base = new THREE.Mesh(new THREE.CylinderGeometry(.45, .5, .08, 18), plastic(0x3f8a3a)); base.position.y = .04; const tr = new THREE.Mesh(new THREE.CylinderGeometry(.11, .15, 1.3, 8), plastic(0x8a5a2a)); tr.position.y = .7; g.add(base, tr);
+    for (const [x, y, z, r, c] of [[0, 1.6, 0, .62, 0x3fae4a], [.3, 1.3, .15, .45, 0x4cc25a], [-.28, 1.35, -.1, .48, 0x37a043], [0, 2.05, 0, .42, 0x52c860]]) { const f = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), plastic(c)); f.position.set(x, y, z); g.add(f); } }
+  else if (type === 'block') { const c = [0xe8463c, 0x3c78d8, 0xf2c230, 0x3fae57][Math.floor(Math.random() * 4)]; const m = new THREE.Mesh(new THREE.BoxGeometry(1.05, .9, 1.05), new THREE.MeshStandardMaterial({ color: c, roughness: .45 })); m.position.y = .45; g.add(m);
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(.8, .7, .8), new THREE.MeshStandardMaterial({ color: [0x3c78d8, 0xf2c230, 0x3fae57, 0xe8463c][Math.floor(Math.random() * 4)], roughness: .45 })); m2.position.y = 1.25; m2.rotation.y = .4; g.add(m2); }
+  else if (type === 'pillow') { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 14), new THREE.MeshStandardMaterial({ color: Math.random() < .5 ? 0xf08ab0 : 0x7ab0e8, roughness: .95 })); m.scale.set(1.1, .48, .9); m.position.y = .4; g.add(m);
+    const sm = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 6, 40).rotateX(Math.PI / 2), matte(0xffffff)); sm.scale.set(1.11, 1, .91); sm.position.y = .4; g.add(sm); }
+  else { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.55, 0), matte(0x9a948a)); m.scale.y = .7; m.position.y = .35; g.add(m); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.rotation.y = rnd(0, 6); return g; }
+function addProp(t, type, x, z) { const def = PROPT[type]; const mesh = makeProp(type); mesh.position.set(x, G0, z); world.add(mesh); let ring = null;
+  if (def.hide) { ring = new THREE.Mesh(new THREE.RingGeometry(def.hide - .1, def.hide, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); ring.position.set(x, G0 + .015, z); world.add(ring); }
+  const p = { id: UID++, team: t, type, def, x, z, mesh, ring, fallen: false }; S.props.push(p); return p; }
+function propOk(t, x, z, self) { const [u, v] = UV(x, z); const s = t === 0 ? 1 : -1; if (s * u > -1.4 || Math.abs(u) > HL - .7 || Math.abs(v) > HW - .7) return false; if (Math.hypot(x, z) < LANDR + .8) return false;
+  const n = S.nests[t]; if (Math.hypot(n.x - x, n.z - z) < 2.4) return false; return !S.props.some(p => p !== self && Math.hypot(p.x - x, p.z - z) < (p.def.r + .7)); }
+function moveProp(p, x, z) { p.x = x; p.z = z; p.mesh.position.set(x, G0, z); if (p.ring) p.ring.position.set(x, G0 + .015, z); }
+function fellTree(p, dx, dz) { if (p.fallen) return; p.fallen = true; const a = Math.atan2(dz, dx); p.mesh.rotation.set(0, -a, 0); p.fall = 0; if (p.ring) p.ring.visible = false; pop('樹倒了！', p.x, 1.6, p.z, 22, '#fff'); }
+function autoProps(t) { const s = t === 0 ? -1 : 1; for (const [type, n] of [['tree', 3], ['block', 2], ['pillow', 2], ['rock', 1]]) for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) { const [x, z] = P(s * rnd(2, 8.8), rnd(-6, 6)); if (propOk(t, x, z)) { addProp(t, type, x, z); break; } } }
+
 // ================= 卡片縮圖 =================
 const TH = {};
 function makeThumbs() { const tr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); tr.setSize(128, 128); tr.outputColorSpace = THREE.SRGBColorSpace; tr.toneMapping = THREE.ACESFilmicToneMapping;
@@ -305,7 +336,7 @@ function makeThumbs() { const tr = new THREE.WebGLRenderer({ antialias: true, al
 let S = null, UID = 1;
 const labels = $('lbl');
 const mkDiv = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; labels.appendChild(d); return d; };
-const TX = { trex: -1.0, raptor: -.8, small: -.6, trike: -1.4, brachio: -2.2, ankylo: -2.0, plesio: -1.0, stego: -2.3, spino: -1.2 };
+const TX = { trex: -1.0, raptor: -.8, small: -.6, trike: -1.4, brachio: -2.2, ankylo: -2.0, plesio: -1.0, stego: -2.3, spino: -1.2, ovi: -.7 };
 function makeVis(kind, col) {
   const tm = tailMat(col, TX[kind]);
   const md = MODELS[kind](tm, kind === 'small' && col % 3 === 0);
@@ -318,7 +349,7 @@ function makeVis(kind, col) {
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function newGame(myDiet) {
   PORT = innerHeight > innerWidth; buildField();
-  S = { t: 0, run: true, over: false, units: [], dead: [[], []], nests: [], diet: [myDiet, 1 - myDiet], egg: [4, 4], hand: [[], []], queue: [[], []], sel: null, colI: 0, auto: [false, true], think: [1, 1.5], nextBig: 40, bigSide: 1, big: null, stats: [{ kills: 0, played: 0 }, { kills: 0, played: 0 }] };
+  S = { t: 0, run: true, over: false, phase: 'setup', setupT: 30, props: [], geggs: [], tray: { tree: 3, block: 3, pillow: 2, rock: 2 }, units: [], dead: [[], []], nests: [], diet: [myDiet, 1 - myDiet], egg: [4, 4], hand: [[], []], queue: [[], []], sel: null, colI: 0, auto: [false, true], think: [1, 1.5], nextBig: 40, bigSide: 1, big: null, stats: [{ kills: 0, played: 0, stole: 0 }, { kills: 0, played: 0, stole: 0 }] };
   for (let t = 0; t < 2; t++) { const s = t === 0 ? -1 : 1, [x, z] = P(s * 9.6, 0);
     const n = { team: t, s, x, z, hp: NESTHP, maxhp: NESTHP, grp: new THREE.Group() };
     const m = new THREE.Mesh(new THREE.TorusGeometry(1.05, .38, 10, 24).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf4e8d0, roughness: 1 })); m.position.y = G0 + .25; m.castShadow = m.receiveShadow = true;
@@ -327,19 +358,20 @@ function newGame(myDiet) {
     const cl = new THREE.Mesh(new THREE.BoxGeometry(.9, .6, .02), plastic(TEAMC[S.diet[t]])); cl.position.set(-.85, G0 + 1.9, -.6);
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.68, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: TEAMC[S.diet[t]], transparent: true, opacity: .8 })); ring.position.y = G0 + .015;
     n.grp.add(m, fl, pole, cl, ring);
-    for (let i = 0; i < 4; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(.24, 14, 10).scale(1, 1.3, 1), new THREE.MeshPhysicalMaterial({ color: [0xfff0c8, 0xd8f0ff, 0xffd8e8, 0xe8ffd0][i], roughness: .35, clearcoat: .7 })); e.position.set(Math.cos(i * 1.6) * .35, G0 + .32, Math.sin(i * 1.6) * .35); e.castShadow = true; n.grp.add(e); }
+    n.eggM = []; for (let i = 0; i < EMAX; i++) { const e = new THREE.Mesh(EGGG, new THREE.MeshPhysicalMaterial({ color: [0xfff0c8, 0xd8f0ff, 0xffd8e8, 0xe8ffd0][i % 4], roughness: .35, clearcoat: .7 })); const a = i * 2.4, rr = i < 1 ? 0 : i < 4 ? .38 : .62; e.position.set(Math.cos(a) * rr, G0 + .32 + (i >= 7 ? .2 : 0), Math.sin(a) * rr); e.castShadow = true; n.grp.add(e); n.eggM.push(e); }
     n.grp.position.set(x, 0, z); world.add(n.grp); n.lab = mkDiv('nl'); S.nests.push(n);
     S.queue[t] = shuffle([...DECK[S.diet[t]]]); for (let i = 0; i < 4; i++) S.hand[t].push(S.queue[t].shift());
   }
   for (let t = 0; t < 2; t++) { const c = '#' + TEAMC[S.diet[t]].toString(16).padStart(6, '0'); $('c' + t).style.background = c; $('h' + t).style.background = c; }
-  fitCam(); buildHand(); tutorial();
+  autoProps(1); fitCam(); buildTray(); tutorial();
 }
+function startFight() { if (S.phase !== 'setup') return; S.phase = 'fight'; S.t = 0; $('tray').style.display = 'none'; $('handBox').style.display = 'flex'; buildHand(); toast('開打！從下面把恐龍拖到你這半邊', 3200); tutorial2(); }
 function spawnUnit(team, kind, x, z) {
   const k = K[kind]; if (k.water) { const d = Math.hypot(x, z); if (d > PLR) { x *= PLR / d; z *= PLR / d; } }
   const col = COLS[S.colI++ % COLS.length]; const vis = makeVis(kind, col);
   const [fx, fz] = P(team === 0 ? 1 : -1, 0);
   const [, v] = UV(x, z);
-  const un = { id: UID++, team, kind, k, x, z, hp: k.hp, cd: .3, skCd: k.cd * .4, tgt: null, post: k.guard ? [x, z] : null, lane: v > .3 ? 1 : v < -.3 ? -1 : (Math.random() < .5 ? 1 : -1), stun: 0, dead: false, deadT: 0, face: Math.atan2(fz, fx), walk: 0, moving: 0, lunge: 0, dash: null, leap: null, pop: 0, vis, tailT: Math.random() * 6, hurtT: 0, revealT: 0, thinkT: 0 };
+  const un = { id: UID++, team, kind, k, x, z, vx: 0, vz: 0, down: 0, pickCd: 0, held: false, carry: null, hp: k.hp, cd: .3, skCd: k.cd * .4, tgt: null, post: k.guard ? [x, z] : null, lane: v > .3 ? 1 : v < -.3 ? -1 : (Math.random() < .5 ? 1 : -1), stun: 0, dead: false, deadT: 0, face: Math.atan2(fz, fx), walk: 0, moving: 0, lunge: 0, dash: null, leap: null, pop: 0, vis, tailT: Math.random() * 6, hurtT: 0, revealT: 0, thinkT: 0 };
   [un.x, un.z] = resolve(un, x, z);
   vis.root.position.set(un.x, k.water ? G0 + .58 : G0, un.z); world.add(vis.root);
   const ring = new THREE.Mesh(new THREE.RingGeometry(k.r * .86, k.r, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: TEAMC[S.diet[team]], transparent: true, opacity: .9, depthWrite: false })); un.ring = ring; world.add(ring);
@@ -368,19 +400,24 @@ const toScr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); 
 function toast(t, ms = 2600) { if (S && S.headless) return; const d = document.createElement('div'); d.className = 'toast pill'; d.textContent = t; $('toasts').appendChild(d); while ($('toasts').children.length > 2) $('toasts').firstChild.remove(); setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 500); }, ms); }
 function pop(t, x, y, z, size = 26, col) { if (!S || S.headless) return; const [sx, sy] = toScr(x, y, z); const d = mkDiv('pop', t); d.style.left = sx + 'px'; d.style.top = sy + 'px'; d.style.fontSize = size + 'px'; if (col) d.style.color = col; setTimeout(() => d.remove(), 950); }
 let tutT = [];
-function tutorial() { const m = ['按下面一張恐龍卡，再點亮起來的地方，就放下去', '恐龍會自己往前打；甲龍和劍龍會留在原地守', '小恐龍放在抱枕旁的白圈會躲起來，可以埋伏'];
-  tutT.forEach(clearTimeout); tutT = m.map((s, i) => setTimeout(() => S && !S.over && toast(s, 4200), 600 + i * 4600)); }
-
+function tutorial() { tutT.forEach(clearTimeout); tutT = [setTimeout(() => S && toast('先擺場地：把下面的樹、積木、抱枕、石頭拖到你這半邊', 4500), 500), setTimeout(() => S && S.phase === 'setup' && toast('小樹和抱枕旁邊的白圈可以躲；擺好了按「開打」', 4500), 5200)]; }
+function tutorial2() { tutT.forEach(clearTimeout); const m = ['小隻的走到對方巢邊會偷蛋，叼回自己的巢就是你的', '按住自己的恐龍可以拿起來，換個地方放', '被撞翻的恐龍會躺一下再站起來'];
+  tutT = m.map((s, i) => setTimeout(() => S && !S.over && toast(s, 4200), 4000 + i * 4800)); }
+// ================= 擺場地的盒子 =================
+function buildTray() { const box = $('tray'); box.style.display = 'flex'; $('handBox').style.display = 'none'; box.innerHTML = '';
+  for (const type of Object.keys(PROPT)) { const b = document.createElement('div'); b.className = 'card prop'; b.dataset.type = type; b.innerHTML = `<b>${PROPT[type].name}</b><small>還有 ${S.tray[type]}</small>`; b.addEventListener('pointerdown', e => { if (S.tray[type] > 0) beginDrag(e, { type: 'newprop', prop: type }); }); box.appendChild(b); }
+  const go = document.createElement('button'); go.className = 'card go'; go.id = 'goBtn'; go.innerHTML = `開打<small>30</small>`; go.onclick = startFight; box.appendChild(go); }
+function updTray() { for (const b of $('tray').querySelectorAll('.prop')) { const t = b.dataset.type; b.querySelector('small').textContent = `還有 ${S.tray[t]}`; b.classList.toggle('poor', !S.tray[t]); } const g = $('goBtn'); if (g) g.querySelector('small').textContent = Math.ceil(S.setupT) + ' 秒'; }
 // ================= 手上的卡 =================
 function buildHand() { const box = $('hand'); box.innerHTML = '';
   S.hand[0].forEach((id, i) => { const c = CARDS[id]; const b = document.createElement('button'); b.className = 'card'; b.dataset.i = i;
     b.innerHTML = `<img src="${TH[c.kind] || ''}" alt=""><span class="co">${c.cost}</span>${c.name}<small>${c.tip}</small>`;
-    b.onclick = () => { if (S.over) return; S.sel = S.sel === i ? null : i; updHand(); if (S.sel !== null && S.egg[0] < CARDS[S.hand[0][i]].cost) toast(`蛋不夠，要 ${CARDS[S.hand[0][i]].cost} 顆`); }; box.appendChild(b); });
+    b.addEventListener('pointerdown', e => beginDrag(e, { type: 'card', i })); box.appendChild(b); });
   const nx = document.createElement('div'); nx.id = 'next'; const nid = S.queue[0][0]; nx.innerHTML = `<img src="${TH[CARDS[nid].kind] || ''}" alt="">下一張`; box.appendChild(nx);
   const bar = $('eBar'); if (!bar.children.length) for (let i = 0; i < EMAX; i++) bar.appendChild(Object.assign(document.createElement('i'), { innerHTML: '<b></b>' }));
   updHand(); }
 function updHand() { if (!S) return; for (const b of $('hand').querySelectorAll('.card')) { const i = +b.dataset.i, c = CARDS[S.hand[0][i]]; b.classList.toggle('on', S.sel === i); b.classList.toggle('poor', S.egg[0] < c.cost); }
-  zoneMesh.visible = S.sel !== null; }
+  zoneMesh.visible = S.sel !== null || !!(DRAG && DRAG.moved && (DRAG.type === 'card' || DRAG.type === 'unit' || DRAG.type === 'newprop' || DRAG.type === 'prop')); }
 function playCard(t, i, x, z) {
   const id = S.hand[t][i], c = CARDS[id]; if (S.egg[t] < c.cost) return false;
   if (c.kind === 'plesio' && alive(t).some(u => u.kind === 'plesio')) { if (t === 0) toast('臉盆裡已經有你的蛇頸龍了'); return false; }
@@ -401,16 +438,20 @@ function hit(a, b, dmg, word) {
   b.hp -= d; b.hurtT = .25; a.revealT = S.t + 1.5;
   if (b.k.thorns && !a.dead && !a.k.water && dist(a, b) < a.k.r + b.k.r + 1.2) { a.hp -= b.k.thorns; if (Math.random() < .3) pop('刺！', a.x, a.vis.h + .2, a.z, 18, '#fff'); if (a.hp <= 0) die(a, b); }
   if (word) pop(word, b.x, b.vis.h * .7 + G0, b.z);
+  if (b.carry) dropEgg(b);
+  if (!b.dead && a && !a.k.water) impulse(b, b.x - a.x, b.z - a.z, dmg / 22 * (a.k.size === 3 ? 1.6 : a.k.size === 2 ? 1.1 : .7));
   if (b.hp <= 0) return die(b, a);
   if (!b.tgt && !b.k.nestOnly) b.tgt = a.id;
 }
 function die(u, by) {
-  if (u.dead) return; u.dead = true; u.deadT = 0; u.hp = 0; u.ring.visible = false; u.bar.remove();
+  if (u.dead) return; if (u.carry) dropEgg(u); u.dead = true; u.deadT = 0; u.hp = 0; u.ring.visible = false; u.bar.remove();
   if (by) { S.stats[by.team].kills++; const g = u.k.size === 1 ? .34 : u.k.size === 2 ? 1 : 2; S.egg[by.team] = Math.min(EMAX, S.egg[by.team] + g); if (by.team === 0 && g >= 1) pop(`蛋 +${g}`, u.x, u.vis.h + .6, u.z, 18, '#ffe58a'); }
   pop('倒了！', u.x, u.vis.h * .6 + G0, u.z, 20, '#fff');
   setTimeout(() => { if (S && S.units.includes(u)) { u.fade = true; } }, 4000);
 }
-function push(u, dx, dz, d) { if (u.k.water || u.k.size >= 3) return; const l = Math.hypot(dx, dz) || 1; [u.x, u.z] = resolve(u, u.x + dx / l * d, u.z + dz / l * d); }
+function push(u, dx, dz, d) { impulse(u, dx, dz, d * 3.2); }
+function impulse(u, dx, dz, pw) { if (u.k.water || u.dead || u.held) return; const l = Math.hypot(dx, dz) || 1, m = u.k.size === 3 ? 3.2 : u.k.size; u.vx += dx / l * pw / m; u.vz += dz / l * pw / m;
+  if (pw / m > 2.4 && !(u.down > 0)) { u.down = 1.3; u.downSide = Math.random() < .5 ? 1 : -1; if (u.carry) dropEgg(u); pop('翻倒！', u.x, u.vis.h * .7 + G0, u.z, 20, '#fff'); } }
 const visEn = (u, r, from = u) => alive(1 - u.team).filter(e => Math.hypot(e.x - from.x, e.z - from.z) <= r && spotted(e, u.team));
 function autoSkill(u) {
   if (u.skCd > 0 || u.stun > 0) return; const near = r => visEn(u, r).filter(e => !e.k.water || u.k.water).sort((a, b) => dist(a, u) - dist(b, u)); let used = false;
@@ -426,13 +467,23 @@ function autoSkill(u) {
   if (used) u.skCd = u.k.cd;
 }
 
+// ================= 蛋 =================
+function eggMat(big) { return new THREE.MeshPhysicalMaterial({ color: big ? 0xfff2c0 : 0xfff0c8, emissive: big ? 0xffc840 : 0, emissiveIntensity: big ? .6 : 0, roughness: .3, clearcoat: 1 }); }
+const BIGG = new THREE.SphereGeometry(.4, 18, 14).scale(1, 1.3, 1);
+function addGEgg(x, z, big) { const m = new THREE.Mesh(big ? BIGG : EGGG, eggMat(big)); m.castShadow = true; world.add(m);
+  const e = { id: UID++, x, z, big, m }; [e.x, e.z] = resolve(null, x, z); S.geggs.push(e); return e; }
+function dropEgg(u) { const c = u.carry; if (!c) return; u.carry = null; world.remove(c.m); for (let i = 0; i < c.n; i++) addGEgg(u.x + rnd(-.5, .5), u.z + rnd(-.5, .5), c.big); pop('蛋掉了！', u.x, 1.2, u.z, 18, '#fff'); }
+function carryEgg(u, n, big) { const m = new THREE.Mesh(big ? BIGG : EGGG, eggMat(big)); m.castShadow = true; world.add(m); u.carry = { n, big, m }; }
+const isThief = u => u.k.size === 1 && !u.k.water;
+
 // ================= 移動、每隻恐龍想什麼 =================
 function stepToward(u, tx, tz, stop, dt) {
   const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz); if (d <= stop) return true;
-  let sp = u.k.spd; if (u.k.wade && Math.hypot(u.x, u.z) < LANDR) sp *= .6;
+  let sp = u.k.spd; if (u.k.wade && Math.hypot(u.x, u.z) < LANDR) sp *= .6; if (u.carry) sp *= u.carry.big ? .55 : .8;
   const s = Math.min(sp * dt, d - stop * .9); let nx = u.x + dx / d * s, nz = u.z + dz / d * s;
   if (!u.k.water && !u.k.wade) { const cd = Math.hypot(nx, nz); if (cd < LANDR + u.k.r * .5 + .15) { const tx2 = -nz / cd, tz2 = nx / cd, sg = (tx2 * dx + tz2 * dz) >= 0 ? 1 : -1; nx = u.x + tx2 * sg * s; nz = u.z + tz2 * sg * s; } }
   [nx, nz] = resolve(u, nx, nz);
+  if (u.k.size === 3) for (const p of S.props) if (p.type === 'tree' && !p.fallen && Math.hypot(nx - p.x, nz - p.z) < p.def.r + u.k.r * .75) fellTree(p, dx, dz);
   const mv = Math.hypot(nx - u.x, nz - u.z); u.walk += mv / (u.k.size * .55 + .25) * Math.PI; u.moving = .15;
   if (mv > 1e-4) u.face = Math.atan2(nz - u.z, nx - u.x); u.x = nx; u.z = nz; return false;
 }
@@ -442,13 +493,18 @@ function pickTarget(u) {
   if (u.k.water) return visEn(u, LANDR + 1.6, { x: 0, z: 0 }).filter(e => !e.k.water || true).sort((a, b) => dist(a, u) - dist(b, u))[0] || null;
   const from = u.post ? { x: u.post[0], z: u.post[1] } : u; const r = u.post ? 4.2 : 4.0;
   let es = visEn(u, r, from).filter(e => !(e.k.water && !u.k.wade && dist(e, u) > u.k.r + e.k.r + u.k.reach + .3));
-  if (u.kind === 'trex') es.sort((a, b) => (b.k.size - a.k.size) || (dist(a, u) - dist(b, u))); else es.sort((a, b) => dist(a, u) - dist(b, u));
+  if (u.kind === 'trex') es.sort((a, b) => (!!b.carry - !!a.carry) || (b.k.size - a.k.size) || (dist(a, u) - dist(b, u))); else es.sort((a, b) => (!!b.carry - !!a.carry) || (dist(a, u) - dist(b, u)));
+  if (u.k.thief || u.carry) es = es.filter(e => dist(e, u) < 1.6);
   return es[0] || null;
 }
 function updUnit(u, dt) {
-  u.cd -= dt; u.skCd -= dt; u.lunge = Math.max(0, u.lunge - dt); u.moving -= dt; u.hurtT -= dt; u.thinkT -= dt;
+  u.cd -= dt; u.skCd -= dt; u.lunge = Math.max(0, u.lunge - dt); u.moving -= dt; u.hurtT -= dt; u.thinkT -= dt; u.pickCd -= dt;
+  if (u.held) return;
+  if (Math.abs(u.vx) + Math.abs(u.vz) > .02) { [u.x, u.z] = resolve(u, u.x + u.vx * dt, u.z + u.vz * dt); const f = Math.exp(-5 * dt); u.vx *= f; u.vz *= f; }
+  if (u.down > 0) { u.down -= dt; if (u.down <= 0) pop('站起來', u.x, u.vis.h + .3, u.z, 16, '#fff'); return; }
   if (u.dash) { u.dash.t -= dt; const s = 7 * dt; [u.x, u.z] = resolve(u, u.x + u.dash.dx * s, u.z + u.dash.dz * s); u.walk += s * 3; u.moving = .15;
     for (const e of visEn(u, u.k.r + 1)) if (!u.dash.hit.has(e.id) && !e.k.water) { u.dash.hit.add(e.id); hit(u, e, 45, '砰！'); push(e, u.dash.dx, u.dash.dz, 1.6); e.stun = Math.max(e.stun, .6); }
+    for (const p of S.props) if (p.type === 'tree' && !p.fallen && Math.hypot(u.x - p.x, u.z - p.z) < p.def.r + u.k.r) fellTree(p, u.dash.dx, u.dash.dz);
     if (u.dash.t <= 0) u.dash = null; return; }
   if (u.leap) { u.leap.t += dt; const t = Math.min(1, u.leap.t / u.leap.T), g = u.leap.tg; const tx = g.dead ? u.leap.fx : g.x, tz = g.dead ? u.leap.fz : g.z; [u.x, u.z] = resolve(u, lerp(u.leap.fx, tx, t * .85), lerp(u.leap.fz, tz, t * .85)); faceTo(u, tx, tz);
     if (t >= 1) { if (!g.dead && dist(u, g) < u.k.r + g.k.r + 1) hit(u, g, 30, '咬！'); u.leap = null; } return; }
@@ -466,10 +522,20 @@ function updUnit(u, dt) {
     else { faceTo(u, t.x, t.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; hit(u, t, u.k.dmg, Math.random() < .3 ? (u.k.diet ? '咬！' : '砰！') : null); } }
     return; }
   if (u.k.water) return;
+  // 腕龍在樹旁邊吃葉子補血
+  if (u.kind === 'brachio' && u.hp < u.k.hp) { const tr = S.props.find(p => p.type === 'tree' && !p.fallen && Math.hypot(p.x - u.x, p.z - u.z) < 2); if (tr) { u.hp = Math.min(u.k.hp, u.hp + 12 * dt); if (Math.random() < dt * .6) pop('吃葉子', u.x, u.vis.h + .2, u.z, 15, '#bfffbf'); } }
+  if (isThief(u)) { const home = S.nests[u.team];
+    if (u.carry) { if (Math.hypot(home.x - u.x, home.z - u.z) > 1.3) { stepToward(u, home.x, home.z, 1.2, dt); return; }
+      const g = u.carry.n * (u.carry.big ? 3 : 1); S.egg[u.team] = Math.min(EMAX, S.egg[u.team] + g); world.remove(u.carry.m); u.carry = null; S.stats[u.team].stole += g; pop(`蛋 +${g}`, home.x, 1.8, home.z, 24, '#ffe58a'); if (u.team === 0) toast(g >= 3 ? '大蛋搬回家了！蛋 +3' : `偷回 ${g} 顆蛋！`); return; }
+    const ge = S.geggs.filter(e => !S.units.some(o => o !== u && !o.dead && o.team === u.team && o.wantEgg === e.id)).map(e => [e, Math.hypot(e.x - u.x, e.z - u.z)]).filter(([e, d]) => d < (e.big ? 12 : 6)).sort((a, b) => a[1] - b[1])[0];
+    if (ge) { const [e, d] = ge; u.wantEgg = e.id; if (d > u.k.r * .6 + .3) { stepToward(u, e.x, e.z, u.k.r * .5, dt); return; } world.remove(e.m); S.geggs = S.geggs.filter(x => x !== e); carryEgg(u, 1, e.big); u.wantEgg = null; pop(e.big ? '搶到大蛋！' : '撿到蛋', u.x, 1.4, u.z, 18, '#fff'); return; }
+    u.wantEgg = null;
+    const en = S.nests[1 - u.team]; if (S.egg[1 - u.team] >= 1 && Math.hypot(en.x - u.x, en.z - u.z) < 1.6 + u.k.r) { const n = Math.min(u.k.grab || 1, Math.floor(S.egg[1 - u.team])); S.egg[1 - u.team] -= n; carryEgg(u, n, false); u.revealT = S.t + 2; pop('偷到蛋！', en.x, 1.8, en.z, 24); if (u.team === 1) toast('你的蛋被偷了！快咬叼著蛋的那隻'); return; }
+  }
   if (u.post) { if (Math.hypot(u.x - u.post[0], u.z - u.post[1]) > .4) stepToward(u, u.post[0], u.post[1], .3, dt); return; }
   // 往前：先走自己那條路，過中線後去撞巢
   const n = S.nests[1 - u.team], s = u.team === 0 ? 1 : -1; const [uu] = UV(u.x, u.z);
-  const reach = u.k.r + 1.3 + u.k.reach;
+  const reach = u.k.r + 1.3 + u.k.reach - (isThief(u) && S.egg[1 - u.team] >= 1 ? .4 : 0);
   if (s * uu < 3.2 && !u.k.wade) { const [lx, lz] = P(s * 3.6, u.lane * LANE); if (Math.hypot(n.x - u.x, n.z - u.z) > 6.5) { stepToward(u, lx, lz, .5, dt); if (Math.hypot(lx - u.x, lz - u.z) > .6) return; } }
   if (Math.hypot(n.x - u.x, n.z - u.z) > reach) { stepToward(u, n.x, n.z, reach * .95, dt); return; }
   faceTo(u, n.x, n.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; n.hp -= u.k.dmg; u.revealT = S.t + 1.5; if (Math.random() < .5) pop('砰', n.x + rnd(-.6, .6), 1.4, n.z + rnd(-.6, .6), 20); n.hurt = .25; }
@@ -478,13 +544,13 @@ function updUnit(u, dt) {
 // ================= 每一格 =================
 let shake = 0;
 function step(dt) {
-  if (!S || S.over) return; S.t += dt;
+  if (!S || S.over) return;
+  if (S.phase === 'setup') { S.setupT -= dt; if (S.setupT <= 0) startFight(); return; }
+  S.t += dt;
   const rate = S.t > DUR - 60 ? 2 / 3 : 1 / 3; for (let t = 0; t < 2; t++) S.egg[t] = Math.min(EMAX, S.egg[t] + dt * rate);
   if (S.t > DUR - 60 && !S.dbl) { S.dbl = true; toast('最後 1 分鐘：蛋生得快兩倍！', 3000); }
-  // 中間的大蛋
-  S.nextBig -= dt; if (S.nextBig <= 0 && !S.big) { S.nextBig = 45; S.bigSide *= -1; const [x, z] = P(0, S.bigSide * LANE); const m = new THREE.Mesh(new THREE.SphereGeometry(.4, 18, 14).scale(1, 1.3, 1), new THREE.MeshPhysicalMaterial({ color: 0xfff2c0, emissive: 0xffc840, emissiveIntensity: .6, roughness: .3, clearcoat: 1 })); m.castShadow = true; world.add(m); S.big = { x, z, m }; toast('中間冒出大蛋！先碰到的那隊多 3 顆蛋', 2800); }
-  if (S.big) { const g = alive().filter(u => !u.k.water && Math.hypot(u.x - S.big.x, u.z - S.big.z) < u.k.r + .5).sort((a, b) => Math.hypot(a.x - S.big.x, a.z - S.big.z) - Math.hypot(b.x - S.big.x, b.z - S.big.z))[0];
-    if (g) { S.egg[g.team] = Math.min(EMAX, S.egg[g.team] + 3); pop(g.team === 0 ? '大蛋！蛋 +3' : '對方拿到大蛋', S.big.x, 1.6, S.big.z, 24, '#ffe58a'); world.remove(S.big.m); S.big = null; } }
+  // 中間的大蛋：要搬回家才算
+  S.nextBig -= dt; if (S.nextBig <= 0 && !S.geggs.some(e => e.big)) { S.nextBig = 45; S.bigSide *= -1; const [x, z] = P(0, S.bigSide * LANE); addGEgg(x, z, true); toast('中間冒出大蛋！讓小隻的搬回家就多 3 顆蛋', 3000); }
   for (let t = 0; t < 2; t++) if (S.auto[t]) { S.think[t] -= dt; if (S.think[t] <= 0) { S.think[t] = .6; think(t); } }
   const us = alive();
   for (const u of us) updUnit(u, dt);
@@ -511,21 +577,21 @@ function think(t) {
   // 攻：存夠蛋再一起出，從後面放
   if (S.egg[t] < EMAX - 1 && Math.random() < .8) return;
   const plesioOk = !my.some(u => u.kind === 'plesio');
-  const pick = hand.filter(h => h.c.kind !== 'plesio' || plesioOk).sort((a, b) => b.c.cost - a.c.cost)[Math.random() < .3 ? 1 : 0] || hand[0];
+  const enEggs = S.egg[1 - t]; const pick = (enEggs >= 3 && Math.random() < .5 && hand.find(h => h.c.kind === 'ovi' || h.c.kind === 'raptor' || h.c.kind === 'small')) || hand.filter(h => h.c.kind !== 'plesio' || plesioOk).sort((a, b) => b.c.cost - a.c.cost)[Math.random() < .3 ? 1 : 0] || hand[0];
   if (pick.c.kind === 'plesio') { if (plesioOk) playCard(t, pick.i, 0, 0); return; }
   const lane = Math.random() < .5 ? 1 : -1; const [x, z] = P(s * (K[pick.c.kind].guard ? 4.5 : 8.2), lane * (K[pick.c.kind].guard ? 2.8 : LANE)); playCard(t, pick.i, x, z);
 }
 
 // ================= 結束 =================
 function endGame(win, why) { if (S.over) return; S.over = true; S.win = win; S.why = why; S.sel = null; if (S.headless) return;
-  $('eT').textContent = win === 0 ? '你贏了！' : win === 1 ? '你輸了…' : '平手'; $('eS').innerHTML = why + `<br>你出了 ${S.stats[0].played} 張卡、打倒 ${S.stats[0].kills} 隻`; $('end').style.display = 'flex'; }
+  $('eT').textContent = win === 0 ? '你贏了！' : win === 1 ? '你輸了…' : '平手'; $('eS').innerHTML = why + `<br>你出了 ${S.stats[0].played} 張卡、打倒 ${S.stats[0].kills} 隻、偷回 ${S.stats[0].stole} 顆蛋`; $('end').style.display = 'flex'; }
 
 // ================= 動作 =================
 function anim(dt) {
   if (!S) return; const T = S.t;
   for (const u of S.units) { const v = u.vis, k = u.k;
     if (u.pop < 1) { u.pop = Math.min(1, u.pop + dt * 2.5); v.sc.scale.setScalar(k.sc * (u.pop < 1 ? Math.sin(u.pop * Math.PI * .5) * 1.1 : 1)); }
-    if (u.dead) { u.deadT += dt; const t = Math.min(1, u.deadT / .45); v.root.visible = true; v.tilt.rotation.x = t * Math.PI / 2 * (u.id % 2 ? 1 : -1); v.tilt.position.y = Math.sin(t * Math.PI) * .3 - (u.fadeT || 0) * .6; for (const l of v.legs) l.g.rotation.z = lerp(l.g.rotation.z, .5, dt * 4); v.tm.userData.uTail.value = 0;
+    if (u.dead) { if (u.carry) { world.remove(u.carry.m); u.carry = null; } u.deadT += dt; const t = Math.min(1, u.deadT / .45); v.root.visible = true; v.tilt.rotation.x = t * Math.PI / 2 * (u.id % 2 ? 1 : -1); v.tilt.position.y = Math.sin(t * Math.PI) * .3 - (u.fadeT || 0) * .6; for (const l of v.legs) l.g.rotation.z = lerp(l.g.rotation.z, .5, dt * 4); v.tm.userData.uTail.value = 0;
       if (k.water) v.root.position.y = G0 + .58 - Math.min(.5, u.deadT * .3); continue; }
     const seen = u.team === 0 || spotted(u, 0), hid = hidden(u); v.root.visible = seen; u.ring.visible = seen;
     if (u.team === 0 && hid !== !!u._hid) { u._hid = hid; v.tm.transparent = hid; v.tm.opacity = hid ? .5 : 1; v.tm.needsUpdate = true; }
@@ -533,7 +599,7 @@ function anim(dt) {
     const mv = u.moving > 0;
     for (const l of v.legs) { const a = mv ? Math.sin(u.walk + l.ph) * v.amp : 0; if (l.ax === 'x') l.g.rotation.x = lerp(l.g.rotation.x, (mv ? Math.sin(T * 6 + l.ph) * .5 : Math.sin(T * 2 + l.ph) * .15) * l.sg, dt * 10); else l.g.rotation.z = lerp(l.g.rotation.z, a, dt * 14); }
     const inW = k.wade && Math.hypot(u.x, u.z) < LANDR;
-    let by = k.water ? G0 + .58 + Math.sin(T * 1.7 + u.id) * .04 : G0 + (inW ? -.1 : 0) + (mv ? Math.abs(Math.cos(u.walk)) * .06 * k.sc * 2 : 0);
+    let by = u.held ? G0 + 1.4 + Math.sin(T * 8) * .05 : k.water ? G0 + .58 + Math.sin(T * 1.7 + u.id) * .04 : G0 + (inW ? -.1 : 0) + (mv ? Math.abs(Math.cos(u.walk)) * .06 * k.sc * 2 : 0);
     if (u.leap) { const t = Math.min(1, u.leap.t / u.leap.T); by += Math.sin(t * Math.PI) * 1.4; }
     v.root.position.y = by;
     u.tailT += dt * (mv ? 7 : 2.2); let ta = Math.sin(u.tailT) * (mv ? .16 : .07); if (u.swing > 0) { u.swing -= dt; ta = Math.sin((.6 - u.swing) / .6 * Math.PI * 2) * .9; } v.tm.userData.uTail.value = ta;
@@ -543,11 +609,16 @@ function anim(dt) {
     if (u.roar > 0) u.roar -= dt;
     v.sc.position.x = lg * .25;
     if (u.stomp > 0) { u.stomp -= dt; v.tilt.rotation.z = Math.sin((.6 - u.stomp) / .6 * Math.PI) * .35; } else v.tilt.rotation.z = mv ? -Math.cos(u.walk * 2) * .02 : 0;
-    v.tilt.rotation.x = u.stun > 0 ? Math.sin(T * 18) * .08 : (u.hurtT > 0 ? Math.sin(u.hurtT * 40) * .06 : 0);
+    const tx0 = u.down > 0 ? Math.PI / 2 * .92 * (u.downSide || 1) : u.stun > 0 ? Math.sin(T * 18) * .08 : (u.hurtT > 0 ? Math.sin(u.hurtT * 40) * .06 : 0);
+    v.tilt.rotation.x = u.down > 0 || Math.abs(v.tilt.rotation.x) > .3 ? lerp(v.tilt.rotation.x, tx0, Math.min(1, dt * 12)) : tx0;
+    if (u.held) { for (const l of v.legs) l.g.rotation.z = Math.sin(T * 14 + l.ph) * .5; v.tilt.rotation.x = Math.sin(T * 5) * .12; }
+    if (u.carry) u.carry.m.position.set(u.x + Math.cos(u.face) * k.r * .55, v.root.position.y + (k.cy || k.sc * 2.6) + .1, u.z + Math.sin(u.face) * k.r * .55);
     u.ring.position.set(u.x, (k.water ? .6 : .02) + G0, u.z);
   }
   for (const n of S.nests) { n.hurt = Math.max(0, (n.hurt || 0) - dt); n.grp.position.y = n.hurt > 0 ? Math.sin(n.hurt * 60) * .05 : 0; }
-  if (S.big) { S.big.m.position.set(S.big.x, G0 + .55 + Math.abs(Math.sin(T * 3)) * .1, S.big.z); S.big.m.rotation.y += dt; }
+  for (const e of S.geggs) { e.m.position.set(e.x, G0 + (e.big ? .55 : .32) + Math.abs(Math.sin(T * 3 + e.id)) * .06, e.z); e.m.rotation.y += dt; }
+  for (const n of S.nests) { const k = Math.floor(S.egg[n.team] + 1e-6); n.eggM.forEach((m, i) => m.visible = i < k); }
+  for (const p of S.props) if (p.fallen && p.fall < 1) { p.fall = Math.min(1, p.fall + dt * 2.5); p.mesh.rotation.z = -p.fall * Math.PI / 2 * .95; p.mesh.position.y = G0 + p.fall * .15; }
   if (zoneMesh && zoneMesh.visible) zoneMesh.material.opacity = .16 + Math.sin(T * 5) * .06;
   if (shake > 0) shake -= dt;
 }
@@ -558,6 +629,7 @@ function dom(dt) {
     const [x, y] = toScr(u.x, (u.k.water ? G0 + .58 : G0) + u.vis.h + .2, u.z); u.bar.style.left = x + 'px'; u.bar.style.top = y + 'px'; u.barB.style.width = Math.max(0, u.hp / u.k.hp * 100) + '%'; }
   for (const n of S.nests) { const [x, y] = toScr(n.x, 2.7, n.z); n.lab.style.left = x + 'px'; n.lab.style.top = y + 'px';
     n.lab.innerHTML = `${n.team === 0 ? '我的巢' : '對方的巢'}<div class="hpb"><b style="width:${Math.max(0, n.hp / n.maxhp * 100)}%;background:${n.team === 0 ? '#4ade6a' : '#ff6a4a'}"></b></div>`; }
+  if (S.phase === 'setup') { updTray(); $('clock').textContent = '擺場地'; $('n0').textContent = '我的巢'; $('n1').textContent = '對方的巢'; return; }
   const left = Math.max(0, DUR - S.t); $('clock').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   for (let t = 0; t < 2; t++) { $('n' + t).textContent = `${t === 0 ? '我的巢' : '對方的巢'}`; $('h' + t).style.width = Math.max(0, S.nests[t].hp / S.nests[t].maxhp * 100) + '%'; }
   const e = S.egg[0]; $('eN').textContent = Math.floor(e); const cells = $('eBar').children; for (let i = 0; i < cells.length; i++) cells[i].firstChild.style.width = clamp(e - i, 0, 1) * 100 + '%';
@@ -567,15 +639,36 @@ function dom(dt) {
 // ================= 操作 =================
 const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -G0);
 function groundAt(sx, sy) { ray.setFromCamera(new THREE.Vector2(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1), cam); const p = new THREE.Vector3(); return ray.ray.intersectPlane(ground, p) ? p : null; }
-function tap(sx, sy) {
-  if (!S || S.over) return;
-  if (S.sel === null) { toast('先按下面一張恐龍卡'); return; }
-  const g = groundAt(sx, sy); if (!g) return; const c = CARDS[S.hand[0][S.sel]];
-  if (S.egg[0] < c.cost) { toast(`蛋不夠，要 ${c.cost} 顆（現在 ${Math.floor(S.egg[0])} 顆）`); return; }
-  if (Math.abs(g.x) > MX || Math.abs(g.z) > MZ) return;
-  playCard(0, S.sel, g.x, g.z);
-}
-R.domElement.addEventListener('pointerup', e => tap(e.clientX, e.clientY));
+let DRAG = null; const ghost = $('ghost');
+function overDock(y) { const r = $('dock').getBoundingClientRect(); return y > r.top - 6; }
+function pickOwn(sx, sy) { let best = null, bd = 46; for (const u of alive(0)) { if (u.k.water || u.down > 0) continue; const [px, py] = toScr(u.x, G0 + u.vis.h * .45, u.z); const d = Math.hypot(px - sx, py - sy); if (d < bd) { bd = d; best = u; } } return best; }
+function pickProp(sx, sy) { let best = null, bd = 44; for (const p of S.props) { if (p.team !== 0) continue; const [px, py] = toScr(p.x, .6, p.z); const d = Math.hypot(px - sx, py - sy); if (d < bd) { bd = d; best = p; } } return best; }
+function beginDrag(e, d) { if (!S || S.over) return; e.preventDefault(); DRAG = { ...d, sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId };
+  if (d.type === 'unit') { d.u.held = true; DRAG.ox = d.u.x; DRAG.oz = d.u.z; } if (d.type === 'prop') { DRAG.ox = d.p.x; DRAG.oz = d.p.z; }
+  if (d.type === 'card' || d.type === 'newprop') { ghost.innerHTML = d.type === 'card' ? `<img src="${TH[CARDS[S.hand[0][d.i]].kind] || ''}">` : `<b>${PROPT[d.prop].name}</b>`; } }
+addEventListener('pointermove', e => { if (!DRAG || e.pointerId !== DRAG.id) return; if (!DRAG.moved && Math.hypot(e.clientX - DRAG.sx, e.clientY - DRAG.sy) > 10) DRAG.moved = true; if (!DRAG.moved) return;
+  const g = groundAt(e.clientX, e.clientY - (DRAG.type === 'unit' ? 30 : 0));
+  if (DRAG.type === 'card' || DRAG.type === 'newprop') { ghost.style.display = 'block'; ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; ghost.classList.toggle('bad', overDock(e.clientY)); }
+  if (DRAG.type === 'unit' && g) { DRAG.u.x = clamp(g.x, -MX, MX); DRAG.u.z = clamp(g.z, -MZ, MZ); }
+  if (DRAG.type === 'prop' && g) moveProp(DRAG.p, clamp(g.x, -MX, MX), clamp(g.z, -MZ, MZ)); });
+const ownHalf = (x, z) => UV(x, z)[0] < -.8;
+addEventListener('pointerup', e => { if (!DRAG || e.pointerId !== DRAG.id) return; const d = DRAG; DRAG = null; ghost.style.display = 'none';
+  const g = groundAt(e.clientX, e.clientY - (d.type === 'unit' ? 30 : 0));
+  if (d.type === 'card') { if (!d.moved) { S.sel = S.sel === d.i ? null : d.i; if (S.sel !== null && S.egg[0] < CARDS[S.hand[0][d.i]].cost) toast(`蛋不夠，要 ${CARDS[S.hand[0][d.i]].cost} 顆`); updHand(); return; }
+    if (!overDock(e.clientY) && g) { const c = CARDS[S.hand[0][d.i]]; if (S.egg[0] < c.cost) toast(`蛋不夠，要 ${c.cost} 顆（現在 ${Math.floor(S.egg[0])} 顆）`); else playCard(0, d.i, g.x, g.z); } updHand(); return; }
+  if (d.type === 'newprop') { if (!overDock(e.clientY) && g && propOk(0, g.x, g.z)) { addProp(0, d.prop, g.x, g.z); S.tray[d.prop]--; updTray(); } else if (d.moved) toast('要擺在你這半邊、不能太靠近巢或別的東西'); return; }
+  if (d.type === 'prop') { if (!propOk(0, d.p.x, d.p.z, d.p)) { moveProp(d.p, d.ox, d.oz); if (d.moved) toast('放不下，擺回原位'); } return; }
+  if (d.type === 'unit') { const u = d.u; u.held = false; if (u.dead) return;
+    if (!d.moved || !ownHalf(u.x, u.z)) { u.x = d.ox; u.z = d.oz; if (d.moved) toast('只能放在你這半邊'); return; }
+    [u.x, u.z] = resolve(u, u.x, u.z); u.pickCd = 5; u.tgt = null; pop('咚', u.x, .8, u.z, 18, '#fff');
+    for (const en of alive(1)) if (!en.k.water && Math.hypot(en.x - u.x, en.z - u.z) < u.k.r + en.k.r + .3) { hit(u, en, 12 * u.k.size); impulse(en, en.x - u.x, en.z - u.z, 2 + u.k.size * 1.5); }
+    return; }
+  if (d.type === 'tap') { if (S.phase !== 'fight') return; if (S.sel === null) { toast('把下面的恐龍卡拖到你這半邊；按住自己的恐龍可以拿起來'); return; } const c = CARDS[S.hand[0][S.sel]]; if (!g) return; if (S.egg[0] < c.cost) { toast(`蛋不夠，要 ${c.cost} 顆`); return; } playCard(0, S.sel, g.x, g.z); }
+});
+R.domElement.addEventListener('pointerdown', e => { if (!S || S.over) return;
+  if (S.phase === 'setup') { const p = pickProp(e.clientX, e.clientY); if (p) beginDrag(e, { type: 'prop', p }); return; }
+  const u = pickOwn(e.clientX, e.clientY); if (u) { if (u.pickCd > 0) { toast(`${u.k.name}剛被拿過，等 ${Math.ceil(u.pickCd)} 秒`); beginDrag(e, { type: 'tap' }); return; } beginDrag(e, { type: 'unit', u }); return; }
+  beginDrag(e, { type: 'tap' }); });
 
 // ================= 開始 =================
 $('pickH').onclick = () => { $('start').style.display = 'none'; newGame(0); };
@@ -585,7 +678,8 @@ let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (S && S.run && !S.headless) step(dt); anim(dt);
   if (shake > 0) cam.position.x += Math.sin(now * .09) * shake * .15; R.render(S3, cam); if (shake > 0) cam.position.x -= Math.sin(now * .09) * shake * .15; dom(dt); requestAnimationFrame(frame); }
 makeThumbs(); buildField(); fitCam(); requestAnimationFrame(frame);
-window.__dino = { get S() { return S; }, cam, R, S3, newGame, step, anim, think, tap, alive, toScr, playCard, K, CARDS, hidden, spotted, P, UV, TH,
+window.__dino = { get S() { return S; }, cam, R, S3, THREE, MODELS, makeVis, tube, ell, cone, coneTo, eyes, tailMat, bake, plastic, world, startFight, addProp, propOk, autoProps, addGEgg, impulse, pickOwn, newGame, step, anim, think, alive, toScr, playCard, K, CARDS, hidden, spotted, P, UV, TH,
+  quick(diet) { newGame(diet); autoProps(0); startFight(); },
   sim(sec, dt = 1 / 30) { const n = Math.round(sec / dt); for (let i = 0; i < n && !S.over; i++) step(dt); anim(dt); } };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>
