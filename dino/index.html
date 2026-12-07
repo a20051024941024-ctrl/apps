@@ -7,17 +7,25 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#6b4a30;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;color:#2b2420;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{display:block;position:fixed;inset:0}
-.pill{background:rgba(255,250,240,.92);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.pill{background:rgba(255,250,240,.93);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 #top{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);display:flex;gap:6px;z-index:5;pointer-events:none}
 #top>div{padding:7px 10px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
 #clock{min-width:62px;justify-content:center}
 .tm{display:flex;align-items:center;gap:5px;flex:1}.tm i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.tm .nb{flex:1;height:8px;background:#e4dccd;border-radius:5px;overflow:hidden;min-width:30px}.tm .nb b{display:block;height:100%;border-radius:5px;transition:width .2s}
-#bot{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:7px;z-index:5}
-#bot button{flex:1;border:0;padding:13px 4px;font-size:15px;font-weight:800;color:#2b2420;font-family:inherit}
-#bot button.hot{background:#e8642a;color:#fff}#bot button:disabled{opacity:.45}
-#selInfo{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 66px);text-align:center;z-index:5;pointer-events:none;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
-#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 52px);z-index:6;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(92vw,420px)}
+.tm .nb{flex:1;height:8px;background:#e4dccd;border-radius:5px;overflow:hidden;min-width:24px}.tm .nb b{display:block;height:100%;border-radius:5px;transition:width .2s}
+#mini{position:fixed;z-index:5;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35);background:#c9a77a}
+#dock{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:5;display:flex;flex-direction:column;gap:6px}
+#cards{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+#cards::-webkit-scrollbar{display:none}
+.card{flex:1 0 auto;min-width:64px;border:0;border-radius:14px;padding:6px 6px 5px;font-family:inherit;font-weight:900;font-size:13.5px;color:#2b2420;background:rgba(255,250,240,.93);box-shadow:0 2px 8px rgba(0,0,0,.25);text-align:center;position:relative;line-height:1.15}
+.card small{display:block;font-size:11px;font-weight:700;color:#6b5c50}
+.card.on{background:#ffd860;outline:3px solid #fff}.card.dead{opacity:.45}
+.card i{position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%}
+#row2{display:flex;gap:6px}
+#row2 button{flex:1;border:0;padding:11px 4px;font-size:15px;font-weight:900;color:#2b2420;font-family:inherit}
+#row2 button.hot{background:#e8642a;color:#fff}#row2 button:disabled{opacity:.45}
+#selInfo{position:fixed;left:8px;right:8px;text-align:center;z-index:5;pointer-events:none;font-size:12.5px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;line-height:1.35}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 52px);z-index:6;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(80vw,420px)}
 .toast{padding:7px 12px;font-size:14px;font-weight:800;animation:tin .3s ease;transition:opacity .5s;text-align:center}
 @keyframes tin{from{transform:translateY(-8px);opacity:0}}
 #lbl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
@@ -25,11 +33,11 @@ canvas{display:block;position:fixed;inset:0}
 .nl{position:absolute;transform:translate(-50%,-100%);text-align:center;font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}
 .nl .hpb{position:relative;width:64px;margin:3px auto 0;left:0;height:7px;margin-left:auto}
 .cd{position:absolute;transform:translate(-50%,-50%);font-size:22px;font-weight:900;color:#fff4b0;text-shadow:0 2px 4px #000}
+.tl{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;opacity:.9}
 .pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;color:#ffe040;-webkit-text-stroke:2px #222;paint-order:stroke;animation:pop .9s ease-out forwards;white-space:nowrap}
 @keyframes pop{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}15%{transform:translate(-50%,-60%) scale(1.25);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-140%) scale(1);opacity:0}}
-#lasso{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .ov{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(40,25,15,.55);padding:16px}
-.ov .card{width:min(94vw,440px);max-height:92vh;overflow:auto;padding:18px 18px 16px;text-align:center}
+.ov .card2{width:min(94vw,440px);max-height:92vh;overflow:auto;padding:18px 18px 16px;text-align:center}
 .ov h1{margin:0 0 4px;font-size:26px}.ov p{margin:6px 0;font-size:14px;line-height:1.55;color:#4a3e36}
 .ov ul{text-align:left;font-size:13.5px;line-height:1.6;color:#4a3e36;padding-left:20px;margin:8px 0}
 .teams{display:flex;gap:10px;margin-top:12px}
@@ -37,32 +45,34 @@ canvas{display:block;position:fixed;inset:0}
 .teams button small{display:block;font-size:12px;font-weight:700;margin-top:4px;opacity:.95;line-height:1.4}
 .tg{background:#3ea04c}.to{background:#e8642a}
 .big{border:0;border-radius:14px;padding:12px 26px;font-family:inherit;font-size:17px;font-weight:900;background:#e8642a;color:#fff;margin-top:10px}
-#hatch{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);width:min(94vw,420px);padding:12px 12px 10px;z-index:7;display:none;text-align:center}
+#hatch{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 128px);width:min(94vw,420px);padding:12px 12px 10px;z-index:7;display:none;text-align:center}
 #hatch.on{display:block}#hatch h3{margin:0 0 2px;font-size:16px}#hatch p{margin:0 0 8px;font-size:12.5px;color:#6b5c50;line-height:1.4}
 #hatch .row{display:flex;gap:6px}#hatch button{flex:1;border:0;border-radius:12px;padding:10px 2px;font-family:inherit;font-weight:900;font-size:14px;background:#f2e6cf;color:#2b2420}
-#hatch button small{display:block;font-size:11.5px;font-weight:700;color:#6b5c50}
+#hatch button.on{background:#ffd860}#hatch button small{display:block;font-size:11.5px;font-weight:700;color:#6b5c50}
 #hatch button.gold{background:#ffd860}#hatch .x{margin-top:7px;background:none;font-size:13px;color:#7a6a5c;padding:4px}
 </style></head><body>
-<div id="top"><div class="pill" id="clock">5:00</div>
+<div id="top"><div class="pill" id="clock">6:00</div>
 <div class="pill tm"><i id="c0"></i><span id="n0">我方 0</span><span class="nb"><b id="h0"></b></span></div>
 <div class="pill tm"><i id="c1"></i><span id="n1">對方 0</span><span class="nb"><b id="h1"></b></span></div></div>
-<div id="toasts"></div><div id="lbl"></div><svg id="lasso"><polyline id="lp" fill="rgba(255,255,255,.15)" stroke="#fff" stroke-width="3" stroke-dasharray="8 6" points=""/></svg>
+<canvas id="mini"></canvas>
+<div id="toasts"></div><div id="lbl"></div>
 <div id="selInfo"></div>
-<div id="bot"><button class="pill" id="bAll">全部</button><button class="pill hot" id="bSk" disabled>技能</button><button class="pill" id="bNo">取消選取</button></div>
+<div id="dock"><div id="cards"></div><div id="row2"><button class="pill hot" id="bSk" disabled>技能</button><button class="pill" id="bNo">取消</button></div></div>
 <div id="hatch" class="pill"><h3>孵蛋</h3><p id="hInfo"></p><div class="row" id="hRow"></div><button class="x" id="hX">關閉</button></div>
-<div class="ov" id="start"><div class="card pill">
+<div class="ov" id="start"><div class="card2 pill">
 <h1>塑膠恐龍大戰</h1><p>客廳的巧拼就是戰場。搶恐龍蛋、帶回自己的巢孵，倒下的恐龍就能復活。</p>
-<ul><li><b>劃圈</b>選恐龍，點一隻只選那一隻，或按「全部」。</li>
-<li><b>點地上</b>走過去；<b>點敵人</b>攻擊；<b>點蛋</b>去搶，搬回自己的巢。</li>
-<li><b>點自己的巢</b>設時間孵蛋：等越久，復活越多隻。</li>
-<li>搬蛋會變慢，被打到蛋會掉。臉盆裡的蛇頸龍會偷咬岸邊的恐龍。</li>
-<li><b>贏法</b>：打破對方的巢、讓對方全滅，或 5 分鐘到時剩比較多。</li></ul>
-<div class="teams"><button class="tg" id="pickH">草食隊<small>人多、皮厚<br>三角龍・腕龍・甲龍・小草食</small></button>
-<button class="to" id="pickC">肉食隊<small>人少、很兇<br>暴龍・迅猛龍・蛇頸龍</small></button></div></div></div>
-<div class="ov" id="end" style="display:none"><div class="card pill"><h1 id="eT"></h1><p id="eS"></p><button class="big" id="again">再玩一次</button></div></div>
+<ul><li>每種恐龍會<b>自己做工作</b>：搬蛋的去搬蛋、守門的守門。</li>
+<li>想指揮的時候：按下面的<b>恐龍卡片</b>，再點地上就派牠們去守那裡；點敵人就去打；點蛋就去搬。</li>
+<li><b>食物變蛋</b>：草食撿盆栽掉的葉子，肉食把倒下的對手拖回巢吃掉（被吃掉的就不能復活），食物滿 5 巢就多一顆蛋。</li>
+<li><b>抱枕</b>後面小恐龍可以躲；<b>毛巾</b>上走得慢、但不容易被看到；<b>書本小山</b>上打人比較痛；<b>積木牆</b>擋路。</li>
+<li>手指<b>拖曳</b>可以移動畫面，右上的小地圖點了可以跳過去。</li>
+<li><b>贏法</b>：打破對方的巢、讓對方全倒，或 6 分鐘到時分數比較高。</li></ul>
+<div class="teams"><button class="tg" id="pickH">草食隊<small>人多、會守<br>小草食搬蛋・甲龍劍龍守門</small></button>
+<button class="to" id="pickC">肉食隊<small>人少、很兇<br>迅猛龍偷蛋・暴龍打獵</small></button></div></div></div>
+<div class="ov" id="end" style="display:none"><div class="card2 pill"><h1 id="eT"></h1><p id="eS"></p><button class="big" id="again">再玩一次</button></div></div>
 <script type="module">
 import * as THREE from './lib/three.module.js';
-const VER = '1796664132';
+const VER = '1796665090';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('dino_reload_' + v)) { sessionStorage.setItem('dino_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -74,8 +84,8 @@ R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowM
 document.body.prepend(R.domElement);
 const S3 = new THREE.Scene(); S3.background = new THREE.Color(0x6b4a30);
 S3.add(new THREE.HemisphereLight(0xfff6e8, 0x8a6a4a, 1.25));
-const sun = new THREE.DirectionalLight(0xfff0d8, 2.3); sun.position.set(-7, 14, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 }); sun.shadow.bias = -.0005; S3.add(sun);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13 }); sun.shadow.bias = -.0005; S3.add(sun); S3.add(sun.target);
 const fillL = new THREE.DirectionalLight(0xcfe4ff, .55); fillL.position.set(8, 6, -6); S3.add(fillL);
 const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .1, 200);
 const plastic = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .3, metalness: 0, clearcoat: 1, clearcoatRoughness: .2 });
@@ -171,32 +181,108 @@ const MODELS = {
     return { body, head, hp: [.9, .1, 0], legs, tx: -1.0, h: 3.2, amp: .5 }; },
 };
 
+// 劍龍（守路口）
+MODELS.stego = function (mat) { const body = new THREE.Group(), head = new THREE.Group(), legs = [];
+  const sp = [[-3.9, .8, 0], [-2.5, 1.45, 0], [-.9, 2.05, 0], [.5, 1.75, 0], [1.3, 1.15, 0]];
+  const prof = t => { const w = t < .55 ? lerp(.05, .95, Math.pow(t / .55, 1.2)) : lerp(.95, .4, (t - .55) / .45); return [w * .85, w]; };
+  tube(body, sp, prof, mat);
+  const cv = new THREE.CatmullRomCurve3(sp.map(a => new THREE.Vector3(...a)));
+  for (let i = 0; i < 9; i++) { const t = .22 + i / 8 * .58, p = cv.getPointAt(t), [, h] = prof(t), big = 1 - Math.abs(t - .55) * 1.6;
+    const pl = new THREE.Mesh(new THREE.ConeGeometry(.42 * big + .12, .95 * big + .3, 4), mat); pl.scale.z = .18; pl.position.set(p.x, p.y + h * .85 + (.95 * big + .3) * .4, (i % 2 ? .13 : -.13)); body.add(pl); }
+  for (const s of [-1, 1]) for (const [x, a] of [[-3.3, .9], [-3.7, .7]]) coneTo(body, IVORY, new THREE.Vector3(x, 1.05, s * .35), new THREE.Vector3(-.3, .5, s * a).normalize(), .08, .65);
+  ell(head, mat, 1.85, .85, 0, .48, .27, .25, 0, 0, -.2); eyes(head, 1.95, .98, .2, .055);
+  for (const [x, s, top, r, ph] of [[.7, 1, 1.25, .24, 0], [.7, -1, 1.25, .24, Math.PI], [-1.5, 1, 1.7, .32, Math.PI], [-1.5, -1, 1.7, .32, 0]]) { const l = new THREE.Group(); column(l, mat, x, top, s * .6, r); legs.push({ g: l, pv: [x, top, s * .6], ph }); }
+  return { body, head, hp: [1.3, 1.1, 0], legs, tx: -2.3, h: 2.9, amp: .35 }; };
+
 // ================= 規則 =================
 const K = {
-  trike: { name: '三角龍', diet: 0, sc: .42, r: .8, hp: 340, dmg: 14, rate: 1.0, spd: 2.4, reach: .5, size: 2, sk: '衝撞', cd: 8, cy: 1.15 },
-  brachio: { name: '腕龍', diet: 0, sc: .3, r: .95, hp: 660, dmg: 12, rate: 1.4, spd: 1.7, reach: .6, size: 3, sk: '踩踏', cd: 10, cy: 1.25 },
-  ankylo: { name: '甲龍', diet: 0, sc: .42, r: .85, hp: 420, dmg: 11, rate: 1.1, spd: 1.9, reach: .5, size: 2, sk: '尾錘', cd: 9, cy: .95, armor: true },
-  small: { name: '小草食', diet: 0, sc: .3, r: .45, hp: 110, dmg: 5, rate: .7, spd: 3.8, reach: .4, size: 1, sk: '快跑', cd: 10, cy: 1.0 },
-  trex: { name: '暴龍', diet: 1, sc: .48, r: .85, hp: 560, dmg: 34, rate: 1.2, spd: 2.3, reach: .6, size: 3, sk: '吼', cd: 12, cy: 1.65 },
-  raptor: { name: '迅猛龍', diet: 1, sc: .34, r: .5, hp: 160, dmg: 10, rate: .8, spd: 3.5, reach: .45, size: 1, sk: '飛撲', cd: 7, cy: 1.1 },
-  plesio: { name: '蛇頸龍', diet: 1, sc: .5, r: .7, hp: 400, dmg: 22, rate: 2.8, spd: 2.2, reach: .8, size: 2, sk: '拖下水', cd: 12, cy: 0, water: true },
+  small: { name: '小草食', job: '搬蛋撿葉', diet: 0, sc: .3, r: .45, hp: 110, dmg: 5, rate: .7, spd: 3.0, reach: .4, size: 1, sk: '快跑', cd: 10, cy: 1.0, carrier: true },
+  trike: { name: '三角龍', job: '保鏢', diet: 0, sc: .42, r: .8, hp: 340, dmg: 14, rate: 1.0, spd: 2.0, reach: .5, size: 2, sk: '衝撞', cd: 8, cy: 1.15 },
+  ankylo: { name: '甲龍', job: '守巢', diet: 0, sc: .42, r: .85, hp: 420, dmg: 11, rate: 1.1, spd: 1.5, reach: .5, size: 2, sk: '尾錘', cd: 9, cy: .95, armor: true, guard: true },
+  stego: { name: '劍龍', job: '守路口', diet: 0, sc: .4, r: .85, hp: 440, dmg: 12, rate: 1.1, spd: 1.5, reach: .5, size: 2, sk: '尾刺', cd: 9, cy: 1.2, thorns: 5, guard: true },
+  brachio: { name: '腕龍', job: '顧蛋', diet: 0, sc: .3, r: .95, hp: 620, dmg: 12, rate: 1.4, spd: 1.35, reach: .6, size: 3, sk: '踩踏', cd: 10, cy: 1.25, guard: true },
+  raptor: { name: '迅猛龍', job: '偷蛋拖肉', diet: 1, sc: .34, r: .5, hp: 160, dmg: 10, rate: .8, spd: 2.9, reach: .45, size: 1, sk: '飛撲', cd: 7, cy: 1.1, carrier: true },
+  trex: { name: '暴龍', job: '打獵', diet: 1, sc: .48, r: .85, hp: 620, dmg: 33, rate: 1.2, spd: 1.9, reach: .6, size: 3, sk: '吼', cd: 12, cy: 1.65 },
+  plesio: { name: '蛇頸龍', job: '守臉盆', diet: 1, sc: .5, r: .7, hp: 400, dmg: 22, rate: 2.8, spd: 1.8, reach: .8, size: 2, sk: '拖下水', cd: 12, cy: 0, water: true },
 };
-const ROSTER = [['trike', 'trike', 'brachio', 'ankylo', 'small', 'small', 'small'], ['trex', 'raptor', 'raptor', 'raptor', 'plesio']];
-const COLS = [0x2f6fd6, 0xf2a01a, 0x8cc63f, 0x9a5a2a, 0xf06aa8, 0x4ec3f0, 0xb7d630, 0xd8262e, 0xf5c400, 0x7b3fc4, 0x12a59a, 0xe04a90, 0x3aa0a0, 0xff8a3a, 0x8a6ad8, 0x2fb06a];
-const TEAMC = [0x2fd84a, 0xff6a1a]; // 草食綠圈、肉食橘圈（照食性）
-const G0 = .1, BRW = 2.4, LANDR = 2.85, PLR = 1.7, DUR = 300, CAP = 12;
+const ROSTER = [['small', 'small', 'small', 'trike', 'trike', 'ankylo', 'stego', 'brachio'], ['raptor', 'raptor', 'raptor', 'raptor', 'raptor', 'trex', 'plesio']];
+const KINDS = [['small', 'trike', 'ankylo', 'stego', 'brachio'], ['raptor', 'trex', 'plesio']];
+const COLS = [0x2f6fd6, 0xf2a01a, 0x8cc63f, 0x9a5a2a, 0xf06aa8, 0x4ec3f0, 0xb7d630, 0xd8262e, 0xf5c400, 0x7b3fc4, 0x12a59a, 0xe04a90, 0x3aa0a0, 0xff8a3a, 0x8a6ad8, 0x2fb06a, 0xc8a040];
+const TEAMC = [0x2fd84a, 0xff6a1a];
+const G0 = .1, LANDR = 2.85, PLR = 1.7, DUR = 360, CAP = 14, HL = 17, HW = 7;
 let PORT = innerHeight > innerWidth, MX, MZ;
-const P = (u, v) => PORT ? [v, -u] : [u, v];
+const P = (u, v) => PORT ? [v, -u] : [u, v];            // 長邊 u、短邊 v → 世界 x,z
+const UV = (x, z) => PORT ? [-z, x] : [x, z];
+const AX = () => PORT ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(1, 0, 0); // u 增加的方向
+
+// ================= 地形（u,v 座標，左右對稱） =================
+const TER = { walls: [], pillows: [], hills: [], towels: [] };
+for (const s of [-1, 1]) {
+  TER.walls.push({ u0: s * 10.5 - .45, u1: s * 10.5 + .45, v0: -7, v1: -2.6 }, { u0: s * 10.5 - .45, u1: s * 10.5 + .45, v0: 2.6, v1: 7 });
+  TER.pillows.push({ u: s * 6.6, v: 4.5, s }, { u: s * 6.6, v: -4.5, s });
+  TER.hills.push({ u0: s * 4.7 - .95, u1: s * 4.7 + .95, v0: -1.4, v1: 1.4, h: .5 });
+}
+TER.towels.push({ u0: -2.3, u1: 2.3, v0: 3.7, v1: 6.8 }, { u0: -2.3, u1: 2.3, v0: -6.8, v1: -3.7 });
+const inRect = (r, x, z, pad = 0) => { const [u, v] = UV(x, z); return u > r.u0 - pad && u < r.u1 + pad && v > r.v0 - pad && v < r.v1 + pad; };
+const pillowW = p => P(p.u, p.v);
+const hillAt = (x, z) => { for (const h of TER.hills) if (inRect(h, x, z)) return h.h; return 0; };
+const onTowel = (x, z) => TER.towels.some(t => inRect(t, x, z));
+const hidden = u => { if (u.dead || u.k.water) return false; if (u.k.size === 1 && TER.pillows.some(p => { const [px, pz] = pillowW(p); return Math.hypot(u.x - px, u.z - pz) < 2.0; })) return true; return u.k.size <= 2 && onTowel(u.x, u.z); };
+const spotted = (e, team) => !hidden(e) || S.units.some(o => !o.dead && o.team === team && Math.hypot(o.x - e.x, o.z - e.z) < 2.3);
+// 把位置推出障礙物（牆、抱枕、臉盆、場外）
+function resolve(x, z, r, water) {
+  if (water) { const d = Math.hypot(x, z); if (d > PLR) { x *= PLR / d; z *= PLR / d; } return [x, z]; }
+  x = clamp(x, -MX + r, MX - r); z = clamp(z, -MZ + r, MZ - r);
+  let d = Math.hypot(x, z); if (d < LANDR + r) { if (d < .01) { x = LANDR + r; z = 0; } else { x *= (LANDR + r) / d; z *= (LANDR + r) / d; } }
+  for (const p of TER.pillows) { const [px, pz] = pillowW(p), dx = x - px, dz = z - pz, dd = Math.hypot(dx, dz), m = .95 + r * .6; if (dd < m) { if (dd < .01) { x += m; } else { x = px + dx / dd * m; z = pz + dz / dd * m; } } }
+  for (const w of TER.walls) { let [u, v] = UV(x, z); const pad = r * .7; if (u > w.u0 - pad && u < w.u1 + pad && v > w.v0 - pad && v < w.v1 + pad) {
+    const opts = [[w.u0 - pad - u, 0], [w.u1 + pad - u, 0], [0, w.v0 - pad - v], [0, w.v1 + pad - v]].filter(o => { const vv = v + o[1]; return vv >= -HW && vv <= HW; }).sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+    u += opts[0][0]; v += opts[0][1]; [x, z] = P(u, v); } }
+  return [x, z];
+}
+// 尋路格子（0.5 一格）
+const NAV = { cs: .5 };
+function buildNav() { NAV.w = Math.round(2 * MX / NAV.cs); NAV.h = Math.round(2 * MZ / NAV.cs); NAV.b = new Uint8Array(NAV.w * NAV.h);
+  for (let j = 0; j < NAV.h; j++) for (let i = 0; i < NAV.w; i++) { const x = -MX + (i + .5) * NAV.cs, z = -MZ + (j + .5) * NAV.cs; let b = Math.hypot(x, z) < LANDR + .35;
+    for (const p of TER.pillows) { const [px, pz] = pillowW(p); if (Math.hypot(x - px, z - pz) < 1.3) b = true; }
+    for (const w of TER.walls) if (inRect(w, x, z, .45)) b = true; NAV.b[j * NAV.w + i] = b ? 1 : 0; } }
+const cellOf = (x, z) => [clamp(Math.floor((x + MX) / NAV.cs), 0, NAV.w - 1), clamp(Math.floor((z + MZ) / NAV.cs), 0, NAV.h - 1)];
+const blockedAt = (x, z) => { const [i, j] = cellOf(x, z); return NAV.b[j * NAV.w + i] === 1; };
+function los(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .25); for (let k = 1; k < n; k++) { const t = k / n; if (blockedAt(lerp(x0, x1, t), lerp(z0, z1, t))) return false; } return true; }
+function findPath(sx, sz, tx, tz) {
+  const W = NAV.w, H = NAV.h, B = NAV.b; let [si, sj] = cellOf(sx, sz), [ti, tj] = cellOf(tx, tz);
+  const free = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !B[j * W + i];
+  const near = (i, j) => { if (free(i, j)) return [i, j]; for (let r = 1; r < 12; r++) for (let a = -r; a <= r; a++) for (const [di, dj] of [[a, -r], [a, r], [-r, a], [r, a]]) if (free(i + di, j + dj)) return [i + di, j + dj]; return [i, j]; };
+  [si, sj] = near(si, sj); [ti, tj] = near(ti, tj);
+  const N = W * H, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N); const heap = [];
+  const hf = (i, j) => { const dx = Math.abs(i - ti), dy = Math.abs(j - tj); return Math.max(dx, dy) + .414 * Math.min(dx, dy); };
+  const pushH = (f, id) => { heap.push([f, id]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+  const popH = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+  const s0 = sj * W + si, goal = tj * W + ti; g[s0] = 0; pushH(hf(si, sj), s0); let it = 0;
+  while (heap.length && it++ < 6000) { const [, id] = popH(); if (closed[id]) continue; closed[id] = 1; if (id === goal) break; const i = id % W, j = (id / W) | 0;
+    for (const [di, dj, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]]) { const ni = i + di, nj = j + dj; if (!free(ni, nj)) continue; if (di && dj && (!free(i + di, j) || !free(i, j + dj))) continue;
+      const nid = nj * W + ni, ng = g[id] + c; if (ng < g[nid]) { g[nid] = ng; from[nid] = id; pushH(ng + hf(ni, nj), nid); } } }
+  if (from[goal] < 0 && goal !== s0) return [[tx, tz]];
+  const cells = []; for (let id = goal; id !== -1 && id !== s0; id = from[id]) cells.push(id); cells.reverse();
+  const pts = cells.map(id => [-MX + (id % W + .5) * NAV.cs, -MZ + (((id / W) | 0) + .5) * NAV.cs]); pts.push([tx, tz]);
+  const out = []; let cx = sx, cz = sz, k = 0; while (k < pts.length) { let far = k; for (let m = pts.length - 1; m > k; m--) if (los(cx, cz, pts[m][0], pts[m][1])) { far = m; break; } out.push(pts[far]); [cx, cz] = pts[far]; k = far + 1; }
+  return out;
+}
 
 // ================= 場地 =================
 const cvTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const world = new THREE.Group(); S3.add(world);
+const TLAB = [];
+function terrainLabels() { for (const d of TLAB) d.el.remove(); TLAB.length = 0;
+  const add = (t, x, z) => { const el = mkDiv('tl', t); TLAB.push({ el, x, z }); };
+  for (const p of TER.pillows) add('抱枕', ...pillowW(p)); for (const h of TER.hills) add('書本小山', ...P((h.u0 + h.u1) / 2, (h.v0 + h.v1) / 2)); for (const t of TER.towels) add('毛巾', ...P((t.u0 + t.u1) / 2, (t.v0 + t.v1) / 2)); for (const s of [-1, 1]) add('積木牆', ...P(s * 10.5, 4.8)); }
 function buildField() {
-  MX = PORT ? 7 : 11; MZ = PORT ? 11 : 7;
+  while (world.children.length) world.remove(world.children[0]);
+  MX = PORT ? HW : HL; MZ = PORT ? HL : HW; buildNav();
   const wood = cvTex(512, 512, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = '#' + [0xb07a4a, 0xa56f42, 0xb98450, 0xa87446][i % 4].toString(16); x.fillRect(0, i * 64, w, 64); x.strokeStyle = 'rgba(60,35,15,.55)'; x.lineWidth = 2; x.strokeRect(-2, i * 64, w + 4, 64);
     for (let k = 0; k < 10; k++) { x.strokeStyle = 'rgba(80,50,25,.16)'; x.beginPath(); const y0 = i * 64 + Math.random() * 64; x.moveTo(0, y0); for (let xx = 0; xx < w; xx += 32) x.lineTo(xx, y0 + Math.sin(xx * .02 + k) * 4); x.stroke(); } x.fillStyle = 'rgba(60,35,15,.5)'; x.fillRect((i * 173) % w, i * 64, 2, 64); } });
-  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(4, 4); if (PORT) wood.rotation = Math.PI / 2;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 })); floor.position.y = -.02; floor.receiveShadow = true; world.add(floor);
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(5, 5);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 })); floor.position.y = -.02; floor.receiveShadow = true; world.add(floor);
   const tileCols = [0xe86a5c, 0xf2c447, 0x5b9bd8, 0x6cc26a, 0xb07ad0, 0xf29a4a];
   const tms = tileCols.map(c => new THREE.MeshStandardMaterial({ roughness: .9, map: cvTex(128, 128, (x, w, h) => { x.fillStyle = '#' + c.toString(16).padStart(6, '0'); x.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .07})`; x.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
     x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 2.5; x.beginPath(); for (const [ax, ay, bx, by] of [[0, 0, w, 0], [w, 0, w, h], [w, h, 0, h], [0, h, 0, 0]]) { x.moveTo(ax, ay); for (let k = 1; k <= 4; k++) { const t0 = (k - .7) / 5, t1 = (k - .3) / 5, nx = (by - ay) / h * 9 || 0, ny = -(bx - ax) / w * 9 || 0; x.lineTo(lerp(ax, bx, t0), lerp(ay, by, t0)); x.lineTo(lerp(ax, bx, t0) + nx, lerp(ay, by, t0) + ny); x.lineTo(lerp(ax, bx, t1) + nx, lerp(ay, by, t1) + ny); x.lineTo(lerp(ax, bx, t1), lerp(ay, by, t1)); } x.lineTo(bx, by); } x.stroke(); }) }));
@@ -208,43 +294,42 @@ function buildField() {
   const basin = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), bm); basin.position.y = G0; basin.castShadow = basin.receiveShadow = true; world.add(basin);
   const bot = new THREE.Mesh(new THREE.CircleGeometry(1.9, 32).rotateX(-Math.PI / 2), bm); bot.position.y = G0 + .01; world.add(bot);
   const water = new THREE.Mesh(new THREE.CircleGeometry(2.45, 40).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x2f9be0, transparent: true, opacity: .84, roughness: .05, clearcoat: 1 })); water.position.y = G0 + .58; world.add(water);
-  // 地板上的雜物（不擋路）
-  const deco = (u, v) => { const [x, z] = P(u, v); return [x, z]; };
-  const bc = [0xe8463c, 0x3c78d8, 0xf2c230, 0x3fae57];
-  for (const [u, v, k, t] of [[-12.6, -5, 0, 'box'], [-12.4, -3.8, 1, 'cyl'], [12.8, 4.5, 2, 'box'], [12.5, 5.6, 3, 'cyl'], [3, -8.3, 1, 'box'], [-4, 8.2, 2, 'cyl'], [7, 8.3, 0, 'box']]) {
-    const m = new THREE.Mesh(t === 'box' ? new THREE.BoxGeometry(.9, .9, .9) : new THREE.CylinderGeometry(.42, .42, 1.1, 16), new THREE.MeshStandardMaterial({ color: bc[k], roughness: .5 }));
-    const [x, z] = deco(u, v); m.position.set(x, t === 'box' ? .45 : .55, z); m.rotation.y = u + v; m.castShadow = true; world.add(m); }
-  for (const [u, v, c] of [[-12, 7.6, 0x3ab0e0], [11.8, -7.8, 0xe04a8a], [-6, -8, 0x40d090]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 12), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0, transmission: .6, thickness: .4, clearcoat: 1 })); const [x, z] = deco(u, v); m.position.set(x, .22, z); world.add(m); }
-  for (const [u, v, ry, fallen] of [[-12.5, 2, .4, 1], [-12.3, 3, -.3, 0], [-12.8, 3.8, 1.2, 1]]) { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x5a7a2a, roughness: .6 });
+  // 積木牆
+  const bc = [0xe8463c, 0x3c78d8, 0xf2c230, 0x3fae57], bg = new THREE.BoxGeometry(.88, .88, .88);
+  const bms = bc.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .45 }));
+  for (const w of TER.walls) { const n = Math.round((w.v1 - w.v0) / .9); for (let k = 0; k < n; k++) { const v = w.v0 + (k + .5) * (w.v1 - w.v0) / n, u = (w.u0 + w.u1) / 2, [x, z] = P(u, v);
+    const m = new THREE.Mesh(bg, bms[(k + Math.round(u)) % 4]); m.position.set(x, G0 + .44, z); m.castShadow = m.receiveShadow = true; world.add(m);
+    if (k % 2 === 0) { const m2 = new THREE.Mesh(bg, bms[(k + 2) % 4]); m2.position.set(x, G0 + 1.32, z); m2.castShadow = true; world.add(m2); } } }
+  // 抱枕
+  const pcol = [0xf08ab0, 0x7ab0e8];
+  for (const p of TER.pillows) { const [x, z] = pillowW(p); const g = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: pcol[p.v > 0 ? 0 : 1], roughness: .95 }));
+    g.scale.set(1.35, .5, 1.05); if (PORT) g.scale.set(1.05, .5, 1.35); g.position.set(x, G0 + .42, z);
+    const sm = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 6, 40).rotateX(Math.PI / 2), matte(0xffffff)); sm.scale.set(g.scale.x * 1.01, 1, g.scale.z * 1.01); sm.position.set(x, G0 + .42, z); world.add(sm); g.castShadow = g.receiveShadow = true; world.add(g);
+    const zone = new THREE.Mesh(new THREE.RingGeometry(1.85, 2.0, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); zone.position.set(x, G0 + .015, z); world.add(zone); }
+  // 書本小山
+  const bookC = [0x2a5a9a, 0xb03a3a, 0x3a8a4a];
+  for (const h of TER.hills) { const cu = (h.u0 + h.u1) / 2, cv = (h.v0 + h.v1) / 2, [x, z] = P(cu, cv); const lu = h.u1 - h.u0, lv = h.v1 - h.v0;
+    for (let k = 0; k < 2; k++) { const [sx, sz] = PORT ? [lv - k * .3, lu - k * .3] : [lu - k * .3, lv - k * .3]; const m = new THREE.Mesh(new THREE.BoxGeometry(sx, .25, sz), new THREE.MeshStandardMaterial({ color: bookC[(k + (cu > 0 ? 1 : 0)) % 3], roughness: .7 })); m.position.set(x, G0 + .125 + k * .25, z); m.rotation.y = k * .06; m.castShadow = m.receiveShadow = true; world.add(m);
+      const pg = new THREE.Mesh(new THREE.BoxGeometry(sx * .97 + (PORT ? 0 : .02), .2, sz * .97), new THREE.MeshStandardMaterial({ color: 0xf6f0e0, roughness: .9 })); pg.position.copy(m.position); pg.position.y -= 0; pg.scale.set(1.002, .8, 1.002); } }
+  // 毛巾
+  const towelT = cvTex(128, 128, (x, w, h) => { x.fillStyle = '#7cc8a8'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 8) { x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(i, 0, 4, h); } for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(0,60,40,${Math.random() * .12})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(0, 6, w, 5); x.fillRect(0, h - 11, w, 5); });
+  for (const t of TER.towels) { const [x, z] = P((t.u0 + t.u1) / 2, (t.v0 + t.v1) / 2), lu = t.u1 - t.u0, lv = t.v1 - t.v0; const m = new THREE.Mesh(new THREE.BoxGeometry(PORT ? lv : lu, .08, PORT ? lu : lv), new THREE.MeshStandardMaterial({ map: towelT, roughness: 1 })); m.position.set(x, G0 + .04, z); m.receiveShadow = true; world.add(m); }
+  // 盆栽（角落裝飾）、阿兵哥、彈珠
+  for (const s of [-1, 1]) { const [x, z] = P(s * (HL + 1.6), s * (HW - 1)); const pot = new THREE.Mesh(new THREE.CylinderGeometry(1, .75, 1.4, 20), matte(0xc86a3a)); pot.position.set(x, .7, z); pot.castShadow = true; world.add(pot);
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; const lf = new THREE.Mesh(new THREE.SphereGeometry(.9, 10, 8), matte(0x3f9a46)); lf.scale.set(1, .3, .5); lf.position.set(x + Math.cos(a) * .9, 1.9 + (k % 2) * .4, z + Math.sin(a) * .9); lf.rotation.set(0, -a, .5); lf.castShadow = true; world.add(lf); } }
+  for (const [u, v, c] of [[-HL - 1, HW + .8, 0x3ab0e0], [HL + .9, -HW - .9, 0xe04a8a], [-6, -HW - 1, 0x40d090], [5, HW + 1.1, 0xf0a030]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 12), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0, transmission: .6, thickness: .4, clearcoat: 1 })); const [x, z] = P(u, v); m.position.set(x, .22, z); world.add(m); }
+  for (const [u, v, ry, fallen] of [[-12, HW + 1.2, .4, 1], [-11, HW + 1.4, -.3, 0], [11, -HW - 1.3, 1.2, 1]]) { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x5a7a2a, roughness: .6 });
     ell(g, m, 0, 1.05, 0, .16, .3, .12); ell(g, m, 0, 1.5, 0, .12, .13, .12); const hel = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m); hel.position.y = 1.55; g.add(hel);
     for (const s of [-1, 1]) { tube(g, [[0, .8, s * .08], [s * .03, .4, s * .09], [0, .08, s * .1]], () => [.06, .06], m); tube(g, [[0, 1.25, s * .15], [.2, 1.1, s * .2], [.35, 1.2, s * .1]], () => [.045, .045], m); }
     const base = new THREE.Mesh(new THREE.BoxGeometry(.5, .06, .4), m); base.position.y = .03; g.add(base);
-    const b2 = bake(g); b2.scale.setScalar(.75); const [x, z] = deco(u, v); b2.position.set(x, 0, z); b2.rotation.y = ry; if (fallen) { b2.rotation.z = Math.PI / 2; b2.position.y = .15; } world.add(b2); }
+    const b2 = bake(g); b2.scale.setScalar(.75); const [x, z] = P(u, v); b2.position.set(x, 0, z); b2.rotation.y = ry; if (fallen) { b2.rotation.z = Math.PI / 2; b2.position.y = .15; } world.add(b2); }
 }
 
 // ================= 遊戲狀態 =================
 let S = null, UID = 1;
 const labels = $('lbl');
 const mkDiv = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; labels.appendChild(d); return d; };
-function newGame(myDiet) {
-  PORT = innerHeight > innerWidth; buildField(); fitCam();
-  S = { t: 0, run: true, over: false, units: [], eggs: [], spawns: [], dead: [[], []], nests: [], sel: new Set(), diet: [myDiet, 1 - myDiet], nextEgg: 6, nextBig: 40, bigSide: 1, auto: [false, true], think: [0, .5], colI: 0, stats: [{ kills: 0, eggs: 0, rev: 0 }, { kills: 0, eggs: 0, rev: 0 }] };
-  for (let t = 0; t < 2; t++) { const side = t === 0 ? -1 : 1, [x, z] = P(side * 9, 0);
-    const n = { team: t, x, z, hp: 700, maxhp: 700, eggs: [], brk: 0, grp: new THREE.Group() };
-    const m = new THREE.Mesh(new THREE.TorusGeometry(.85, .3, 10, 22).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf4e8d0, roughness: 1 })); m.position.y = G0 + .2; m.castShadow = m.receiveShadow = true;
-    const fl = new THREE.Mesh(new THREE.CylinderGeometry(.85, .85, .06, 22), m.material); fl.position.y = G0 + .03;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1.9, 6), matte(0xffffff)); pole.position.set(-1.05, G0 + .95, -.55);
-    const cl = new THREE.Mesh(new THREE.BoxGeometry(.75, .5, .02), plastic(TEAMC[S.diet[t]])); cl.position.set(-.67, G0 + 1.65, -.55);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: TEAMC[S.diet[t]], transparent: true, opacity: .8 })); ring.position.y = G0 + .015;
-    n.grp.add(m, fl, pole, cl, ring); n.grp.position.set(x, 0, z); world.add(n.grp); n.lab = mkDiv('nl'); S.nests.push(n);
-    addEggToNest(n, false); addEggToNest(n, false);
-    const ks = ROSTER[S.diet[t]]; ks.forEach((k, i) => { const row = Math.floor(i / 3), col = i % 3; spawnUnit(t, k, side * (6.6 - row * 1.6), (col - 1) * 1.9 + (row % 2) * .6, false); });
-  }
-  $('c0').style.background = '#' + TEAMC[S.diet[0]].toString(16).padStart(6, '0'); $('c1').style.background = '#' + TEAMC[S.diet[1]].toString(16).padStart(6, '0');
-  $('h0').style.background = $('c0').style.background; $('h1').style.background = $('c1').style.background;
-  tutorial();
-}
-const TX = { trex: -1.0, raptor: -.8, small: -.6, trike: -1.4, brachio: -2.2, ankylo: -2.0, plesio: -1.0 };
+const TX = { trex: -1.0, raptor: -.8, small: -.6, trike: -1.4, brachio: -2.2, ankylo: -2.0, plesio: -1.0, stego: -2.3 };
 function makeVis(kind, col) {
   const tm = tailMat(col, TX[kind]);
   const md = MODELS[kind](tm, kind === 'small' && col % 3 === 0);
@@ -254,16 +339,33 @@ function makeVis(kind, col) {
   const legs = md.legs.map(l => { const g = bake(l.g, l.pv); sc.add(g); return { g, ph: l.ph, ax: l.ax || 'z', sg: l.sg || 1 }; });
   return { root, tilt, sc, head, jaw, legs, tm, amp: md.amp, h: md.h * K[kind].sc };
 }
+function newGame(myDiet) {
+  PORT = innerHeight > innerWidth; buildField();
+  S = { t: 0, run: true, over: false, units: [], eggs: [], spawns: [], dead: [[], []], nests: [], card: null, diet: [myDiet, 1 - myDiet], nextEgg: 5, nextBig: 50, bigSide: 1, auto: [false, true], think: [0, .5], colI: 0, wave: [false, false], hpref: [30, 30], leaves: [], nextLeaf: 2,
+    stats: [{ kills: 0, eggs: 0, rev: 0 }, { kills: 0, eggs: 0, rev: 0 }], camOff: -8 };
+  for (let t = 0; t < 2; t++) { const s = t === 0 ? -1 : 1, [x, z] = P(s * 15, 0);
+    const n = { team: t, s, x, z, hp: 700, maxhp: 700, eggs: [], brk: 0, food: 0, grp: new THREE.Group() };
+    const m = new THREE.Mesh(new THREE.TorusGeometry(.85, .3, 10, 22).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf4e8d0, roughness: 1 })); m.position.y = G0 + .2; m.castShadow = m.receiveShadow = true;
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(.85, .85, .06, 22), m.material); fl.position.y = G0 + .03;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1.9, 6), matte(0xffffff)); pole.position.set(-1.05, G0 + .95, -.55);
+    const cl = new THREE.Mesh(new THREE.BoxGeometry(.75, .5, .02), plastic(TEAMC[S.diet[t]])); cl.position.set(-.67, G0 + 1.65, -.55);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: TEAMC[S.diet[t]], transparent: true, opacity: .8 })); ring.position.y = G0 + .015;
+    n.grp.add(m, fl, pole, cl, ring); n.grp.position.set(x, 0, z); world.add(n.grp); n.lab = mkDiv('nl'); S.nests.push(n);
+    addEggToNest(n, false); addEggToNest(n, false);
+    const ks = ROSTER[S.diet[t]]; ks.forEach((k, i) => { if (K[k].water) { spawnUnit(t, k, 0, 0, false); return; } const row = Math.floor(i / 4), col = i % 4; spawnUnit(t, k, s * (13.4 - row * 1.5), (col - 1.5) * 1.6, false); });
+  }
+  for (let t = 0; t < 2; t++) { const c = '#' + TEAMC[S.diet[t]].toString(16).padStart(6, '0'); $('c' + t).style.background = c; $('h' + t).style.background = c; }
+  buildCards(); fitCam(); terrainLabels(); tutorial();
+}
 function spawnUnit(team, kind, u, v, revive = true) {
-  const k = K[kind]; let x, z; if (k.water) { x = 0; z = 0; } else [x, z] = P(u, v);
+  const k = K[kind]; let x, z; if (k.water) { x = 0; z = 0; } else [x, z] = resolve(...P(u, v), k.r * .5);
   const col = COLS[S.colI++ % COLS.length]; const vis = makeVis(kind, col);
-  const un = { id: UID++, team, kind, k, x, z, hp: k.hp, cd: 0, skCd: k.cd * .3, ord: { t: 'idle' }, carry: null, stun: 0, dead: false, deadT: 0, face: team === 0 ? 0 : Math.PI, walk: 0, moving: 0, lunge: 0, buff: 0, dash: null, leap: null, pop: revive ? 0 : 1, vis, tailT: Math.random() * 6, hurtT: 0 };
-  // 面向對方
-  const [fx, fz] = P(team === 0 ? 1 : -1, 0); un.face = Math.atan2(fz, fx);
+  const [fx, fz] = P(team === 0 ? 1 : -1, 0);
+  const un = { id: UID++, team, kind, k, x, z, hp: k.hp, cd: 0, skCd: k.cd * .3, ord: { t: 'idle' }, post: null, carry: null, stun: 0, dead: false, deadT: 0, face: Math.atan2(fz, fx), walk: 0, moving: 0, lunge: 0, buff: 0, dash: null, leap: null, pop: revive ? 0 : 1, vis, tailT: Math.random() * 6, hurtT: 0, jobT: Math.random() * .5, path: null };
   vis.root.position.set(x, k.water ? G0 + .58 : G0, z); world.add(vis.root);
   const ring = new THREE.Mesh(new THREE.RingGeometry(k.r * .86, k.r, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: TEAMC[S.diet[team]], transparent: true, opacity: .9, depthWrite: false }));
   const sring = new THREE.Mesh(new THREE.RingGeometry(k.r * 1.05, k.r * 1.22, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false })); sring.visible = false;
-  ring.position.y = sring.position.y = (k.water ? .6 : .02) + G0; un.ring = ring; un.sring = sring; world.add(ring, sring);
+  un.ring = ring; un.sring = sring; world.add(ring, sring);
   un.bar = mkDiv('hpb', '<b></b>'); un.barB = un.bar.firstChild; un.barB.style.background = team === 0 ? '#4ade6a' : '#ff6a4a';
   S.units.push(un); return un;
 }
@@ -271,290 +373,371 @@ const alive = t => S.units.filter(u => !u.dead && (t === undefined || u.team ===
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function addEggToNest(n, big) { const e = { id: UID++, big, state: 'nest', nest: n, x: n.x, z: n.z, hatch: null, mesh: eggMesh(big) }; n.eggs.push(e); S.eggs.push(e); world.add(e.mesh); return e; }
 function eggMesh(big) { const r = big ? .36 : .22; const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12).scale(1, 1.32, 1), new THREE.MeshPhysicalMaterial({ color: big ? 0xfff2c0 : [0xfff0c8, 0xd8f0ff, 0xffd8e8, 0xe8ffd0][Math.floor(Math.random() * 4)], emissive: big ? 0xffc840 : 0, emissiveIntensity: big ? .55 : 0, roughness: .35, clearcoat: .7 })); m.castShadow = true; return m; }
+function leafMesh() { const g = new THREE.Group(); const lf = new THREE.Mesh(new THREE.SphereGeometry(.32, 12, 8), matte(0x4caf50)); lf.scale.set(1, .12, .5); g.add(lf);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .25, 4).rotateZ(Math.PI / 2), matte(0x2e7d32)); st.position.x = -.38; g.add(st); g.traverse(o => o.isMesh && (o.castShadow = true)); return g; }
+function spawnLeaf() { for (let tries = 0; tries < 30; tries++) { let u, v; if (Math.random() < .6) { const s = Math.random() < .5 ? -1 : 1; u = s * rnd(11.5, 16.3); v = s * rnd(2.2, 6.4); } else { u = rnd(-9, 9); v = rnd(-6.3, 6.3); }
+  const [x, z] = P(u, v); if (blockedAt(x, z) || hillAt(x, z) || S.nests.some(n => Math.hypot(n.x - x, n.z - z) < 1.6)) continue; const l = { id: UID++, x, z, state: 'ground', mesh: leafMesh(), rot: rnd(0, 6) }; world.add(l.mesh); S.leaves.push(l); return; } }
+function dropLoad(u) { const L = u.load; if (!L) return; u.load = null; if (L.type === 'leaf') { L.obj.state = 'ground'; L.obj.carrier = null; [L.obj.x, L.obj.z] = resolve(u.x, u.z, .3); } else { L.obj.dragBy = null; } }
+function feed(u) { const L = u.load, n = nestOf(u.team); u.load = null; let f = 1;
+  if (L.type === 'leaf') { world.remove(L.obj.mesh); S.leaves = S.leaves.filter(x => x !== L.obj); pop('葉子 +1', n.x, 1.6, n.z, 20, '#bfffbf'); }
+  else { const c = L.obj; f = c.k.size + 1; const pool = S.dead[c.team], i = pool.lastIndexOf(c.kind); if (i >= 0) pool.splice(i, 1); world.remove(c.vis.root); S.units = S.units.filter(x => x !== c); pop(`吃掉${c.k.name}！`, n.x, 1.8, n.z, 22, '#ffd0a0'); if (c.team === 0) toast(`你的${c.k.name}被拖去吃掉了，牠不能復活了`); }
+  n.food += f; while (n.food >= 5) { n.food -= 5; addEggToNest(n, false); pop('下了一顆蛋！', n.x, 2.3, n.z, 24, '#fff6a0'); if (n.team === 0) toast('食物滿了，巢裡多一顆蛋！'); } }
 function removeEgg(e) { world.remove(e.mesh); S.eggs = S.eggs.filter(x => x !== e); if (e.nest) e.nest.eggs = e.nest.eggs.filter(x => x !== e); if (e.carrier) e.carrier.carry = null; }
 
-// ================= 鏡頭 =================
+// ================= 鏡頭（可以沿長邊拖） =================
+let VIEW = 9.5;
 function fitCam() {
   cam.aspect = innerWidth / innerHeight; R.setSize(innerWidth, innerHeight);
-  const tilt = (PORT ? 60 : 52) * Math.PI / 180, dir = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)), tgt = new THREE.Vector3(0, 0, PORT ? .7 : .4);
+  const tilt = (PORT ? 58 : 50) * Math.PI / 180, dir = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)), tgt = new THREE.Vector3(0, 0, PORT ? .6 : .4);
   cam.fov = PORT ? 46 : 38; cam.updateProjectionMatrix();
-  const top = 1 - 2 * (64 / innerHeight), bot = -1 + 2 * (80 / innerHeight);
-  const pts = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, 1.5]) pts.push(new THREE.Vector3(sx * (MX || 11), y, sz * (MZ || 7)));
+  const top = 1 - 2 * (60 / innerHeight), bot = -1 + 2 * (140 / innerHeight);
+  VIEW = PORT ? 9.5 : 9.5 * Math.min(1.6, innerWidth / innerHeight / 1.4);
+  const pts = []; for (const su of [-1, 1]) for (const sv of [-1, 1]) for (const y of [0, 1.2]) { const [x, z] = P(su * VIEW, sv * HW); pts.push(new THREE.Vector3(x, y, z)); }
   let lo = 5, hi = 80; for (let i = 0; i < 30; i++) { const d = (lo + hi) / 2; cam.position.copy(tgt).addScaledVector(dir, d); cam.lookAt(tgt); cam.updateMatrixWorld();
-    const ok = pts.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) <= .97 && q.y <= top && q.y >= bot; }); if (ok) hi = d; else lo = d; }
-  cam.position.copy(tgt).addScaledVector(dir, hi); cam.lookAt(tgt); cam.updateMatrixWorld();
+    const ok = pts.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) <= .98 && q.y <= top && q.y >= bot; }); if (ok) hi = d; else lo = d; }
+  NAVC.base = tgt.clone().addScaledVector(dir, hi); NAVC.tgt = tgt; placeCam(); layoutMini();
 }
-addEventListener('resize', () => { fitCam(); });
+const NAVC = { base: new THREE.Vector3(), tgt: new THREE.Vector3() };
+function placeCam() { const off = S ? S.camOff : 0, ax = AX(); const lim = Math.max(0, HL - VIEW + 1.2); if (S) S.camOff = clamp(S.camOff, -lim, lim);
+  const o = S ? S.camOff : 0; cam.position.copy(NAVC.base).addScaledVector(ax, o); cam.lookAt(NAVC.tgt.clone().addScaledVector(ax, o)); cam.updateMatrixWorld();
+  sun.position.set(cam.position.x - 7, 14, cam.position.z + 2); sun.target.position.set(NAVC.tgt.x + ax.x * o, 0, NAVC.tgt.z + ax.z * o); }
+addEventListener('resize', () => { const was = PORT; if (S && (innerHeight > innerWidth) !== was) { /* 轉向時保持原本的擺法 */ } fitCam(); });
 const toScr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; };
 
+// ================= 小地圖 =================
+const mini = $('mini'), mctx = mini.getContext('2d');
+function layoutMini() { const top = 56; if (PORT) { mini.style.width = '46px'; mini.style.height = '112px'; mini.style.right = '8px'; mini.style.left = 'auto'; mini.style.bottom = 'auto'; mini.style.top = `calc(env(safe-area-inset-top) + ${top}px)`; mini.width = 92; mini.height = 224; }
+  else { mini.style.width = '120px'; mini.style.height = '50px'; mini.style.right = '8px'; mini.style.left = 'auto'; mini.style.bottom = 'auto'; mini.style.top = `calc(env(safe-area-inset-top) + ${top}px)`; mini.width = 240; mini.height = 100; }
+  $('selInfo').style.bottom = 'calc(env(safe-area-inset-bottom) + 122px)'; }
+const miniXY = (x, z) => { const [u, v] = UV(x, z); return PORT ? [(v + HW) / (2 * HW) * mini.width, (HL - u) / (2 * HL) * mini.height] : [(u + HL) / (2 * HL) * mini.width, (v + HW) / (2 * HW) * mini.height]; };
+function drawMini() { if (!S) return; const W = mini.width, H = mini.height; mctx.fillStyle = '#e8b878'; mctx.fillRect(0, 0, W, H);
+  const rr = (u0, u1, v0, v1, c) => { const [a, b] = miniXY(...P(u0, v0)), [c2, d] = miniXY(...P(u1, v1)); mctx.fillStyle = c; mctx.fillRect(Math.min(a, c2), Math.min(b, d), Math.abs(c2 - a), Math.abs(d - b)); };
+  for (const t of TER.towels) rr(t.u0, t.u1, t.v0, t.v1, '#7cc8a8'); for (const h of TER.hills) rr(h.u0, h.u1, h.v0, h.v1, '#5a7ab0'); for (const w of TER.walls) rr(w.u0, w.u1, w.v0, w.v1, '#c0403a');
+  const dot = (x, z, r, c) => { const [a, b] = miniXY(x, z); mctx.fillStyle = c; mctx.beginPath(); mctx.arc(a, b, r, 0, 7); mctx.fill(); };
+  dot(0, 0, W * .2 * (PORT ? 1 : .42), '#2f9be0'); for (const p of TER.pillows) dot(...pillowW(p), 4, '#f4e0ea');
+  for (const n of S.nests) dot(n.x, n.z, 6, n.team === 0 ? '#2a8a3a' : '#c04a1a');
+  for (const l of S.leaves) if (l.state === 'ground') dot(l.x, l.z, 2.5, '#2e9a3a');
+  for (const e of S.eggs) if (e.state === 'ground') dot(e.x, e.z, e.big ? 5 : 3.5, '#fff6a0');
+  for (const u of alive()) if (u.team === 0 || spotted(u, 0)) dot(u.x, u.z, 3.5, u.team === 0 ? '#2fd84a' : '#ff3a1a');
+  const lim = VIEW, o = S.camOff; const [a, b] = miniXY(...P(o - lim, -HW)), [c, d] = miniXY(...P(o + lim, HW)); mctx.strokeStyle = '#fff'; mctx.lineWidth = 3; mctx.strokeRect(Math.min(a, c) + 1, Math.min(b, d) + 1, Math.abs(c - a) - 2, Math.abs(d - b) - 2); }
+mini.addEventListener('pointerdown', e => { if (!S) return; e.stopPropagation(); const r = mini.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; S.camOff = PORT ? HL - fy * 2 * HL : fx * 2 * HL - HL; placeCam(); });
+
 // ================= 小提示、跳字 =================
-function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'toast pill'; d.textContent = t; $('toasts').appendChild(d); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 500); }, ms); }
-function pop(t, x, y, z, size = 26, col) { if (!S || S.headless) return; const [sx, sy] = toScr(x, y, z); const d = mkDiv('pop', t); d.style.left = sx + 'px'; d.style.top = sy + 'px'; d.style.fontSize = size + 'px'; if (col) d.style.color = col; setTimeout(() => d.remove(), 950); }
+function toast(t, ms = 2600) { if (S && S.headless) return; const d = document.createElement('div'); d.className = 'toast pill'; d.textContent = t; $('toasts').appendChild(d); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 500); }, ms); }
+function pop(t, x, y, z, size = 26, col) { if (!S || S.headless) return; const [sx, sy, sz] = toScr(x, y, z); if (sz > 1 || sx < -40 || sy < -40 || sx > innerWidth + 40 || sy > innerHeight + 40) return; const d = mkDiv('pop', t); d.style.left = sx + 'px'; d.style.top = sy + 'px'; d.style.fontSize = size + 'px'; if (col) d.style.color = col; setTimeout(() => d.remove(), 950); }
 let tutT = [];
-function tutorial() { const m = ['劃一個圈，把恐龍圈起來就能選', '選好後點地上，牠們就會走過去；點敵人就攻擊', '看到蛋就點它，選到的恐龍會去搬回自己的巢', '點自己的巢可以孵蛋，倒下的恐龍會復活']; tutT.forEach(clearTimeout); tutT = m.map((s, i) => setTimeout(() => S && !S.over && toast(s, 3800), 600 + i * 4200)); }
+function tutorial() { const m = ['每種恐龍會自己做工作，你可以先看一下', S.diet[0] === 0 ? '小草食會撿盆栽掉的葉子，撿滿 5 片巢就多一顆蛋' : '迅猛龍會把倒下的對手拖回巢吃掉，吃掉的就不能復活，還會變成蛋', '按下面的恐龍卡片，再點地上，就派牠們去守那裡', '小恐龍躲在抱枕旁的白圈裡，對方看不到', '手指拖曳移動畫面，右上小地圖點了可以跳過去', '蛋會自動孵；點自己的巢可以改孵蛋時間'];
+  tutT.forEach(clearTimeout); tutT = m.map((s, i) => setTimeout(() => S && !S.over && toast(s, 4200), 800 + i * 4800)); }
+
+// ================= 卡片 =================
+function buildCards() { const box = $('cards'); box.innerHTML = '';
+  for (const k of KINDS[S.diet[0]]) { const b = document.createElement('button'); b.className = 'card'; b.dataset.k = k; b.innerHTML = `<b>${K[k].name}</b><small></small>`;
+    b.onclick = () => { S.card = S.card === k ? null : k; hideHatch(); updCards(); }; box.appendChild(b); } updCards(); }
+function updCards() { if (!S) return; for (const b of $('cards').children) { const k = b.dataset.k, us = alive(0).filter(u => u.kind === k), ready = us.filter(u => u.skCd <= 0).length;
+  b.classList.toggle('on', S.card === k); b.classList.toggle('dead', !us.length); b.querySelector('small').textContent = `${K[k].job}・${us.length} 隻${us.some(u => u.post) ? '・駐守' : ''}`; }
+  const k = S.card, us = k ? alive(0).filter(u => u.kind === k) : []; const ready = us.filter(u => u.skCd <= 0);
+  $('bSk').disabled = !ready.length; $('bSk').textContent = k ? K[k].sk + (ready.length ? '' : (us.length ? ` ${Math.ceil(Math.min(...us.map(u => u.skCd)))}` : '')) : '技能';
+  $('bNo').textContent = k ? '取消' : '取消';
+  $('selInfo').innerHTML = k ? `派 ${K[k].name}：點地上＝去守那裡　點敵人＝打　${K[k].carrier ? (S.diet[0] === 0 ? '點蛋或葉子＝去搬　' : '點蛋＝去搬　點倒下的對手＝拖回巢吃　') : ''}點自己的巢＝回去做原本的工作` : ''; }
 
 // ================= 打架 =================
 function hit(a, b, dmg, word) {
   if (b.dead) return; let d = dmg;
   if (a.kind === 'raptor') { const n = alive(a.team).filter(o => o !== a && o.kind === 'raptor' && dist(o, a) < 3).length; d += n * 3; }
+  if (hillAt(a.x, a.z) > 0 && !hillAt(b.x, b.z)) { d *= 1.3; }
   if (b.k.armor && a.kind === 'trex') { d *= .5; if (Math.random() < .5) pop('咬不動', b.x, b.vis.h * .8 + G0, b.z, 20, '#fff'); }
   b.hp -= d; b.hurtT = .25;
+  if (b.k.thorns && a && !a.dead && dist(a, b) < a.k.r + b.k.r + 1.2 && !a.k.water) { a.hp -= b.k.thorns; if (Math.random() < .3) pop('刺！', a.x, a.vis.h + .2, a.z, 18, '#fff'); if (a.hp <= 0) die(a, b); }
   if (word) pop(word, b.x, b.vis.h * .7 + G0, b.z);
-  if (b.carry) dropEgg(b);
+  if (b.carry) dropEgg(b); if (b.load) dropLoad(b);
   if (b.hp <= 0) return die(b, a);
-  if (b.ord.t === 'idle' && a && !a.dead) b.ord = { t: 'atk', id: a.id, auto: true };
+  if (a && !a.dead && (b.ord.t === 'idle' || (b.ord.auto && b.ord.t === 'move')) && spotted(a, b.team)) b.ord = { t: 'atk', id: a.id, auto: true };
 }
 function die(u, by) {
-  u.dead = true; u.deadT = 0; u.hp = 0; if (u.carry) dropEgg(u); S.sel.delete(u); u.ring.visible = u.sring.visible = false; u.bar.remove();
+  if (u.dead) return; u.dead = true; u.deadT = 0; u.diedAt = S.t; u.hp = 0; if (u.carry) dropEgg(u); if (u.load) dropLoad(u); u.ring.visible = u.sring.visible = false; u.bar.remove();
   S.dead[u.team].push(u.kind); if (by) S.stats[by.team].kills++;
   pop('倒了！', u.x, u.vis.h * .6 + G0, u.z, 22, '#fff');
 }
-function dropEgg(u) { const e = u.carry; if (!e) return; u.carry = null; e.carrier = null; e.state = 'ground'; const [x, z] = keepOut(u.x + rnd(-.4, .4), u.z + rnd(-.4, .4), .3); e.x = x; e.z = z; pop('蛋掉了', x, 1, z, 18, '#fff'); }
-function keepOut(x, z, r) { x = clamp(x, -MX + r, MX - r); z = clamp(z, -MZ + r, MZ - r); const d = Math.hypot(x, z); if (d < LANDR + r) { const s = (LANDR + r) / (d || 1); if (d < .01) { x = LANDR + r; z = 0; } else { x *= s; z *= s; } } return [x, z]; }
-function inWater(x, z) { const d = Math.hypot(x, z); if (d > PLR) { x *= PLR / d; z *= PLR / d; } return [x, z]; }
-function push(u, dx, dz, d) { if (u.k.water) return; const l = Math.hypot(dx, dz) || 1; [u.x, u.z] = keepOut(u.x + dx / l * d, u.z + dz / l * d, u.k.r * .5); }
-const enemiesNear = (u, r) => alive(1 - u.team).filter(e => dist(e, u) <= r);
+function dropEgg(u) { const e = u.carry; if (!e) return; u.carry = null; e.carrier = null; e.state = 'ground'; const [x, z] = resolve(u.x + rnd(-.4, .4), u.z + rnd(-.4, .4), .3); e.x = x; e.z = z; pop('蛋掉了', x, 1, z, 18, '#fff'); }
+function push(u, dx, dz, d) { if (u.k.water) return; const l = Math.hypot(dx, dz) || 1; [u.x, u.z] = resolve(u.x + dx / l * d, u.z + dz / l * d, u.k.r * .5); }
+const visEn = (u, r, from = u) => alive(1 - u.team).filter(e => Math.hypot(e.x - from.x, e.z - from.z) <= r && spotted(e, u.team));
 function useSkill(u) {
   if (u.dead || u.skCd > 0 || u.stun > 0) return false; const tgt = u.ord.t === 'atk' ? S.units.find(o => o.id === u.ord.id && !o.dead) : null;
-  const near = (r) => enemiesNear(u, r).sort((a, b) => dist(a, u) - dist(b, u));
+  const near = r => visEn(u, r).sort((a, b) => dist(a, u) - dist(b, u));
   switch (u.kind) {
     case 'trike': { const t = tgt || near(6)[0]; let dx = Math.cos(u.face), dz = Math.sin(u.face); if (t) { dx = t.x - u.x; dz = t.z - u.z; } const l = Math.hypot(dx, dz) || 1; u.dash = { t: .55, dx: dx / l, dz: dz / l, hit: new Set() }; u.face = Math.atan2(dz, dx); pop('衝！', u.x, 1.4, u.z, 24); break; }
-    case 'ankylo': { const es = near(2.4); if (!es.length) return false; u.tailT = 0; u.swing = .6; for (const e of es) { hit(u, e, 15); e.stun = Math.max(e.stun, 2); } pop('咚！', u.x, 1.4, u.z, 30); break; }
+    case 'ankylo': { const es = near(2.4); if (!es.length) return false; u.swing = .6; for (const e of es) { hit(u, e, 15); e.stun = Math.max(e.stun, 2); } pop('咚！', u.x, 1.4, u.z, 30); break; }
+    case 'stego': { const es = near(2.5); if (!es.length) return false; u.swing = .6; for (const e of es) { hit(u, e, 20); push(e, e.x - u.x, e.z - u.z, .8); } pop('刺！', u.x, 1.6, u.z, 30); break; }
     case 'brachio': { const es = near(2.8); if (!es.length) return false; u.stomp = .6; for (const e of es) { hit(u, e, 22); push(e, e.x - u.x, e.z - u.z, 1.2); } pop('轟！', u.x, 2.4, u.z, 34); shake = .35; break; }
     case 'small': u.buff = 4; pop('衝刺', u.x, 1.2, u.z, 20, '#bff'); break;
-    case 'trex': { const es = near(4.5); u.roar = .8; pop('吼！', u.x, 2.2, u.z, 40); for (const e of es) if (e.k.size <= 2 && !e.k.water) { e.stun = Math.max(e.stun, 1.4); push(e, e.x - u.x, e.z - u.z, 1.4); } if (!es.length) return true; break; }
+    case 'trex': { const es = near(4.5); u.roar = .8; pop('吼！', u.x, 2.2, u.z, 40); for (const e of es) if (e.k.size <= 2 && !e.k.water) { e.stun = Math.max(e.stun, 1.4); push(e, e.x - u.x, e.z - u.z, 1.4); } break; }
     case 'raptor': { const t = (tgt && dist(tgt, u) < 5.5) ? tgt : near(5.5)[0]; if (!t) return false; u.leap = { t: 0, T: .45, fx: u.x, fz: u.z, tg: t }; pop('撲！', u.x, 1.3, u.z, 26); break; }
     case 'plesio': { const t = near(u.k.r + .8 + 1.6 + .6).filter(e => !e.k.water)[0]; if (!t) return false; hit(u, t, 35, '拖！'); if (!t.dead) { const d = Math.hypot(t.x, t.z) || 1; t.x = t.x / d * (LANDR + t.k.r * .5); t.z = t.z / d * (LANDR + t.k.r * .5); t.stun = Math.max(t.stun, 1.5); } u.lunge = .35; break; }
   }
   u.skCd = u.k.cd; return true;
 }
 
-// ================= 每一格的邏輯 =================
-let shake = 0;
-function step(dt) {
-  if (!S || S.over) return; S.t += dt;
-  // 野生的蛋
-  S.nextEgg -= dt; const groundEggs = S.eggs.filter(e => e.state === 'ground').length + S.spawns.length;
-  if (S.nextEgg <= 0) { S.nextEgg = 11; if (groundEggs < 4) { for (let tries = 0; tries < 20; tries++) { const [x, z] = P(rnd(-5.5, 5.5), rnd(-5.6, 5.6)); if (Math.hypot(x, z) > LANDR + 1 && Math.abs(x) < MX - 1 && Math.abs(z) < MZ - 1) { S.spawns.push(mkSpawn(x, z, false, 3)); break; } } } }
-  S.nextBig -= dt; if (S.nextBig <= 0) { S.nextBig = 60; S.bigSide *= -1; const [x, z] = P(0, S.bigSide * 5.2); S.spawns.push(mkSpawn(x, z, true, 5)); if (!S.headless) toast('中間要冒出一顆大蛋！孵出來是大隻的', 3000); }
-  for (const s of S.spawns) { s.t -= dt; s.ring.scale.setScalar(1 + .15 * Math.sin(S.t * 8)); if (s.t <= 0) { const e = { id: UID++, big: s.big, state: 'ground', x: s.x, z: s.z, mesh: eggMesh(s.big), hatch: null }; S.eggs.push(e); world.add(e.mesh); world.remove(s.ring); s.lab.remove(); s.done = true; } }
-  S.spawns = S.spawns.filter(s => !s.done);
-  // 電腦想事情
-  for (let t = 0; t < 2; t++) if (S.auto[t]) { S.think[t] -= dt; if (S.think[t] <= 0) { S.think[t] = .7; think(t); } }
-  // 孵蛋
-  for (const n of S.nests) for (const e of [...n.eggs]) if (e.hatch) { e.hatch.t -= dt; if (e.hatch.t <= 0) hatchDone(n, e); }
-  // 恐龍
-  const us = alive();
-  for (const u of us) updUnit(u, dt);
-  // 互相推開
-  for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) { const a = us[i], b = us[j]; if (!!a.k.water !== !!b.k.water) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = (a.k.r + b.k.r) * .8; if (d < m && d > 1e-4) { const o = (m - d) / 2, wa = b.k.size / (a.k.size + b.k.size), wb = 1 - wa; a.x -= dx / d * o * wa * 2; a.z -= dz / d * o * wa * 2; b.x += dx / d * o * wb * 2; b.z += dz / d * o * wb * 2; } }
-  for (const u of us) { if (u.k.water) [u.x, u.z] = inWater(u.x, u.z); else [u.x, u.z] = keepOut(u.x, u.z, u.k.r * .5); }
-  // 輸贏
-  for (let t = 0; t < 2; t++) { if (S.nests[t].hp <= 0) return endGame(1 - t, t === 0 ? '你的巢被打破了' : '對方的巢被你打破了'); }
-  for (let t = 0; t < 2; t++) { const a = alive(t).length, eggs = S.nests[t].eggs.length + S.units.filter(u => !u.dead && u.team === t && u.carry).length; if (a === 0 && eggs === 0) return endGame(1 - t, t === 0 ? '你的恐龍全倒了，巢裡也沒有蛋' : '對方全倒了，巢裡也沒有蛋'); }
-  if (S.t >= DUR) { const sc = [0, 1].map(scoreOf); if (sc[0] === sc[1]) return endGame(-1, `時間到，比分 ${sc[0]} 比 ${sc[1]}`); return endGame(sc[0] > sc[1] ? 0 : 1, `時間到，比分 ${sc[0]} 比 ${sc[1]}`); }
-}
-const scoreOf = t => alive(t).reduce((s, u) => s + u.k.size, 0) + S.nests[t].eggs.reduce((s, e) => s + (e.big ? 3 : 1), 0);
-function mkSpawn(x, z, big, T) { const ring = new THREE.Mesh(new THREE.RingGeometry(big ? .6 : .4, big ? .9 : .6, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: big ? 0xffd040 : 0xfff2a0, transparent: true, opacity: .85, depthWrite: false })); ring.position.set(x, G0 + .03, z); world.add(ring); return { x, z, big, t: T, ring, lab: mkDiv('cd') }; }
-
-function moveTo(u, tx, tz, stop, dt) {
+// ================= 移動 =================
+function stepToward(u, tx, tz, stop, dt) {
   const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz); if (d <= stop) return true;
-  let sp = u.k.spd * (u.buff > 0 ? 1.8 : 1); if (u.carry) sp *= u.carry.big ? (u.k.size >= 2 ? .7 : .45) : (u.k.size === 1 ? .85 : .65);
-  const s = Math.min(sp * dt, d - stop * .9); let nx = u.x + dx / d * s, nz = u.z + dz / d * s;
-  if (!u.k.water) { // 繞過臉盆
-    const cd = Math.hypot(nx, nz); if (cd < LANDR + u.k.r * .5 + .2) { const tx2 = -nz / cd, tz2 = nx / cd, sg = (tx2 * dx + tz2 * dz) >= 0 ? 1 : -1; nx = u.x + tx2 * sg * s; nz = u.z + tz2 * sg * s; [nx, nz] = keepOut(nx, nz, u.k.r * .5 + .2); }
-  } else [nx, nz] = inWater(nx, nz);
+  let sp = u.k.spd * (u.buff > 0 ? 1.7 : 1); if (u.carry) sp *= u.carry.big ? .5 : .8; if (u.load) sp *= u.load.type === 'meat' ? (u.load.obj.k.size === 1 ? .7 : .5) : .9; if (onTowel(u.x, u.z)) sp *= .65;
+  const s = Math.min(sp * dt, d - stop * .9); let [nx, nz] = resolve(u.x + dx / d * s, u.z + dz / d * s, u.k.r * .5, u.k.water);
   const mv = Math.hypot(nx - u.x, nz - u.z); u.walk += mv / (u.k.size * .55 + .25) * Math.PI; u.moving = .15;
   if (mv > 1e-4) u.face = Math.atan2(nz - u.z, nx - u.x); u.x = nx; u.z = nz; return false;
 }
-function faceTo(u, x, z) { u.face = Math.atan2(z - u.z, x - u.x); }
+function navTo(u, tx, tz, stop, dt) {
+  if (u.k.water) { const [px, pz] = resolve(tx, tz, 0, true); return stepToward(u, px, pz, Math.min(stop, .05), dt); }
+  if (Math.hypot(tx - u.x, tz - u.z) <= stop) { u.path = null; return true; }
+  if (los(u.x, u.z, tx, tz)) { u.path = null; return stepToward(u, tx, tz, stop, dt); }
+  const p = u.path; if (!p || Math.hypot(p.tx - tx, p.tz - tz) > 1 || S.t - p.at > 2) u.path = { tx, tz, at: S.t, pts: findPath(u.x, u.z, tx, tz), i: 0 };
+  const q = u.path; while (q.i < q.pts.length - 1 && Math.hypot(q.pts[q.i][0] - u.x, q.pts[q.i][1] - u.z) < .35) q.i++;
+  const [wx, wz] = q.pts[Math.min(q.i, q.pts.length - 1)]; const last = q.i >= q.pts.length - 1;
+  return stepToward(u, wx, wz, last ? stop : .05, dt) && last;
+}
+const faceTo = (u, x, z) => { u.face = Math.atan2(z - u.z, x - u.x); };
+
+// ================= 每種恐龍的工作 =================
+const nestOf = t => S.nests[t];
+function defPost(u) { const s = u.team === 0 ? -1 : 1; const slot = u.id % 2 ? 1 : -1;
+  switch (u.kind) {
+    case 'ankylo': return P(s * 13.6, slot * 1.3);
+    case 'stego': return P(s * 9.4, slot * .8);
+    case 'brachio': return P(s * 15.4, -1.7 * (s));
+    default: return null; } }
+function hidePost(u) { const s = u.team === 0 ? -1 : 1; const ps = TER.pillows.filter(p => p.s === s); const p = ps[u.id % ps.length]; return P(p.u + s * 1.1, p.v + (p.v > 0 ? -.4 : .4)); }
+function guardAt(u, px, pz, r = 3.8) { const e = visEn(u, r, { x: px, z: pz }).sort((a, b) => dist(a, u) - dist(b, u))[0];
+  if (e && !(e.k.water && Math.hypot(e.x, e.z) < LANDR - .2 && dist(u, e) > u.k.r + e.k.r + u.k.reach + .3)) return { t: 'atk', id: e.id, auto: true, leash: [px, pz, r + 2.5] };
+  if (Math.hypot(u.x - px, u.z - pz) > .6) return { t: 'move', x: px, z: pz, auto: true }; return { t: 'idle' }; }
+function job(u) {
+  if (u.k.water) { const e = alive(1 - u.team).filter(e => !e.k.water && Math.hypot(e.x, e.z) < LANDR + 1.6 && spotted(e, u.team)).sort((a, b) => dist(a, u) - dist(b, u))[0]; return e ? { t: 'atk', id: e.id, auto: true } : { t: 'idle' }; }
+  if (u.post) return guardAt(u, u.post[0], u.post[1]);
+  const dp = defPost(u); if (dp) return guardAt(u, dp[0], dp[1], u.kind === 'brachio' ? 3.2 : 3.8);
+  const my = alive(u.team), en = alive(1 - u.team);
+  if (u.k.carrier) {
+    // 搬蛋：找最近、還沒人去搬的蛋
+    const claimed = new Set(my.filter(o => o !== u && o.ord.t === 'egg').map(o => o.ord.id));
+    const e = S.eggs.filter(e => e.state === 'ground' && !claimed.has(e.id)).sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
+    if (e) return { t: 'egg', id: e.id, auto: true };
+    const taken = new Set(my.filter(o => o !== u).map(o => o.ord.id));
+    if (S.diet[u.team] === 0) { const l = S.leaves.filter(l => l.state === 'ground' && !taken.has(l.id) && !visEn(u, 3, l).length).sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; if (l && Math.hypot(l.x - u.x, l.z - u.z) < 16) return { t: 'leaf', id: l.id, auto: true }; }
+    else { const c = S.units.filter(c => c.dead && c.team !== u.team && !c.dragBy && !c.k.water && S.t - (c.diedAt || 0) > .5 && !taken.has(c.id)).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (c && dist(c, u) < 14) return { t: 'meat', id: c.id, auto: true }; }
+    if (u.kind === 'raptor') { // 偷蛋：對方巢附近守的人很少
+      const n = nestOf(1 - u.team); const guards = en.filter(o => dist(o, n) < 4.5).length;
+      if (n.eggs.length && guards <= 1 && !my.some(o => o !== u && o.ord.t === 'egg' && S.eggs.find(x => x.id === o.ord.id)?.state === 'nest')) return { t: 'egg', id: n.eggs[n.eggs.length - 1].id, auto: true };
+      const t = visEn(u, 3).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (t && t.k.size === 1) return { t: 'atk', id: t.id, auto: true, leash: [u.x, u.z, 6] };
+    }
+    const [hx, hz] = hidePost(u); if (Math.hypot(u.x - hx, u.z - hz) > .6) return { t: 'move', x: hx, z: hz, auto: true }; return { t: 'idle' };
+  }
+  if (u.kind === 'trike') { // 保鏢：跟著搬蛋的
+    const c = my.filter(o => o.k.carrier && (o.carry || o.ord.t === 'egg')).sort((a, b) => dist(a, u) - dist(b, u))[0];
+    if (c) { const e = visEn(u, 3.5, c).sort((a, b) => dist(a, c) - dist(b, c))[0]; if (e) return { t: 'atk', id: e.id, auto: true, leash: [c.x, c.z, 6] }; if (dist(u, c) > 1.9) return { t: 'move', x: c.x, z: c.z, auto: true, stop: 1.6 }; return { t: 'idle' }; }
+    const s = u.team === 0 ? -1 : 1; const [px, pz] = P(s * 8.6, (u.id % 2 ? 2.4 : -2.4)); return guardAt(u, px, pz, 3.5);
+  }
+  if (u.kind === 'trex') { // 打獵：找看得到的最大隻
+    const t = visEn(u, 11).filter(e => !e.k.water).sort((a, b) => (b.k.size - a.k.size) || (dist(a, u) - dist(b, u)))[0];
+    if (t) return { t: 'atk', id: t.id, auto: true, leash: [u.x, u.z, 14] };
+    const s = u.team === 0 ? -1 : 1; const [px, pz] = P(s * 6, 0); return guardAt(u, px, pz, 4);
+  }
+  return { t: 'idle' };
+}
+
+// ================= 每一格 =================
+let shake = 0;
+function step(dt) {
+  if (!S || S.over) return; S.t += dt;
+  S.nextEgg -= dt; const groundEggs = S.eggs.filter(e => e.state === 'ground').length + S.spawns.length;
+  if (S.nextEgg <= 0) { S.nextEgg = 15; if (groundEggs < 3) { for (let tries = 0; tries < 30; tries++) { const [x, z] = P(rnd(-8.5, 8.5), rnd(-6, 6)); if (!blockedAt(x, z) && !hillAt(x, z)) { S.spawns.push(mkSpawn(x, z, false, 3)); break; } } } }
+  S.nextLeaf -= dt; if (S.nextLeaf <= 0) { S.nextLeaf = 5; if (S.leaves.filter(l => l.state === 'ground').length < 7) spawnLeaf(); }
+  S.nextBig -= dt; if (S.nextBig <= 0) { S.nextBig = 75; S.bigSide *= -1; const [x, z] = P(0, S.bigSide * 5.2); S.spawns.push(mkSpawn(x, z, true, 5)); toast('毛巾上要冒出一顆大蛋！孵出來是大隻的', 3000); }
+  for (const s of S.spawns) { s.t -= dt; s.ring.scale.setScalar(1 + .15 * Math.sin(S.t * 8)); if (s.t <= 0) { const e = { id: UID++, big: s.big, state: 'ground', x: s.x, z: s.z, mesh: eggMesh(s.big), hatch: null }; S.eggs.push(e); world.add(e.mesh); world.remove(s.ring); s.lab.remove(); s.done = true; } }
+  S.spawns = S.spawns.filter(s => !s.done);
+  for (let t = 0; t < 2; t++) { S.think[t] -= dt; if (S.think[t] <= 0) { S.think[t] = .8; if (S.auto[t]) think(t); autoHatch(t); } }
+  for (const n of S.nests) { const boost = alive(n.team).some(u => u.kind === 'brachio' && dist(u, n) < 2.6) ? 2 : 1; for (const e of [...n.eggs]) if (e.hatch) { e.hatch.t -= dt * boost; if (e.hatch.t <= 0) hatchDone(n, e); } n.boost = boost; }
+  const us = alive();
+  for (const u of us) updUnit(u, dt);
+  for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) { const a = us[i], b = us[j]; if (a.dead || b.dead || !!a.k.water !== !!b.k.water) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = (a.k.r + b.k.r) * .8; if (d < m && d > 1e-4) { const o = (m - d) / 2, wa = b.k.size / (a.k.size + b.k.size), wb = 1 - wa; a.x -= dx / d * o * wa * 2; a.z -= dz / d * o * wa * 2; b.x += dx / d * o * wb * 2; b.z += dz / d * o * wb * 2; } }
+  for (const u of us) [u.x, u.z] = resolve(u.x, u.z, u.k.r * .5, u.k.water);
+  for (let t = 0; t < 2; t++) if (S.nests[t].hp <= 0) return endGame(1 - t, t === 0 ? '你的巢被打破了' : '對方的巢被你打破了');
+  for (let t = 0; t < 2; t++) { const a = alive(t).length, eggs = S.nests[t].eggs.length + S.units.filter(u => !u.dead && u.team === t && u.carry).length; if (a === 0 && eggs === 0) return endGame(1 - t, t === 0 ? '你的恐龍全倒了，巢裡也沒有蛋' : '對方全倒了，巢裡也沒有蛋'); }
+  if (S.t >= DUR) { const sc = [0, 1].map(scoreOf); return endGame(sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1, `時間到，比分 ${sc[0]} 比 ${sc[1]}`); }
+}
+const scoreOf = t => alive(t).reduce((s, u) => s + u.k.size, 0) + S.nests[t].eggs.reduce((s, e) => s + (e.big ? 3 : 1), 0);
+function mkSpawn(x, z, big, T) { const ring = new THREE.Mesh(new THREE.RingGeometry(big ? .6 : .4, big ? .9 : .6, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: big ? 0xffd040 : 0xfff2a0, transparent: true, opacity: .85, depthWrite: false })); ring.position.set(x, G0 + .1, z); world.add(ring); return { x, z, big, t: T, ring, lab: mkDiv('cd') }; }
 function updUnit(u, dt) {
-  u.cd -= dt; u.skCd -= dt; u.buff -= dt; u.lunge = Math.max(0, u.lunge - dt); u.moving -= dt; u.hurtT -= dt;
-  if (u.dash) { u.dash.t -= dt; const s = 8 * dt; [u.x, u.z] = keepOut(u.x + u.dash.dx * s, u.z + u.dash.dz * s, u.k.r * .5); u.walk += s * 3; u.moving = .15;
-    for (const e of enemiesNear(u, u.k.r + .9)) if (!u.dash.hit.has(e.id) && !e.k.water) { u.dash.hit.add(e.id); hit(u, e, 25, '砰！'); push(e, u.dash.dx, u.dash.dz, 1.6); e.stun = Math.max(e.stun, .6); }
+  u.cd -= dt; u.skCd -= dt; u.buff -= dt; u.lunge = Math.max(0, u.lunge - dt); u.moving -= dt; u.hurtT -= dt; u.jobT -= dt;
+  if (u.dash) { u.dash.t -= dt; const s = 7 * dt; [u.x, u.z] = resolve(u.x + u.dash.dx * s, u.z + u.dash.dz * s, u.k.r * .5); u.walk += s * 3; u.moving = .15;
+    for (const e of visEn(u, u.k.r + .9)) if (!u.dash.hit.has(e.id) && !e.k.water) { u.dash.hit.add(e.id); hit(u, e, 25, '砰！'); push(e, u.dash.dx, u.dash.dz, 1.6); e.stun = Math.max(e.stun, .6); }
     if (u.dash.t <= 0) u.dash = null; return; }
-  if (u.leap) { u.leap.t += dt; const t = Math.min(1, u.leap.t / u.leap.T), g = u.leap.tg; const tx = g.dead ? u.leap.fx : g.x, tz = g.dead ? u.leap.fz : g.z; u.x = lerp(u.leap.fx, tx, t * .85); u.z = lerp(u.leap.fz, tz, t * .85); faceTo(u, tx, tz);
+  if (u.leap) { u.leap.t += dt; const t = Math.min(1, u.leap.t / u.leap.T), g = u.leap.tg; const tx = g.dead ? u.leap.fx : g.x, tz = g.dead ? u.leap.fz : g.z; [u.x, u.z] = resolve(lerp(u.leap.fx, tx, t * .85), lerp(u.leap.fz, tz, t * .85), u.k.r * .5); faceTo(u, tx, tz);
     if (t >= 1) { if (!g.dead && dist(u, g) < u.k.r + g.k.r + 1) hit(u, g, 20, '咬！'); u.leap = null; } return; }
   if (u.stun > 0) { u.stun -= dt; return; }
+  if (u.load) { const n = nestOf(u.team); if (navTo(u, n.x, n.z, .9, dt)) { feed(u); u.ord = { t: 'idle' }; } return; }
+  if (u.carry) { const n = nestOf(u.team); if (navTo(u, n.x, n.z, .9, dt)) { const e = u.carry; u.carry = null; e.carrier = null; e.state = 'nest'; e.nest = n; n.eggs.push(e); S.stats[u.team].eggs++; pop(e.big ? '大蛋到手！' : '蛋 +1', n.x, 1.6, n.z, 24, '#fff6a0'); u.ord = { t: 'idle' }; if (u.team === 0) toast(e.big ? '大蛋放進巢了！' : '蛋放進巢了，會自動孵'); } return; }
+  // 工作：沒事做、或自動的事情做到一半，每半秒重新想一次
+  if (u.ord.t === 'idle' || (u.ord.auto && u.jobT <= 0)) { if (u.jobT <= 0) u.jobT = .5; if (!S.wave[u.team] || !u.wave) { const o = job(u); if (o.t !== 'idle' || u.ord.t !== 'idle') u.ord = o; } }
   const o = u.ord;
-  // 搬蛋回家
-  if (u.carry) { const n = S.nests[u.team]; if (moveTo(u, n.x, n.z, .9, dt)) { const e = u.carry; u.carry = null; e.carrier = null; e.state = 'nest'; e.nest = n; n.eggs.push(e); S.stats[u.team].eggs++; pop(e.big ? '大蛋到手！' : '蛋 +1', n.x, 1.6, n.z, 24, '#fff6a0'); u.ord = { t: 'idle' }; if (u.team === 0 && !S.headless) toast(e.big ? '大蛋放進巢了！點巢就能孵' : '蛋放進巢了，點巢可以孵蛋'); } return; }
-  if (o.t === 'move') { const tx = o.x, tz = o.z; if (moveTo(u, tx, tz, .15, dt)) u.ord = { t: 'idle' }; return; }
-  if (o.t === 'egg') { const e = S.eggs.find(x => x.id === o.id); if (!e || (e.state === 'carried') || (e.state === 'nest' && e.nest.team === u.team) || u.k.water) { u.ord = { t: 'idle' }; return; }
-    if (moveTo(u, e.state === 'nest' ? e.nest.x : e.x, e.state === 'nest' ? e.nest.z : e.z, e.state === 'nest' ? .9 : u.k.r * .6, dt)) {
-      if (e.state === 'nest') { e.nest.eggs = e.nest.eggs.filter(x => x !== e); e.hatch = null; pop('偷到蛋！', u.x, 1.6, u.z, 24); if (u.team === 1 && !S.headless) toast('有恐龍偷走了你巢裡的蛋！'); }
-      e.state = 'carried'; e.nest = null; e.carrier = u; u.carry = e; u.ord = { t: 'home' }; }
+  if (o.t === 'idle') return;
+  if (o.t === 'move') { if (navTo(u, o.x, o.z, o.stop || .2, dt)) { if (!o.auto) { u.post = [o.x, o.z]; } u.ord = { t: 'idle' }; } return; }
+  if (o.t === 'egg') { const e = S.eggs.find(x => x.id === o.id); if (!e || e.state === 'carried' || (e.state === 'nest' && e.nest.team === u.team) || !u.k.carrier) { u.ord = { t: 'idle' }; return; }
+    if (navTo(u, e.state === 'nest' ? e.nest.x : e.x, e.state === 'nest' ? e.nest.z : e.z, e.state === 'nest' ? .9 : u.k.r * .6, dt)) {
+      if (e.state === 'nest') { e.nest.eggs = e.nest.eggs.filter(x => x !== e); e.hatch = null; pop('偷到蛋！', u.x, 1.6, u.z, 24); if (e.nest.team === 0) toast('有恐龍偷走了你巢裡的蛋！'); }
+      e.state = 'carried'; e.nest = null; e.carrier = u; u.carry = e; u.ord = { t: 'idle' }; }
     return; }
-  if (o.t === 'nest') { const n = S.nests[1 - u.team]; const reach = u.k.r + 1.0 + u.k.reach; if (u.k.water) { u.ord = { t: 'idle' }; return; }
-    const ne = enemiesNear(u, u.k.r + 1.2)[0]; if (ne && o.auto) { u.ord = { t: 'atk', id: ne.id, auto: true, back: 'nest' }; return; }
-    if (moveTo(u, n.x, n.z, reach * .9, dt)) { faceTo(u, n.x, n.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; n.hp -= u.k.dmg; n.brk += u.k.dmg; pop('砰', n.x + rnd(-.5, .5), 1.2, n.z + rnd(-.5, .5), 20);
-      while (n.brk >= 45 && n.eggs.length) { n.brk -= 45; const e = n.eggs.find(x => !x.big) || n.eggs[0]; removeEgg(e); pop('蛋破了！', n.x, 1.8, n.z, 22, '#fff'); if (n.team === 0 && !S.headless) toast('你巢裡的蛋被打破了！'); } } }
+  if (o.t === 'leaf') { const l = S.leaves.find(x => x.id === o.id); if (!l || l.state !== 'ground' || S.diet[u.team] !== 0 || !u.k.carrier) { u.ord = { t: 'idle' }; return; }
+    if (navTo(u, l.x, l.z, u.k.r * .6, dt)) { l.state = 'carried'; l.carrier = u; u.load = { type: 'leaf', obj: l }; u.ord = { t: 'idle' }; } return; }
+  if (o.t === 'meat') { const c = S.units.find(x => x.id === o.id); if (!c || !c.dead || c.team === u.team || c.dragBy || c.k.water || S.diet[u.team] !== 1) { u.ord = { t: 'idle' }; return; }
+    if (navTo(u, c.x, c.z, u.k.r + c.k.r * .6, dt)) { c.dragBy = u; u.load = { type: 'meat', obj: c }; u.ord = { t: 'idle' }; pop('拖走！', c.x, 1.2, c.z, 20); } return; }
+  if (o.t === 'nest') { const n = nestOf(1 - u.team); const reach = u.k.r + 1.0 + u.k.reach; if (u.k.water) { u.ord = { t: 'idle' }; return; }
+    const ne = visEn(u, u.k.r + 1.4)[0]; if (ne && !ne.k.water) { if (u.cd <= 0) { faceTo(u, ne.x, ne.z); u.cd = u.k.rate; u.lunge = .3; hit(u, ne, u.k.dmg, null); } return; }
+    if (navTo(u, n.x, n.z, reach * .9, dt)) { faceTo(u, n.x, n.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; n.hp -= u.k.dmg; n.brk += u.k.dmg; pop('砰', n.x + rnd(-.5, .5), 1.2, n.z + rnd(-.5, .5), 20);
+      while (n.brk >= 45 && n.eggs.length) { n.brk -= 45; const e = n.eggs.find(x => !x.big) || n.eggs[0]; removeEgg(e); pop('蛋破了！', n.x, 1.8, n.z, 22, '#fff'); if (n.team === 0) toast('你巢裡的蛋被打破了！'); } } }
     return; }
-  if (o.t === 'atk') { const t = S.units.find(x => x.id === o.id); if (!t || t.dead) { u.ord = o.back === 'nest' ? { t: 'nest', auto: true } : { t: 'idle' }; return; }
+  if (o.t === 'atk') { const t = S.units.find(x => x.id === o.id); if (!t || t.dead || (o.auto && !spotted(t, u.team))) { u.ord = { t: 'idle' }; return; }
+    if (o.leash && Math.hypot(t.x - o.leash[0], t.z - o.leash[1]) > o.leash[2]) { u.ord = { t: 'idle' }; return; }
     const rr = u.k.r + t.k.r + u.k.reach;
-    if (u.k.water) { const [px, pz] = inWater(t.x, t.z); moveTo(u, px, pz, .05, dt); if (dist(u, t) <= rr) { faceTo(u, t.x, t.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; hit(u, t, u.k.dmg, '咬！'); } } else if (o.auto && Math.hypot(t.x, t.z) > LANDR + 2) u.ord = { t: 'idle' }; return; }
-    if (t.k.water && Math.hypot(u.x, u.z) < LANDR + 1.3 && dist(u, t) > rr) { if (o.auto) u.ord = { t: 'idle' }; else { const d = Math.hypot(t.x, t.z) || 1; moveTo(u, t.x / d * (LANDR + .6), t.z / d * (LANDR + .6), .2, dt); } return; }
-    if (o.auto && dist(u, t) > 7) { u.ord = { t: 'idle' }; return; }
-    if (dist(u, t) > rr) { moveTo(u, t.x, t.z, rr * .9, dt); return; }
+    if (u.k.water) { const [px, pz] = resolve(t.x, t.z, 0, true); stepToward(u, px, pz, .05, dt); if (dist(u, t) <= rr) { faceTo(u, t.x, t.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; hit(u, t, u.k.dmg, '咬！'); } } else if (o.auto && Math.hypot(t.x, t.z) > LANDR + 2) u.ord = { t: 'idle' }; return; }
+    if (t.k.water && dist(u, t) > rr) { if (o.auto) { u.ord = { t: 'idle' }; return; } const d = Math.hypot(t.x, t.z) || 1; navTo(u, t.x / d * (LANDR + .6), t.z / d * (LANDR + .6), .2, dt); return; }
+    if (dist(u, t) > rr) { navTo(u, t.x, t.z, rr * .9, dt); return; }
     faceTo(u, t.x, t.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; hit(u, t, u.k.dmg, Math.random() < .35 ? (u.k.diet ? '咬！' : '砰！') : null); }
     return; }
-  // 沒事做：附近有敵人就打
-  if (u.k.water) { const e = alive(1 - u.team).filter(e => !e.k.water && Math.hypot(e.x, e.z) < LANDR + 1.6).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e) u.ord = { t: 'atk', id: e.id, auto: true }; return; }
-  const e = enemiesNear(u, 3.5).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e && !(e.k.water && dist(e, u) > u.k.r + e.k.r + u.k.reach + .3)) u.ord = { t: 'atk', id: e.id, auto: true };
 }
 function hatchDone(n, e) {
   removeEgg(e); const t = n.team; let made = 0;
-  if (e.big) { const k = S.diet[t] === 0 ? 'brachio' : 'trex'; if (alive(t).length < CAP) { const u = spawnAtNest(t, k); made++; } pop('大隻的孵出來了！', n.x, 2, n.z, 26); }
+  if (e.big) { const k = S.diet[t] === 0 ? 'brachio' : 'trex'; if (alive(t).length < CAP) { spawnAtNest(t, k); made++; } pop('大隻的孵出來了！', n.x, 2, n.z, 26); }
   else for (let i = 0; i < e.hatch.n; i++) { if (alive(t).length >= CAP) break; let k = null; const pool = S.dead[t];
     for (let j = pool.length - 1; j >= 0; j--) { if (pool[j] === 'plesio' && alive(t).some(u => u.kind === 'plesio')) continue; k = pool.splice(j, 1)[0]; break; }
     if (!k) k = S.diet[t] === 0 ? 'small' : 'raptor';
     removeCorpse(t, k); spawnAtNest(t, k); made++; }
-  S.stats[t].rev += made; if (made) pop(`復活 ${made} 隻！`, n.x, 2.2, n.z, 26, '#bfffbf'); if (t === 0 && !S.headless) toast(made ? `孵好了，復活 ${made} 隻！` : '孵好了，可是隊伍已經滿了');
+  S.stats[t].rev += made; if (made) pop(`復活 ${made} 隻！`, n.x, 2.2, n.z, 26, '#bfffbf'); if (t === 0) toast(made ? `孵好了，復活 ${made} 隻！` : '孵好了，可是隊伍已經滿了');
 }
-function removeCorpse(t, k) { const c = S.units.find(u => u.dead && u.team === t && u.kind === k && !u.gone); if (c) { c.gone = true; world.remove(c.vis.root); world.remove(c.ring); world.remove(c.sring); S.units = S.units.filter(x => x !== c); } }
-function spawnAtNest(t, k) { const side = t === 0 ? -1 : 1, a = rnd(0, Math.PI * 2); const u = spawnUnit(t, k, side * 9 - side * 1.6 + Math.cos(a) * .8, Math.sin(a) * 1.6, true); return u; }
+function removeCorpse(t, k) { const c = S.units.find(u => u.dead && u.team === t && u.kind === k && !u.dragBy) || S.units.find(u => u.dead && u.team === t && u.kind === k); if (c) { if (c.dragBy) { c.dragBy.load = null; c.dragBy = null; } world.remove(c.vis.root); world.remove(c.ring); world.remove(c.sring); S.units = S.units.filter(x => x !== c); } }
+function spawnAtNest(t, k) { const s = t === 0 ? -1 : 1, a = rnd(0, Math.PI * 2); return spawnUnit(t, k, s * 13.4 + Math.cos(a) * .6, Math.sin(a) * 1.6, true); }
 function startHatch(n, sec, num) { const e = n.eggs.find(x => !x.hatch && !x.big); if (!e) return false; e.hatch = { t: sec, T: sec, n: num }; return true; }
 function startBig(n) { const e = n.eggs.find(x => !x.hatch && x.big); if (!e) return false; e.hatch = { t: 20, T: 20, n: 1 }; return true; }
+const HOPT = { 10: 1, 30: 3, 60: 6 };
+function autoHatch(t) { const n = nestOf(t); if (!n.eggs.some(e => !e.hatch)) return; startBig(n);
+  if (n.eggs.some(e => e.hatch && !e.big)) return;           // 一次孵一顆
+  if (!S.dead[t].length) return;                               // 沒人倒下就先留著（算分數）
+  if (S.auto[t]) { const en = alive(1 - t), threat = en.some(e => dist(e, n) < 6), my = alive(t).length, lost = S.dead[t].length;
+    const sec = (threat || my <= 2) ? 10 : (lost >= 5 && S.t < DUR - 70) ? 60 : (S.t < DUR - 35 ? 30 : 10); startHatch(n, sec, HOPT[sec]); }
+  else startHatch(n, S.hpref[t], HOPT[S.hpref[t]]); }
 
-// ================= 電腦 =================
+// ================= 電腦（大方向） =================
 function think(t) {
-  const my = alive(t), en = alive(1 - t), n = S.nests[t], en_n = S.nests[1 - t]; if (!my.length) { autoHatch(t, n, [], en); return; }
-  const str = us => us.reduce((s, u) => s + u.hp * u.k.dmg / u.k.rate, 0);
-  const mine = str(my), theirs = str(en) || 1;
-  const busy = u => u.carry || u.dash || u.leap || (u.ord.t === 'egg') || (u.ord.t === 'atk' && !u.ord.auto);
-  const land = my.filter(u => !u.k.water);
-  // 1. 有人在打我的巢
-  const threats = en.filter(e => dist(e, n) < 5);
-  for (const th of threats) { const def = land.filter(u => !u.carry && u.ord.t !== 'egg').sort((a, b) => dist(a, th) - dist(b, th)).slice(0, Math.min(3, Math.ceil(th.k.size * 1.2))); for (const d of def) if (!(d.ord.t === 'atk' && d.ord.id === th.id)) d.ord = { t: 'atk', id: th.id }; }
-  // 2. 搶地上的蛋
-  const claimed = new Set(my.filter(u => u.ord.t === 'egg').map(u => u.ord.id));
-  for (const e of S.eggs.filter(e => e.state === 'ground' && !claimed.has(e.id))) {
-    const cands = land.filter(u => !u.carry && u.ord.t !== 'egg' && !(u.ord.t === 'atk' && !u.ord.auto) && enemiesNear(u, 2.2).length === 0).sort((a, b) => dist(a, e) / a.k.spd - dist(b, e) / b.k.spd);
-    if (cands[0] && dist(cands[0], e) < 16) { cands[0].ord = { t: 'egg', id: e.id }; claimed.add(e.id); }
-  }
-  // 3. 對方在搬蛋：去咬他
-  for (const c of en.filter(e => e.carry)) { const h = land.filter(u => !busy(u)).sort((a, b) => dist(a, c) - dist(b, c))[0]; if (h && dist(h, c) < 10) h.ord = { t: 'atk', id: c.id }; }
-  // 4. 偷對方巢裡的蛋（對方巢附近沒人守的時候）
-  if (en_n.eggs.length && en.filter(e => dist(e, en_n) < 4).length === 0) { const th = land.filter(u => !busy(u) && u.k.spd >= 3).sort((a, b) => dist(a, en_n) - dist(b, en_n))[0]; if (th && !my.some(u => u.ord.t === 'egg' && S.eggs.find(x => x.id === u.ord.id)?.state === 'nest')) th.ord = { t: 'egg', id: en_n.eggs[en_n.eggs.length - 1].id }; }
-  // 5. 進攻或集合
-  const attack = (S.t > 50 && mine > theirs * 1.3) || S.t > 210 || (en.length <= 2 && my.length >= 4);
-  const [rx, rz] = P((t === 0 ? -1 : 1) * 5.5, 0);
-  for (const u of land) { if (busy(u) || u.ord.t === 'nest') continue; if (u.ord.t === 'atk') continue;
-    if (attack) { const tg = en.filter(e => !e.k.water).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (tg && dist(tg, u) < 9) u.ord = { t: 'atk', id: tg.id, auto: false }; else u.ord = { t: 'nest', auto: true }; }
-    else if (u.ord.t === 'idle' && Math.hypot(u.x - rx, u.z - rz) > 3.5) u.ord = { t: 'move', x: rx + rnd(-1.5, 1.5), z: rz + rnd(-2, 2) }; }
-  // 6. 技能
-  for (const u of my) if (u.skCd <= 0 && !u.carry) { const r = { trike: 3.5, ankylo: 2.2, brachio: 2.6, small: 0, trex: 3.5, raptor: 5, plesio: 3.2 }[u.kind];
-    if (u.kind === 'small') { if (u.carry || (u.ord.t === 'egg')) useSkill(u); continue; }
-    if (enemiesNear(u, r).filter(e => u.kind !== 'trike' || !e.k.water).length >= (u.kind === 'trex' ? 2 : 1)) useSkill(u); }
-  autoHatch(t, n, my, en);
+  const my = alive(t), en = alive(1 - t); if (!my.length) return;
+  const str = us => us.reduce((s, u) => s + u.hp * u.k.dmg / u.k.rate, 0); const mine = str(my), theirs = str(en) || 1;
+  const go = (S.t > 70 && mine > theirs * 1.3) || S.t > 260 || (en.length <= 2 && my.length >= 4);
+  const attackers = my.filter(u => !u.k.water && !u.k.carrier && !(u.kind === 'ankylo') && !(u.kind === 'brachio'));
+  if (go && !S.wave[t]) { S.wave[t] = true; for (const u of attackers) { u.wave = true; u.ord = { t: 'nest' }; } }
+  if (S.wave[t]) { for (const u of attackers) if (u.ord.t !== 'nest' && u.ord.t !== 'atk') { u.wave = true; u.ord = { t: 'nest' }; } if (mine < theirs * .7) { S.wave[t] = false; for (const u of my) if (u.wave) { u.wave = false; u.ord = { t: 'idle' }; } } }
+  for (const u of my) if (u.skCd <= 0 && !u.carry) { const r = { trike: 3.5, ankylo: 2.2, stego: 2.3, brachio: 2.6, small: 0, trex: 3.5, raptor: 5, plesio: 3.2 }[u.kind];
+    if (u.kind === 'small') { if (u.carry || visEn(u, 2.5).length) useSkill(u); continue; }
+    if (visEn(u, r).filter(e => !e.k.water).length >= (u.kind === 'trex' ? 2 : 1)) useSkill(u); }
 }
-function autoHatch(t, n, my, en) { if (!n.eggs.some(e => !e.hatch)) return; if (n.eggs.some(e => e.big && !e.hatch)) startBig(n);
-  const threat = en.some(e => dist(e, n) < 6), lost = S.dead[t].length;
-  if (lost === 0 && my.length >= ROSTER[S.diet[t]].length) return; // 沒人死就先留著
-  if (threat || my.length <= 2) startHatch(n, 10, 1); else if (lost >= 5 && S.t < DUR - 70) startHatch(n, 60, 6); else if (S.t < DUR - 35) startHatch(n, 30, 3); else startHatch(n, 10, 1); }
 
 // ================= 結束 =================
 function endGame(win, why) { if (S.over) return; S.over = true; S.win = win; S.why = why; if (S.headless) return;
   $('eT').textContent = win === 0 ? '你贏了！' : win === 1 ? '你輸了…' : '平手'; $('eS').innerHTML = why + `<br>你打倒 ${S.stats[0].kills} 隻、搬回 ${S.stats[0].eggs} 顆蛋、復活 ${S.stats[0].rev} 隻`; $('end').style.display = 'flex'; }
 
-// ================= 畫面更新（動作） =================
+// ================= 動作 =================
 function anim(dt) {
   if (!S) return; const T = S.t;
   for (const u of S.units) { const v = u.vis, k = u.k;
     if (u.pop < 1) { u.pop = Math.min(1, u.pop + dt * 2.5); v.sc.scale.setScalar(k.sc * (u.pop < 1 ? Math.sin(u.pop * Math.PI * .5) * 1.1 : 1)); }
-    if (u.dead) { u.deadT += dt; const t = Math.min(1, u.deadT / .45); v.tilt.rotation.x = t * Math.PI / 2 * (u.id % 2 ? 1 : -1); v.tilt.position.y = (1 - t) * 0 + Math.sin(t * Math.PI) * .3; for (const l of v.legs) l.g.rotation.z = lerp(l.g.rotation.z, .5, dt * 4); v.tm.userData.uTail.value = 0;
+    if (u.dead) { u.deadT += dt; const t = Math.min(1, u.deadT / .45); v.root.visible = true; v.tilt.rotation.x = t * Math.PI / 2 * (u.id % 2 ? 1 : -1); v.tilt.position.y = Math.sin(t * Math.PI) * .3; for (const l of v.legs) l.g.rotation.z = lerp(l.g.rotation.z, .5, dt * 4); v.tm.userData.uTail.value = 0;
       if (k.water) v.root.position.y = G0 + .58 - Math.min(.5, u.deadT * .3); continue; }
+    // 看不看得到
+    const seen = u.team === 0 || spotted(u, 0), hid = hidden(u); v.root.visible = seen; u.ring.visible = seen;
+    if (u.team === 0 && hid !== !!u._hid) { u._hid = hid; v.tm.transparent = hid; v.tm.opacity = hid ? .5 : 1; v.tm.needsUpdate = true; }
     v.root.position.x = u.x; v.root.position.z = u.z; v.root.rotation.y = -u.face;
-    const mv = u.moving > 0, ws = Math.sin(u.walk);
+    const mv = u.moving > 0;
     for (const l of v.legs) { const a = mv ? Math.sin(u.walk + l.ph) * v.amp : 0; if (l.ax === 'x') l.g.rotation.x = lerp(l.g.rotation.x, (mv ? Math.sin(T * 6 + l.ph) * .5 : Math.sin(T * 2 + l.ph) * .15) * l.sg, dt * 10); else l.g.rotation.z = lerp(l.g.rotation.z, a, dt * 14); }
-    let by = k.water ? G0 + .58 + Math.sin(T * 1.7 + u.id) * .04 : G0 + (mv ? Math.abs(Math.cos(u.walk)) * .06 * k.sc * 2 : 0);
+    const hy = k.water ? 0 : hillAt(u.x, u.z);
+    let by = k.water ? G0 + .58 + Math.sin(T * 1.7 + u.id) * .04 : G0 + hy + (mv ? Math.abs(Math.cos(u.walk)) * .06 * k.sc * 2 : 0);
     if (u.leap) { const t = Math.min(1, u.leap.t / u.leap.T); by += Math.sin(t * Math.PI) * 1.4; }
-    v.root.position.y = by;
-    // 尾巴
+    v.root.position.y = lerp(v.root.position.y, by, Math.min(1, dt * 12));
     u.tailT += dt * (mv ? 7 : 2.2); let ta = Math.sin(u.tailT) * (mv ? .16 : .07); if (u.swing > 0) { u.swing -= dt; ta = Math.sin((.6 - u.swing) / .6 * Math.PI * 2) * .9; } v.tm.userData.uTail.value = ta;
-    // 頭：咬、吼
     const lg = u.lunge > 0 ? Math.sin((1 - u.lunge / .3) * Math.PI) : 0;
     v.head.rotation.z = -lg * .35 + (u.roar > 0 ? .25 : 0) + (k.water ? Math.sin(T * 1.3 + u.id) * .08 : 0);
     if (v.jaw) v.jaw.rotation.z = -(lg * .5 + (u.roar > 0 ? .6 : 0));
     if (u.roar > 0) u.roar -= dt;
-    v.tilt.position.x = 0; v.sc.position.x = lg * .25;
-    // 踩踏：前腳抬起
+    v.sc.position.x = lg * .25;
     if (u.stomp > 0) { u.stomp -= dt; v.tilt.rotation.z = Math.sin((.6 - u.stomp) / .6 * Math.PI) * .35; } else v.tilt.rotation.z = mv ? -Math.cos(u.walk * 2) * .02 : 0;
     v.tilt.rotation.x = u.stun > 0 ? Math.sin(T * 18) * .08 : (u.hurtT > 0 ? Math.sin(u.hurtT * 40) * .06 : 0);
-    // 圈圈
-    u.ring.position.x = u.sring.position.x = u.x; u.ring.position.z = u.sring.position.z = u.z; u.sring.visible = S.sel.has(u);
-    // 搬著的蛋
+    const ry = (k.water ? .6 : .02 + hy) + G0; u.ring.position.set(u.x, ry, u.z); u.sring.position.set(u.x, ry, u.z); u.sring.visible = u.team === 0 && S.card === u.kind;
     if (u.carry) { const e = u.carry; e.x = u.x; e.z = u.z; e.mesh.position.set(u.x, by + k.cy + (e.big ? .4 : .25), u.z); }
+    if (u.load) { const L = u.load; if (L.type === 'leaf') { L.obj.x = u.x; L.obj.z = u.z; L.obj.mesh.position.set(u.x + Math.cos(u.face) * k.r * .7, by + k.cy * .9, u.z + Math.sin(u.face) * k.r * .7); L.obj.mesh.rotation.y = -u.face; }
+      else { const c = L.obj, d = k.r + c.k.r * .9; c.x = u.x - Math.cos(u.face) * d; c.z = u.z - Math.sin(u.face) * d; c.vis.root.position.set(c.x, G0, c.z); c.vis.root.rotation.y = -u.face; } }
   }
+  for (const l of S.leaves) if (l.state === 'ground') { l.mesh.position.set(l.x, G0 + .08, l.z); l.mesh.rotation.y = l.rot; }
   for (const e of S.eggs) { if (e.state === 'ground') { e.mesh.position.set(e.x, G0 + (e.big ? .48 : .3) + Math.abs(Math.sin(T * 3 + e.id)) * .06, e.z); e.mesh.rotation.y += dt; }
     else if (e.state === 'nest') { const n = e.nest, i = n.eggs.indexOf(e), a = i * 2.2 + n.team; e.mesh.position.set(n.x + Math.cos(a) * (n.eggs.length > 1 ? .35 : 0), G0 + (e.big ? .45 : .3) + (e.hatch ? Math.abs(Math.sin(T * 9)) * .05 : 0), n.z + Math.sin(a) * (n.eggs.length > 1 ? .35 : 0)); e.mesh.rotation.z = e.hatch ? Math.sin(T * 14) * .15 : 0; } }
   if (shake > 0) shake -= dt;
 }
-function dom() {
+let domT = 0;
+function dom(dt) {
   if (!S) return;
-  for (const u of S.units) { if (u.dead) continue; const show = u.hp < u.k.hp || S.sel.has(u); u.bar.style.display = show ? 'block' : 'none'; if (!show) continue;
-    const [x, y] = toScr(u.x, (u.k.water ? G0 + .58 : G0) + u.vis.h + .2, u.z); u.bar.style.left = x + 'px'; u.bar.style.top = y + 'px'; u.barB.style.width = Math.max(0, u.hp / u.k.hp * 100) + '%'; }
+  for (const u of S.units) { if (u.dead) continue; const show = (u.hp < u.k.hp || (u.team === 0 && S.card === u.kind)) && (u.team === 0 || spotted(u, 0)); u.bar.style.display = show ? 'block' : 'none'; if (!show) continue;
+    const [x, y] = toScr(u.x, (u.k.water ? G0 + .58 : G0 + hillAt(u.x, u.z)) + u.vis.h + .2, u.z); u.bar.style.left = x + 'px'; u.bar.style.top = y + 'px'; u.barB.style.width = Math.max(0, u.hp / u.k.hp * 100) + '%'; }
   for (const n of S.nests) { const [x, y] = toScr(n.x, 2.3, n.z); n.lab.style.left = x + 'px'; n.lab.style.top = y + 'px';
-    const hs = n.eggs.filter(e => e.hatch).map(e => Math.ceil(e.hatch.t) + '秒').join(' ');
-    n.lab.innerHTML = `${n.team === 0 ? '我的巢' : '對方的巢'}・蛋 ${n.eggs.length}${hs ? `<br>孵化中 ${hs}` : ''}<div class="hpb"><b style="width:${Math.max(0, n.hp / n.maxhp * 100)}%;background:${n.team === 0 ? '#4ade6a' : '#ff6a4a'}"></b></div>`; }
+    const hs = n.eggs.filter(e => e.hatch).map(e => Math.ceil(e.hatch.t / (n.boost || 1)) + '秒').join(' ');
+    n.lab.innerHTML = `${n.team === 0 ? '我的巢' : '對方的巢'}・蛋 ${n.eggs.length}・食物 ${n.food}/5${hs ? `<br>孵化中 ${hs}${n.boost > 1 ? '（腕龍顧蛋 2 倍快）' : ''}` : ''}<div class="hpb"><b style="width:${Math.max(0, n.hp / n.maxhp * 100)}%;background:${n.team === 0 ? '#4ade6a' : '#ff6a4a'}"></b></div>`; }
+  for (const d of TLAB) { const [x, y] = toScr(d.x, 1.3, d.z); d.el.style.left = x + 'px'; d.el.style.top = y + 'px'; }
   for (const s of S.spawns) { const [x, y] = toScr(s.x, .6, s.z); s.lab.style.left = x + 'px'; s.lab.style.top = y + 'px'; s.lab.textContent = Math.ceil(s.t); }
   const left = Math.max(0, DUR - S.t); $('clock').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   for (let t = 0; t < 2; t++) { $('n' + t).textContent = `${t === 0 ? '我方' : '對方'} ${alive(t).length}`; $('h' + t).style.width = Math.max(0, S.nests[t].hp / S.nests[t].maxhp * 100) + '%'; }
-  const sel = [...S.sel]; const ready = sel.filter(u => u.skCd <= 0 && !u.dead);
-  const kinds = [...new Set(sel.map(u => u.kind))];
-  $('bSk').disabled = !ready.length; $('bSk').textContent = sel.length ? (kinds.length === 1 ? K[kinds[0]].sk : '技能') + (ready.length ? '' : ` ${Math.ceil(Math.min(...sel.map(u => u.skCd)))}`) : '技能';
-  $('selInfo').textContent = sel.length ? `選了 ${sel.length} 隻：` + kinds.map(k => K[k].name + (sel.filter(u => u.kind === k).length > 1 ? '×' + sel.filter(u => u.kind === k).length : '')).join('、') : '';
+  domT -= dt; if (domT <= 0) { domT = .25; updCards(); drawMini(); }
 }
 
-// ================= 操作 =================
+// ================= 操作：點、拖 =================
 const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -G0);
 function groundAt(sx, sy) { ray.setFromCamera(new THREE.Vector2(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1), cam); const p = new THREE.Vector3(); return ray.ray.intersectPlane(ground, p) ? p : null; }
 function pick(sx, sy) {
   let best = null, bd = 1e9; const tryIt = (obj, type, x, y, z, rad) => { const [px, py] = toScr(x, y, z); const d = Math.hypot(px - sx, py - sy) / rad; if (d < 1 && d < bd) { bd = d; best = { type, obj }; } };
-  for (const u of alive()) tryIt(u, u.team === 0 ? 'mine' : 'enemy', u.x, (u.k.water ? G0 + .58 : G0) + u.vis.h * .45, u.z, Math.max(34, u.k.r * 40));
+  for (const u of alive()) if (u.team === 0 || spotted(u, 0)) tryIt(u, u.team === 0 ? 'mine' : 'enemy', u.x, (u.k.water ? G0 + .58 : G0) + u.vis.h * .45, u.z, Math.max(32, u.k.r * 40));
   for (const e of S.eggs) if (e.state === 'ground') tryIt(e, 'egg', e.x, .4, e.z, 34); else if (e.state === 'nest' && e.nest.team === 1) tryIt(e, 'egg', e.mesh.position.x, .4, e.mesh.position.z, 20);
-  for (const n of S.nests) tryIt(n, n.team === 0 ? 'myNest' : 'enNest', n.x, .5, n.z, 52);
+  for (const l of S.leaves) if (l.state === 'ground') tryIt(l, 'leaf', l.x, .2, l.z, 28);
+  for (const c of S.units) if (c.dead && c.team === 1 && !c.dragBy) tryIt(c, 'corpse', c.x, .4, c.z, 32);
+  for (const n of S.nests) tryIt(n, n.team === 0 ? 'myNest' : 'enNest', n.x, .5, n.z, 50);
   return best;
 }
-function cmdMove(x, z) { const us = [...S.sel].filter(u => !u.dead); const land = us.filter(u => !u.k.water); const cols = Math.ceil(Math.sqrt(land.length));
-  land.forEach((u, i) => { const r = Math.floor(i / cols), c = i % cols; const [px, pz] = keepOut(x + (c - (cols - 1) / 2) * 1.3, z + (r - (Math.ceil(land.length / cols) - 1) / 2) * 1.3, u.k.r * .5); u.ord = { t: 'move', x: px, z: pz }; });
-  for (const u of us.filter(u => u.k.water)) { const [px, pz] = inWater(x, z); u.ord = { t: 'move', x: px, z: pz }; }
-  marker(x, z, 0xffffff); }
 function marker(x, z, col) { const m = new THREE.Mesh(new THREE.RingGeometry(.3, .45, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false })); m.position.set(x, G0 + .04, z); world.add(m); let t = 0; const f = () => { t += .05; m.scale.setScalar(1 + t * 2); m.material.opacity = 1 - t; if (t < 1) requestAnimationFrame(f); else world.remove(m); }; f(); }
 function tap(sx, sy) {
-  if (!S || S.over) return; const p = pick(sx, sy); const sel = [...S.sel].filter(u => !u.dead);
-  if (p && p.type === 'mine') { S.sel = new Set([p.obj]); hideHatch(); return; }
-  if (p && p.type === 'myNest' && (p.obj.eggs.some(e => !e.hatch) || !sel.length)) { showHatch(p.obj); return; }
-  if (!sel.length) { if (p && p.type === 'egg') toast('先劃圈選恐龍，再點蛋'); else toast('先劃一個圈，把恐龍圈起來'); return; }
-  if (p && p.type === 'enemy') { for (const u of sel) u.ord = { t: 'atk', id: p.obj.id }; marker(p.obj.x, p.obj.z, 0xff4040); return; }
-  if (p && p.type === 'egg') { const land = sel.filter(u => !u.k.water && !u.carry); if (!land.length) { toast('蛇頸龍不能上岸搬蛋'); return; }
-    const e = p.obj; const ex = e.state === 'nest' ? e.nest.x : e.x, ez = e.state === 'nest' ? e.nest.z : e.z; const u = land.sort((a, b) => Math.hypot(a.x - ex, a.z - ez) / a.k.spd - Math.hypot(b.x - ex, b.z - ez) / b.k.spd)[0];
-    u.ord = { t: 'egg', id: e.id }; marker(ex, ez, 0xffe060); pop(e.state === 'nest' ? '去偷蛋' : '去搬蛋', u.x, 1.4, u.z, 18, '#fff'); return; }
-  if (p && p.type === 'enNest') { for (const u of sel) if (!u.k.water) u.ord = { t: 'nest' }; marker(p.obj.x, p.obj.z, 0xff4040); toast('進攻對方的巢！打破它就贏了'); return; }
-  const g = groundAt(sx, sy); if (g) cmdMove(g.x, g.z);
+  if (!S || S.over) return; const p = pick(sx, sy); const k = S.card; const us = k ? alive(0).filter(u => u.kind === k) : [];
+  if (!k) { if (p && p.type === 'myNest') return showHatch(p.obj); if (p && p.type === 'mine') { S.card = p.obj.kind; updCards(); return; } toast('先按下面的恐龍卡片，再點要去的地方'); return; }
+  if (!us.length) { toast(`${K[k].name}都倒了，孵蛋可以讓牠們復活`); return; }
+  if (p && p.type === 'mine' && p.obj.kind !== k) { S.card = p.obj.kind; updCards(); return; }
+  if (p && p.type === 'enemy') { for (const u of us) { u.ord = { t: 'atk', id: p.obj.id }; u.wave = false; } marker(p.obj.x, p.obj.z, 0xff4040); return; }
+  if (p && p.type === 'egg') { if (!K[k].carrier) { toast('只有小草食和迅猛龍會搬蛋'); return; } const e = p.obj, ex = e.state === 'nest' ? e.nest.x : e.x, ez = e.state === 'nest' ? e.nest.z : e.z;
+    const u = us.filter(u => !u.carry).sort((a, b) => Math.hypot(a.x - ex, a.z - ez) - Math.hypot(b.x - ex, b.z - ez))[0]; if (!u) return; u.ord = { t: 'egg', id: e.id }; u.post = null; marker(ex, ez, 0xffe060); pop(e.state === 'nest' ? '去偷蛋' : '去搬蛋', u.x, 1.4, u.z, 18, '#fff'); return; }
+  if (p && (p.type === 'leaf' || p.type === 'corpse')) { const want = p.type === 'leaf' ? 0 : 1; if (!K[k].carrier || S.diet[0] !== want) { toast(p.type === 'leaf' ? '只有小草食會撿葉子' : '只有迅猛龍會拖肉回巢'); return; }
+    const o = p.obj, u = us.filter(u => !u.carry && !u.load).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0]; if (!u) return; u.ord = { t: p.type === 'leaf' ? 'leaf' : 'meat', id: o.id }; u.post = null; marker(o.x, o.z, 0x80ff80); pop(p.type === 'leaf' ? '去撿葉子' : '去拖肉', u.x, 1.4, u.z, 18, '#fff'); return; }
+  if (p && p.type === 'myNest') { for (const u of us) { u.post = null; u.ord = { t: 'idle' }; u.wave = false; } toast(`${K[k].name}回去做原本的工作（${K[k].job}）`); S.card = null; updCards(); return; }
+  if (p && p.type === 'enNest') { for (const u of us) if (!u.k.water) { u.ord = { t: 'nest' }; u.post = null; } marker(p.obj.x, p.obj.z, 0xff4040); toast('進攻對方的巢！打破它就贏了'); return; }
+  const g = groundAt(sx, sy); if (!g) return;
+  if (K[k].water) { for (const u of us) { const [px, pz] = resolve(g.x, g.z, 0, true); u.ord = { t: 'move', x: px, z: pz }; } marker(g.x, g.z, 0xffffff); return; }
+  const n = us.length, cols = Math.ceil(Math.sqrt(n)), ax = AX(), sx2 = PORT ? 1 : 0, sz2 = PORT ? 0 : 1;
+  us.forEach((u, i) => { const r = Math.floor(i / cols), c = i % cols; const ox = (c - (cols - 1) / 2) * 1.3, oy = (r - (Math.ceil(n / cols) - 1) / 2) * 1.3;
+    const [px, pz] = resolve(g.x + ox * sx2 + oy * ax.x, g.z + ox * sz2 + oy * ax.z, u.k.r * .5); u.ord = { t: 'move', x: px, z: pz }; u.post = null; u.wave = false; });
+  marker(g.x, g.z, 0xffffff); const tt = hillAt(g.x, g.z) ? '（書本小山：打人比較痛）' : onTowel(g.x, g.z) ? '（毛巾：比較難被看到）' : TER.pillows.some(q => { const [qx, qz] = pillowW(q); return Math.hypot(g.x - qx, g.z - qz) < 2.1; }) ? (K[k].size === 1 ? '（抱枕：躲起來）' : '（抱枕只能藏小隻的）') : '';
+  toast(`${K[k].name}去守那裡${tt}`, 1800);
 }
 function showHatch(n) { const normal = n.eggs.filter(e => !e.hatch && !e.big).length, big = n.eggs.filter(e => !e.hatch && e.big).length, hatching = n.eggs.filter(e => e.hatch).length;
-  $('hInfo').innerHTML = n.eggs.length ? `巢裡有 ${n.eggs.length} 顆蛋${hatching ? `（${hatching} 顆在孵）` : ''}。孵出來的是之前倒下的恐龍；孵的時候對方可以來偷、來打破。` : '巢裡沒有蛋。去搶地上的蛋搬回來吧！';
+  $('hInfo').innerHTML = `巢裡有 ${n.eggs.length} 顆蛋${hatching ? `（${hatching} 顆在孵）` : ''}。有恐龍倒下時，蛋會自動用下面選的時間孵；腕龍在巢旁邊孵得快兩倍。`;
   const row = $('hRow'); row.innerHTML = '';
-  if (normal) for (const [s, nn] of [[10, 1], [30, 3], [60, 6]]) { const b = document.createElement('button'); b.innerHTML = `${s} 秒<small>復活 ${nn} 隻</small>`; b.onclick = () => { startHatch(n, s, nn); toast(`開始孵蛋，${s} 秒後復活 ${nn} 隻`); hideHatch(); }; row.appendChild(b); }
-  if (big) { const b = document.createElement('button'); b.className = 'gold'; b.innerHTML = `大蛋 20 秒<small>孵出${S.diet[0] === 0 ? '腕龍' : '暴龍'}</small>`; b.onclick = () => { startBig(n); toast('大蛋開始孵了！'); hideHatch(); }; row.appendChild(b); }
+  for (const s of [10, 30, 60]) { const b = document.createElement('button'); b.className = S.hpref[0] === s ? 'on' : ''; b.innerHTML = `${s} 秒<small>復活 ${HOPT[s]} 隻</small>`; b.onclick = () => { S.hpref[0] = s; if (normal && !n.eggs.some(e => e.hatch && !e.big)) startHatch(n, s, HOPT[s]); toast(`之後用 ${s} 秒孵，復活 ${HOPT[s]} 隻`); hideHatch(); }; row.appendChild(b); }
+  if (big) { const b = document.createElement('button'); b.className = 'gold'; b.innerHTML = `大蛋 20 秒<small>孵出${S.diet[0] === 0 ? '腕龍' : '暴龍'}</small>`; b.onclick = () => { startBig(n); hideHatch(); }; row.appendChild(b); }
   $('hatch').classList.add('on'); }
 function hideHatch() { $('hatch').classList.remove('on'); }
 $('hX').onclick = hideHatch;
-$('bAll').onclick = () => { if (!S) return; S.sel = new Set(alive(0)); };
-$('bNo').onclick = () => { if (!S) return; S.sel.clear(); };
-$('bSk').onclick = () => { if (!S) return; let n = 0; for (const u of S.sel) if (useSkill(u)) n++; if (!n) toast('附近沒有可以用的目標'); };
-// 劃圈
-let ptr = null; const lp = $('lp');
-R.domElement.addEventListener('pointerdown', e => { if (!S || S.over) return; ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, pts: [[e.clientX, e.clientY]], lasso: false }; });
-R.domElement.addEventListener('pointermove', e => { if (!ptr || e.pointerId !== ptr.id) return; ptr.pts.push([e.clientX, e.clientY]); if (!ptr.lasso && Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 14) ptr.lasso = true; if (ptr.lasso) lp.setAttribute('points', ptr.pts.map(p => p.join(',')).join(' ')); });
-const endPtr = e => { if (!ptr || e.pointerId !== ptr.id) return; const p = ptr; ptr = null; lp.setAttribute('points', '');
-  if (!p.lasso) return tap(p.x, p.y);
-  const poly = p.pts; const inside = (x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const got = alive(0).filter(u => { const [x, y] = toScr(u.x, (u.k.water ? G0 + .58 : G0) + u.vis.h * .4, u.z); return inside(x, y); });
-  if (got.length) { S.sel = new Set(got); hideHatch(); } else if (poly.length > 6) toast('圈裡面沒有你的恐龍');
-};
-R.domElement.addEventListener('pointerup', endPtr); R.domElement.addEventListener('pointercancel', e => { ptr = null; lp.setAttribute('points', ''); });
+$('bNo').onclick = () => { if (!S) return; S.card = null; hideHatch(); updCards(); };
+$('bSk').onclick = () => { if (!S || !S.card) return; let n = 0; for (const u of alive(0).filter(u => u.kind === S.card)) if (useSkill(u)) n++; if (!n) toast('附近沒有可以用的目標'); updCards(); };
+let ptr = null;
+R.domElement.addEventListener('pointerdown', e => { if (!S || S.over) return; ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, drag: false }; });
+R.domElement.addEventListener('pointermove', e => { if (!ptr || e.pointerId !== ptr.id) return; if (!ptr.drag && Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 12) ptr.drag = true;
+  if (ptr.drag) { const a = groundAt(ptr.lx, ptr.ly), b = groundAt(e.clientX, e.clientY); if (a && b) { const ax = AX(); S.camOff += (a.x - b.x) * ax.x + (a.z - b.z) * ax.z; placeCam(); } ptr.lx = e.clientX; ptr.ly = e.clientY; } });
+R.domElement.addEventListener('pointerup', e => { if (!ptr || e.pointerId !== ptr.id) return; const p = ptr; ptr = null; if (!p.drag) tap(p.x, p.y); });
+R.domElement.addEventListener('pointercancel', () => { ptr = null; });
 
 // ================= 開始 =================
 $('pickH').onclick = () => { $('start').style.display = 'none'; newGame(0); };
@@ -562,10 +745,9 @@ $('pickC').onclick = () => { $('start').style.display = 'none'; newGame(1); };
 $('again').onclick = () => location.reload();
 let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (S && S.run && !S.headless) step(dt); anim(dt);
-  if (shake > 0) { cam.position.x += Math.sin(now * .09) * shake * .15; } R.render(S3, cam); if (shake > 0) cam.position.x -= Math.sin(now * .09) * shake * .15; dom(); requestAnimationFrame(frame); }
-// 開始畫面後面先放空的場地
+  if (shake > 0) cam.position.x += Math.sin(now * .09) * shake * .15; R.render(S3, cam); if (shake > 0) cam.position.x -= Math.sin(now * .09) * shake * .15; dom(dt); requestAnimationFrame(frame); }
 buildField(); fitCam(); requestAnimationFrame(frame);
-window.__dino = { get S() { return S; }, cam, R, S3, newGame, step, anim, think, useSkill, tap, pick, alive, toScr, cmdMove, startHatch, K,
+window.__dino = { get S() { return S; }, cam, R, S3, newGame, step, anim, think, useSkill, tap, pick, alive, toScr, startHatch, K, TER, hidden, spotted, findPath, resolve, placeCam, P, UV,
   sim(sec, dt = 1 / 30) { const n = Math.round(sec / dt); for (let i = 0; i < n && !S.over; i++) step(dt); anim(dt); } };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>
