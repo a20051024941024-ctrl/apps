@@ -132,6 +132,10 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 #cheer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:30;opacity:0;transition:opacity .2s}
 #cheer img{width:210px;filter:drop-shadow(0 6px 14px #0005);transform:scale(.8);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 #cheer.on{opacity:1}#cheer.on img{transform:scale(1)}
+#tourRing{position:fixed;z-index:18;border:3px solid var(--acc,#c8432f);border-radius:14px;box-shadow:0 0 0 5px #fff9;pointer-events:none;transition:all .25s}
+#tour{position:fixed;z-index:19;left:12px;right:12px;max-width:520px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 6px 24px #0004;padding:10px 12px;display:flex;gap:10px;align-items:center;transition:top .25s}
+#tour img{width:64px;flex:none}#tour .tt{flex:1;min-width:0;font-size:15px;line-height:1.5}#tour .tb{display:flex;gap:8px;margin-top:6px;justify-content:flex-end}
+#tour button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:800;font-size:13px}#tour .sk{background:#eee;color:#555}#tour .nx{background:var(--acc,#c8432f);color:#fff}
 </style>
 </head>
 <body>
@@ -152,7 +156,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 <div id="cheer"><img alt=""></div>
 <script>
 'use strict';
-const VER = '1796613628';
+const VER = '1796629309';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 
 /* ---------- 小工具 ---------- */
@@ -274,6 +278,26 @@ function detailText(g) { const L = [`【${(P(g.p) || {}).name || '場地'}】${p
 
 /* ---------- 提示、阿桌 ---------- */
 let toastT; function toast(t, ms = 2400) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); }
+/* ---------- 新手教學：第一次打開，阿桌一個一個指給你看（不擋畫面，可以跳過） ---------- */
+const TOUR = [
+  { sel: () => document.querySelector('#main [data-act=place]') || document.querySelector('#main .hero') || document.querySelector('#main .card'), img: 1, t: '先加你會去上班的場地，名字和時薪填好就可以了。' },
+  { sel: () => document.querySelector('nav [data-tab=home]'), img: 4, t: '上完班，在「今天」點一下上了幾小時，就記好了，錢會自己算。' },
+  { sel: () => document.querySelector('nav [data-tab=cal]'), img: 5, t: '排到班，點「月曆」的那一天，再點幾點上班。' },
+  { sel: () => document.querySelector('nav [data-tab=pay]'), img: 22, t: '領到錢，在「對帳」填實際拿到多少，少了會跟你說。' },
+  { sel: () => document.querySelector('nav [data-tab=set]'), img: 21, t: '有加班費、要扣勞健保，在「設定」點你的場地就能設。' }];
+let tourI = -1;
+function tourDone() { tourI = -1; ['#tour', '#tourRing'].forEach(q => { const e = document.querySelector(q); if (e) e.remove(); }); try { localStorage.setItem('shift_tour', '1'); } catch (e) {} }
+function tourShow(i) { tourI = i; const st = TOUR[i], el = st.sel(); if (!el) return i + 1 < TOUR.length ? tourShow(i + 1) : tourDone();
+  let ring = document.querySelector('#tourRing'), box = document.querySelector('#tour');
+  if (!ring) { ring = document.createElement('div'); ring.id = 'tourRing'; document.body.appendChild(ring); }
+  if (!box) { box = document.createElement('div'); box.id = 'tour'; document.body.appendChild(box); }
+  el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect();
+  Object.assign(ring.style, { left: (r.left - 5) + 'px', top: (r.top - 5) + 'px', width: (r.width + 10) + 'px', height: (r.height + 10) + 'px' });
+  box.innerHTML = `<img src="img/${pad(st.img)}.webp" alt=""><div class="tt">${st.t}<div class="tb"><button class="sk" data-tour="skip">跳過</button><button class="nx" data-tour="next">${i + 1 < TOUR.length ? `下一步（${i + 1}/${TOUR.length}）` : '開始用'}</button></div></div>`;
+  const below = r.top + r.height / 2 < innerHeight / 2; box.style.top = below ? Math.min(innerHeight - 160, r.bottom + 14) + 'px' : Math.max(10, r.top - 14 - box.offsetHeight) + 'px';
+  box.querySelector('[data-tour=skip]').onclick = tourDone; box.querySelector('[data-tour=next]').onclick = () => i + 1 < TOUR.length ? tourShow(i + 1) : tourDone(); }
+function tourStart() { setTab && V.tab !== 'home' ? setTab('home') : render(); setTimeout(() => tourShow(0), 60); }
+addEventListener('resize', () => { if (tourI >= 0) tourShow(tourI); });
 let cheerT; function cheer(n) { const c = $('#cheer'); c.firstElementChild.src = `img/${pad(n)}.webp`; c.classList.add('on'); clearTimeout(cheerT); cheerT = setTimeout(() => c.classList.remove('on'), 1200); }
 async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e2) { return false; } } }
 
@@ -355,6 +379,7 @@ function renderSet() { $('#main').innerHTML = `<div class="card"><h3>場地</h3>
   <div class="card"><h3>這個月想賺多少</h3><div class="inl"><input id="goal" type="number" inputmode="numeric" placeholder="不設定就留空" value="${S.goal || ''}"><button class="btn sm" data-act="goal">存</button></div><div class="small muted" style="margin-top:6px">首頁會顯示離目標還差多少。</div></div>
   <div class="card"><h3>備份</h3><div class="small muted">記錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機就會不見，偶爾備份一下。</div><div class="btns"><button class="btn sm ghost" data-act="exp">下載備份檔</button><button class="btn sm ghost" data-act="expCopy">複製備份文字</button></div><div class="btns"><button class="btn sm ghost" data-act="imp">從備份檔還原</button><button class="btn sm ghost" data-act="impText">貼上備份文字還原</button></div><input id="impFile" type="file" accept=".json,application/json,text/plain" hidden></div>
   <div class="card"><h3>帳號（可不用）</h3>${ME ? `<div class="small muted">已登入：<b style="color:var(--ink)">${esc((ME.user_metadata || {}).login || '')}</b>。改了東西會自己存到雲端；換手機用同一個名稱和密碼登入，記錄就回來了。</div><div class="btns"><button class="btn sm ghost" data-act="acSync">現在同步</button><button class="btn sm ghost" data-act="acOut">登出</button></div>` : `<div class="small muted">不登入也能用。想換手機也看得到記錄，才需要帳號。名稱和密碼自己取，不用信箱；密碼忘了沒辦法找回來，要記好。</div><label>名稱<input id="aN" type="text" maxlength="20" autocomplete="username" autocapitalize="off"></label><label>密碼（至少 6 個字）<span class="inl" style="margin-top:4px"><input id="aP" type="password" maxlength="40" autocomplete="current-password"><button type="button" class="btn sm ghost" data-act="acEye">看密碼</button></span></label><div class="btns"><button class="btn sm" data-act="acNew">第一次用，建立帳號</button><button class="btn sm ghost" data-act="acIn">已經有帳號，登入</button></div>`}</div>
+  <div class="card"><h3>怎麼用</h3><div class="small muted">阿桌再帶你看一次每個按鈕在哪。</div><div class="btns"><button class="btn sm ghost" data-act="tour">再看一次教學</button></div></div>
   <div class="card"><h3>全部清掉</h3><div class="small muted">場地、班、對帳記錄全部刪掉，沒辦法復原。</div><div class="btns"><button class="btn red sm" data-act="wipe">刪掉所有記錄</button></div></div>
   <div class="foot small muted">接班記帳本　版本 ${VER}</div>`; }
 
@@ -543,6 +568,7 @@ function saveForm(mk) {   // mk＝'done'：按的是「這班做完了」
   else for (const d of f.days) { const sh = { id: uid(), d, p: f.p, s: f.s, e: f.e, r: f.r, b: f.b, n: f.n, st: 'plan' }; if (sh.e && ended(sh)) sh.st = 'done'; S.shifts.push(sh); }
   S.last = { p: f.p, s: f.s, e: f.e }; save(); sheetDirty = false; closeSheet(); render(); cheer(ch); if (wait) toast('下班時間還沒到，先記著，到時候再確認。', 3200); }
 const A = {
+  tour: () => tourStart(),
   tab: d => setTab(d.tab),
   add: d => openShift({ d: d.d || (V.tab === 'cal' && V.cal !== today().slice(0, 7) ? V.cal + '-01' : today()) }),
   rush: () => { const n = NOW(), s = Math.round((n.getHours() * 60 + n.getMinutes()) / 30) * 30, L = S.last, dur = L && L.s && L.e ? ((toMin(L.e) - toMin(L.s) + 1440) % 1440) : 0; openShift({ d: today(), s: hhmm(s), e: dur ? hhmm(s + dur) : '' }); },
@@ -648,8 +674,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 setInterval(() => { if (!document.hidden && !sheetOpen && V.tab === 'home') render(); }, 60000);
 [2, 4, 5, 8, 17, 18, 21, 22, 23, 24].forEach(n => { new Image().src = `img/${pad(n)}.webp`; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__shift = { otAdd, insCut, get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
+window.__shift = { tourStart, tourDone, get tourI() { return tourI; }, otAdd, insCut, get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
 render();
+setTimeout(() => { if (!lsGet('shift_tour') && !S.shifts.length && !S.places.length) tourStart(); }, 500);   /* 第一次用才出現 */
 if (lsGet('shift.auth')) sbInit().then(() => ME && reconcile()).then(() => { if (V.tab === 'set' || ME) render(); }).catch(() => { });   // 之前登入過：開 App 時跟雲端對一下
 try { indexedDB.deleteDatabase('shift_pic'); localStorage.removeItem('shift_pic_hide'); } catch (e) { }   // 之前放過的班表照片清掉（那個功能拿掉了）
 </script>
