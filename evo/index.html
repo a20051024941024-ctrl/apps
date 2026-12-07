@@ -57,7 +57,7 @@ canvas{display:block;position:fixed;inset:0}
 <script type="module">
 import * as THREE from 'three';
 
-const VER = '1796652902';
+const VER = '1796653145';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('evo_reload_' + v)) { sessionStorage.setItem('evo_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = Math.random;
@@ -573,7 +573,7 @@ function disSheet() { const t = nowS(), cd = k => Math.max(0, Math.ceil(CD[k] - 
   sheet(`<h2>災難</h2><button class="big" data-act="dIce" ${cd('ice') ? 'disabled' : ''}>冰河期${cd('ice') ? `（${cd('ice')} 秒後）` : ''}<small>冰從兩極往赤道長。沒有毛的會撐不住。</small></button>
   <button class="big" data-act="dDry" ${cd('dry') ? 'disabled' : ''}>乾旱${cd('dry') ? `（${cd('dry')} 秒後）` : ''}<small>很久不下雨，沙漠變大、草會枯。</small></button>
   <button class="big" data-act="dMet" ${cd('met') || meteor ? 'disabled' : ''}>隕石${cd('met') ? `（${cd('met')} 秒後）` : ''}<small>最大的災難。大部分的物種會消失。</small></button>
-  <div style="font-size:13px;color:#7a6a5c">不按的話，大自然也會自己來。</div>
+  <div style="font-size:13px;color:#7a6a5c">上面三個是你自己丟的。下面是真的歷史上的大滅絕，時間到了會自己發生。</div>
   <h2 style="margin-top:18px">歷史上的五次大滅絕</h2>${EXT.map(x => { const done = S.ev['x_' + x.id], bl = S.block[x.id]; return `<button class="big" data-act="block" data-id="${x.id}" ${done ? 'disabled' : ''}>${x.n}・${maText(x.ma)}<small>${done ? (bl ? '被你擋下來了' : '已經發生了') : bl ? '你要把它擋下來（再按一次取消）' : '會照真的歷史發生。按一下擋下來，改寫歷史。'}</small></button>`; }).join('')}`); }
 let thumbR = null; const thumbs = new Map();
 function thumb(sp) { if (thumbs.has(sp.id)) return thumbs.get(sp.id); try { if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(128, 128); thumbR.outputColorSpace = THREE.SRGBColorSpace; }
