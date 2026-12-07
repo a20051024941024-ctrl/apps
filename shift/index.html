@@ -152,7 +152,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 <div id="cheer"><img alt=""></div>
 <script>
 'use strict';
-const VER = '1796613204';
+const VER = '1796613628';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 
 /* ---------- 小工具 ---------- */
@@ -229,9 +229,8 @@ function otAdd(sh, mf = mins) {   /* 加班多出來的錢：同一天、同一�
   const t1 = Math.max(0, Math.min(b, 600) - Math.min(a, 600)), t2 = Math.max(0, b - Math.max(a, 600));
   return Math.round((t1 * (ot[0] - 1) + t2 * (ot[1] - 1)) / 60 * sh.r); }
 const otTxt = n => n ? `（含加班多的 ${money(n)} 元）` : '';
-function insCut(sh) {   /* 勞健保：有上班的那天扣一次，算在那天、那個場地的第一班上 */
-  const pl = P(sh.p), n = pl && pl.ins; if (!n || sh.st === 'cancel') return 0; if (!sh.d) return n;
-  const L = S.shifts.filter(x => x.d === sh.d && x.p === sh.p && x.st !== 'cancel').sort((a, b) => a.s.localeCompare(b.s) || a.id.localeCompare(b.id)); return L[0] === sh ? n : 0; }
+function insCut(sh) {   /* 勞健保：每一班扣一次（中午一班扣一次、晚上一班再扣一次）；取消的不扣 */
+  const pl = P(sh.p), n = pl && pl.ins; return n && sh.st !== 'cancel' ? n : 0; }
 const cutTxt = sh => { const n = insCut(sh); return otTxt(otAdd(sh)) + (n ? `（已扣勞健保 ${money(n)} 元）` : ''); };
 const payOf = sh => Math.max(0, Math.round(mins(sh) / 60 * sh.r) + otAdd(sh) - insCut(sh));
 const SLOT = ['早上', '中午', '下午'], slot = sh => { if (!sh.s) return 3; const m = toMin(sh.s); return m < 630 ? 0 : m < 900 ? 1 : 2; };   // 幾點上班分三種：10:30 前、15:00 前、15:00 以後
@@ -352,7 +351,7 @@ function renderPay() { const G = groups(), A = G.filter(g => g.due > 0 && !g.pay
   if (C.length) h += '<div class="sec">已經領到</div>' + C.slice(0, 12).map(gcard).join('');
   $('#main').innerHTML = h; }
 
-function renderSet() { $('#main').innerHTML = `<div class="card"><h3>場地</h3>${S.places.map(p => `<div class="row" data-act="place" data-id="${p.id}"><i class="bar" style="background:${COLORS[p.color % COLORS.length]}"></i><div class="rt"><b>${esc(p.name)}</b><span>時薪 ${money(p.rate)} 元　${CYC[p.cycle]}${p.brk ? `　休息扣 ${p.brk} 分` : ''}${p.ot ? `　加班 ×${p.ot[0]}、×${p.ot[1]}` : ''}${p.ins ? `　勞健保一天扣 ${money(p.ins)}` : ''}</span></div><div class="rm muted">›</div></div>`).join('') || '<div class="empty">還沒有場地。</div>'}<button class="btn ghost wide" data-act="place">加一個場地</button></div>
+function renderSet() { $('#main').innerHTML = `<div class="card"><h3>場地</h3>${S.places.map(p => `<div class="row" data-act="place" data-id="${p.id}"><i class="bar" style="background:${COLORS[p.color % COLORS.length]}"></i><div class="rt"><b>${esc(p.name)}</b><span>時薪 ${money(p.rate)} 元　${CYC[p.cycle]}${p.brk ? `　休息扣 ${p.brk} 分` : ''}${p.ot ? `　加班 ×${p.ot[0]}、×${p.ot[1]}` : ''}${p.ins ? `　勞健保每班扣 ${money(p.ins)}` : ''}</span></div><div class="rm muted">›</div></div>`).join('') || '<div class="empty">還沒有場地。</div>'}<button class="btn ghost wide" data-act="place">加一個場地</button></div>
   <div class="card"><h3>這個月想賺多少</h3><div class="inl"><input id="goal" type="number" inputmode="numeric" placeholder="不設定就留空" value="${S.goal || ''}"><button class="btn sm" data-act="goal">存</button></div><div class="small muted" style="margin-top:6px">首頁會顯示離目標還差多少。</div></div>
   <div class="card"><h3>備份</h3><div class="small muted">記錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機就會不見，偶爾備份一下。</div><div class="btns"><button class="btn sm ghost" data-act="exp">下載備份檔</button><button class="btn sm ghost" data-act="expCopy">複製備份文字</button></div><div class="btns"><button class="btn sm ghost" data-act="imp">從備份檔還原</button><button class="btn sm ghost" data-act="impText">貼上備份文字還原</button></div><input id="impFile" type="file" accept=".json,application/json,text/plain" hidden></div>
   <div class="card"><h3>帳號（可不用）</h3>${ME ? `<div class="small muted">已登入：<b style="color:var(--ink)">${esc((ME.user_metadata || {}).login || '')}</b>。改了東西會自己存到雲端；換手機用同一個名稱和密碼登入，記錄就回來了。</div><div class="btns"><button class="btn sm ghost" data-act="acSync">現在同步</button><button class="btn sm ghost" data-act="acOut">登出</button></div>` : `<div class="small muted">不登入也能用。想換手機也看得到記錄，才需要帳號。名稱和密碼自己取，不用信箱；密碼忘了沒辦法找回來，要記好。</div><label>名稱<input id="aN" type="text" maxlength="20" autocomplete="username" autocapitalize="off"></label><label>密碼（至少 6 個字）<span class="inl" style="margin-top:4px"><input id="aP" type="password" maxlength="40" autocomplete="current-password"><button type="button" class="btn sm ghost" data-act="acEye">看密碼</button></span></label><div class="btns"><button class="btn sm" data-act="acNew">第一次用，建立帳號</button><button class="btn sm ghost" data-act="acIn">已經有帳號，登入</button></div>`}</div>
@@ -490,7 +489,7 @@ function openPlace(id, cb) { const p = id ? P(id) : null; PF = { id: id || null,
   sheet(`<h2>${p ? '改場地' : '加場地'}</h2>
   <label>名字（自己看得懂就好）<input id="pN" type="text" maxlength="12" value="${esc(p ? p.name : '')}" placeholder="例如：A 店"></label>
   <div class="two"><label>時薪（元）<input id="pR" type="number" inputmode="numeric" value="${p ? p.rate : ''}"></label><label>休息要扣（分鐘）<input id="pB" type="number" inputmode="numeric" value="${p && p.brk ? p.brk : ''}" placeholder="0"></label></div>
-  <label>勞健保：有上班那天扣多少（元，沒有扣就不用填）<input id="pI" type="number" inputmode="numeric" value="${p && p.ins ? p.ins : ''}" placeholder="0"></label>
+  <label>勞健保：每一班扣多少（元，沒有扣就不用填）<input id="pI" type="number" inputmode="numeric" value="${p && p.ins ? p.ins : ''}" placeholder="0"></label>
   <div class="lab">多久發一次薪水</div><div class="chips" id="pCyc">${Object.keys(CYC).map(k => `<button type="button" class="chip${PF.cycle === k ? ' on' : ''}" data-act="pCyc" data-c="${k}">${CYC[k]}</button>`).join('')}</div><div class="small muted" id="pCycTxt" style="margin-top:6px">${CYCTXT[PF.cycle]}</div>
   <div class="lab">一天做超過 8 小時</div><div class="chips" id="pOt"><button type="button" class="chip${PF.ot ? '' : ' on'}" data-act="pOt" data-v="0">照原本時薪</button><button type="button" class="chip${PF.ot ? ' on' : ''}" data-act="pOt" data-v="1">算加班</button></div>
   <div id="pOtBox"${PF.ot ? '' : ' hidden'}><div class="two"><label>第 9、10 小時 ×<input id="pO1" type="number" inputmode="decimal" step="0.01" value="${PF.ot ? PF.ot[0] : 1.34}"></label><label>第 11 小時以後 ×<input id="pO2" type="number" inputmode="decimal" step="0.01" value="${PF.ot ? PF.ot[1] : 1.67}"></label></div><div class="small muted" style="margin-top:6px">一般規定是 1.34 和 1.67。公司給的不一樣就改成公司的。同一天、同一個場地的班會加起來算。</div></div>
