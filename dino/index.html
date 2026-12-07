@@ -62,7 +62,7 @@ canvas{display:block;position:fixed;inset:0}
 <div class="ov" id="end" style="display:none"><div class="card pill"><h1 id="eT"></h1><p id="eS"></p><button class="big" id="again">再玩一次</button></div></div>
 <script type="module">
 import * as THREE from './lib/three.module.js';
-const VER = '1796663405';
+const VER = '1796664132';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('dino_reload_' + v)) { sessionStorage.setItem('dino_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -177,9 +177,9 @@ const K = {
   brachio: { name: '腕龍', diet: 0, sc: .3, r: .95, hp: 660, dmg: 12, rate: 1.4, spd: 1.7, reach: .6, size: 3, sk: '踩踏', cd: 10, cy: 1.25 },
   ankylo: { name: '甲龍', diet: 0, sc: .42, r: .85, hp: 420, dmg: 11, rate: 1.1, spd: 1.9, reach: .5, size: 2, sk: '尾錘', cd: 9, cy: .95, armor: true },
   small: { name: '小草食', diet: 0, sc: .3, r: .45, hp: 110, dmg: 5, rate: .7, spd: 3.8, reach: .4, size: 1, sk: '快跑', cd: 10, cy: 1.0 },
-  trex: { name: '暴龍', diet: 1, sc: .48, r: .85, hp: 560, dmg: 30, rate: 1.2, spd: 2.3, reach: .6, size: 3, sk: '吼', cd: 12, cy: 1.65 },
-  raptor: { name: '迅猛龍', diet: 1, sc: .34, r: .5, hp: 150, dmg: 9, rate: .8, spd: 3.5, reach: .45, size: 1, sk: '飛撲', cd: 7, cy: 1.1 },
-  plesio: { name: '蛇頸龍', diet: 1, sc: .5, r: .7, hp: 400, dmg: 22, rate: 1.3, spd: 2.2, reach: 1.6, size: 2, sk: '拖下水', cd: 12, cy: 0, water: true },
+  trex: { name: '暴龍', diet: 1, sc: .48, r: .85, hp: 560, dmg: 34, rate: 1.2, spd: 2.3, reach: .6, size: 3, sk: '吼', cd: 12, cy: 1.65 },
+  raptor: { name: '迅猛龍', diet: 1, sc: .34, r: .5, hp: 160, dmg: 10, rate: .8, spd: 3.5, reach: .45, size: 1, sk: '飛撲', cd: 7, cy: 1.1 },
+  plesio: { name: '蛇頸龍', diet: 1, sc: .5, r: .7, hp: 400, dmg: 22, rate: 2.8, spd: 2.2, reach: .8, size: 2, sk: '拖下水', cd: 12, cy: 0, water: true },
 };
 const ROSTER = [['trike', 'trike', 'brachio', 'ankylo', 'small', 'small', 'small'], ['trex', 'raptor', 'raptor', 'raptor', 'plesio']];
 const COLS = [0x2f6fd6, 0xf2a01a, 0x8cc63f, 0x9a5a2a, 0xf06aa8, 0x4ec3f0, 0xb7d630, 0xd8262e, 0xf5c400, 0x7b3fc4, 0x12a59a, 0xe04a90, 0x3aa0a0, 0xff8a3a, 0x8a6ad8, 0x2fb06a];
@@ -324,7 +324,7 @@ function useSkill(u) {
     case 'small': u.buff = 4; pop('衝刺', u.x, 1.2, u.z, 20, '#bff'); break;
     case 'trex': { const es = near(4.5); u.roar = .8; pop('吼！', u.x, 2.2, u.z, 40); for (const e of es) if (e.k.size <= 2 && !e.k.water) { e.stun = Math.max(e.stun, 1.4); push(e, e.x - u.x, e.z - u.z, 1.4); } if (!es.length) return true; break; }
     case 'raptor': { const t = (tgt && dist(tgt, u) < 5.5) ? tgt : near(5.5)[0]; if (!t) return false; u.leap = { t: 0, T: .45, fx: u.x, fz: u.z, tg: t }; pop('撲！', u.x, 1.3, u.z, 26); break; }
-    case 'plesio': { const t = near(u.k.r + 1.6 + 1.6 + 1.3).filter(e => !e.k.water)[0]; if (!t) return false; hit(u, t, 35, '拖！'); if (!t.dead) { const d = Math.hypot(t.x, t.z) || 1; t.x = t.x / d * (LANDR + t.k.r * .5); t.z = t.z / d * (LANDR + t.k.r * .5); t.stun = Math.max(t.stun, 1.5); } u.lunge = .35; break; }
+    case 'plesio': { const t = near(u.k.r + .8 + 1.6 + .6).filter(e => !e.k.water)[0]; if (!t) return false; hit(u, t, 35, '拖！'); if (!t.dead) { const d = Math.hypot(t.x, t.z) || 1; t.x = t.x / d * (LANDR + t.k.r * .5); t.z = t.z / d * (LANDR + t.k.r * .5); t.stun = Math.max(t.stun, 1.5); } u.lunge = .35; break; }
   }
   u.skCd = u.k.cd; return true;
 }
@@ -392,14 +392,14 @@ function updUnit(u, dt) {
     return; }
   if (o.t === 'atk') { const t = S.units.find(x => x.id === o.id); if (!t || t.dead) { u.ord = o.back === 'nest' ? { t: 'nest', auto: true } : { t: 'idle' }; return; }
     const rr = u.k.r + t.k.r + u.k.reach;
-    if (u.k.water) { const [px, pz] = inWater(t.x, t.z); moveTo(u, px, pz, .05, dt); if (dist(u, t) <= rr) { faceTo(u, t.x, t.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; hit(u, t, u.k.dmg, '咬！'); } } else if (o.auto && Math.hypot(t.x, t.z) > LANDR + 3.5) u.ord = { t: 'idle' }; return; }
+    if (u.k.water) { const [px, pz] = inWater(t.x, t.z); moveTo(u, px, pz, .05, dt); if (dist(u, t) <= rr) { faceTo(u, t.x, t.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; hit(u, t, u.k.dmg, '咬！'); } } else if (o.auto && Math.hypot(t.x, t.z) > LANDR + 2) u.ord = { t: 'idle' }; return; }
     if (t.k.water && Math.hypot(u.x, u.z) < LANDR + 1.3 && dist(u, t) > rr) { if (o.auto) u.ord = { t: 'idle' }; else { const d = Math.hypot(t.x, t.z) || 1; moveTo(u, t.x / d * (LANDR + .6), t.z / d * (LANDR + .6), .2, dt); } return; }
     if (o.auto && dist(u, t) > 7) { u.ord = { t: 'idle' }; return; }
     if (dist(u, t) > rr) { moveTo(u, t.x, t.z, rr * .9, dt); return; }
     faceTo(u, t.x, t.z); if (u.cd <= 0) { u.cd = u.k.rate; u.lunge = .3; hit(u, t, u.k.dmg, Math.random() < .35 ? (u.k.diet ? '咬！' : '砰！') : null); }
     return; }
   // 沒事做：附近有敵人就打
-  if (u.k.water) { const e = alive(1 - u.team).filter(e => !e.k.water && Math.hypot(e.x, e.z) < LANDR + 3.3).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e) u.ord = { t: 'atk', id: e.id, auto: true }; return; }
+  if (u.k.water) { const e = alive(1 - u.team).filter(e => !e.k.water && Math.hypot(e.x, e.z) < LANDR + 1.6).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e) u.ord = { t: 'atk', id: e.id, auto: true }; return; }
   const e = enemiesNear(u, 3.5).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e && !(e.k.water && dist(e, u) > u.k.r + e.k.r + u.k.reach + .3)) u.ord = { t: 'atk', id: e.id, auto: true };
 }
 function hatchDone(n, e) {
@@ -443,7 +443,7 @@ function think(t) {
     if (attack) { const tg = en.filter(e => !e.k.water).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (tg && dist(tg, u) < 9) u.ord = { t: 'atk', id: tg.id, auto: false }; else u.ord = { t: 'nest', auto: true }; }
     else if (u.ord.t === 'idle' && Math.hypot(u.x - rx, u.z - rz) > 3.5) u.ord = { t: 'move', x: rx + rnd(-1.5, 1.5), z: rz + rnd(-2, 2) }; }
   // 6. 技能
-  for (const u of my) if (u.skCd <= 0 && !u.carry) { const r = { trike: 3.5, ankylo: 2.2, brachio: 2.6, small: 0, trex: 3.5, raptor: 5, plesio: 4.5 }[u.kind];
+  for (const u of my) if (u.skCd <= 0 && !u.carry) { const r = { trike: 3.5, ankylo: 2.2, brachio: 2.6, small: 0, trex: 3.5, raptor: 5, plesio: 3.2 }[u.kind];
     if (u.kind === 'small') { if (u.carry || (u.ord.t === 'egg')) useSkill(u); continue; }
     if (enemiesNear(u, r).filter(e => u.kind !== 'trike' || !e.k.water).length >= (u.kind === 'trex' ? 2 : 1)) useSkill(u); }
   autoHatch(t, n, my, en);
