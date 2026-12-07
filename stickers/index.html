@@ -73,7 +73,7 @@ textarea{min-height:90px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 'use strict';
-const VER = '1796624895';
+const VER = '1796625013';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('st_reload_' + v)) { sessionStorage.setItem('st_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
@@ -128,7 +128,7 @@ function cutOut(im, q) { const r = q >= 0 ? quadRects(im)[q] : [0, 0, im.natural
   const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; const ox = o.getContext('2d'); ox.filter = 'blur(0.4px)'; ox.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o; }
 /* 膚色統一：每次生圖膚色深淺不太一樣，比目標（第一組的平均膚色）白的，整片皮膚調深一點；只調深、不調淺。
    皮膚＝很亮、偏暖（紅比藍多 12～55）、綠在中間；白襯衫、白盤子、灰色、腮紅、黃色都不會被算進來 */
-const SKIN = [253, 229, 212];
+const SKIN = [253, 220, 198];
 const isSkin = (R, G, B) => R > 238 && R - B >= 12 && R - B <= 55 && G > 205 && G < R && G > B;
 function skinFix(d, fg, N) { let n = 0, sg = 0, sb = 0; for (let i = 0; i < N; i++) if (fg[i] && isSkin(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) { n++; sg += d[i * 4 + 1]; sb += d[i * 4 + 2]; }
   if (n < 300) return; const dg = Math.min(0, SKIN[1] - sg / n), db = Math.min(0, SKIN[2] - sb / n); if (dg > -1.5 && db > -1.5) return;
