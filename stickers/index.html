@@ -73,8 +73,9 @@ textarea{min-height:90px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 'use strict';
-const VER = '1796625013';
-fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('st_reload_' + v)) { sessionStorage.setItem('st_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
+const VER = '1796625540';
+const chkVer = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('st_reload_' + v)) { sessionStorage.setItem('st_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
+chkVer(); document.addEventListener('visibilitychange', () => { if (!document.hidden) chkVer(); });   /* 切回 App 時也檢查有沒有新版 */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
