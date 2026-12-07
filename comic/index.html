@@ -141,7 +141,7 @@ async function rpc(fn, args) { const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, 
 const clean = e => JSON.parse(JSON.stringify(e, (k, v) => k === '_bb' ? undefined : v));
 let pullAt = 0;
 async function pull() { const L = await rpc('comic_get', {}); const have = new Map((await DB.all('eps')).map(e => [e.id, e])); const ids = new Set();
-  for (const r of L) { ids.add(r.id); await DB.put('eps', Object.assign(r.data, { id: r.id })); }
+  for (const r of L) { if (r.id.startsWith('st_')) continue; ids.add(r.id); await DB.put('eps', Object.assign(r.data, { id: r.id })); }   /* st_ 開頭的是「貼圖集」的，不放進漫畫 */
   for (const id of have.keys()) if (!ids.has(id)) await DB.del('eps', id); pullAt = Date.now(); return L.length; }
 const pending = new Set();
 async function pushEp(e) { pending.add(e.id); try { await rpc('comic_save_ep', { p_id: e.id, p_data: clean(e) }); } catch (er) { toast('雲端沒存到，等一下會再試'); setTimeout(() => pushEp(e), 5000); return; } pending.delete(e.id); }

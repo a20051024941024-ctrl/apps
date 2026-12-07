@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>貼圖集</title>
+<meta name="theme-color" content="#2a1d1d">
+<meta name="description" content="LINE 貼圖一組一組管理：每張的生圖提示詞、放圖自動去背加字，一鍵下載上架用的檔案。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="貼圖集">
+<meta property="og:description" content="放圖自動去背加字，一鍵下載 LINE 貼圖上架檔。">
+<meta property="og:url" content="https://a20051024941024-ctrl.github.io/apps/stickers/">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/stickers/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="貼圖集">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e8;--card:#fff;--ink:#2a1d1d;--muted:#7a6d66;--line:#e6ddd0;--acc:#c8432f;--acc2:#fbe9e4;--ok:#3d7a2e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overscroll-behavior:none}
+#app{max-width:560px;margin:0 auto;min-height:100dvh;padding-bottom:30px}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px}
+header h1{font-size:18px;margin:0;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:7px 11px;font:inherit;font-weight:800;font-size:13px}
+main{padding:12px}
+.card{background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #2a1d1d14}
+.btn{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:800;background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--acc2);color:var(--acc)}.btn.ok{background:var(--ok)}.btn.dark{background:var(--ink)}
+.btn.sm{padding:7px 10px;font-size:13px;border-radius:10px}.btn.full{width:100%;display:block}.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}.small{font-size:13px}
+h2{font-size:17px;margin:4px 0 8px}
+.set{display:flex;gap:10px;align-items:center;cursor:pointer}
+.set .th{width:64px;height:56px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px}
+.set .t{flex:1;min-width:0}.set .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.chk{background-color:#fff;background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.grp{margin-bottom:12px}
+.grp .gh{display:flex;align-items:center;gap:6px;margin:0 2px 6px}
+.grp .gh b{flex:1;font-size:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.slot{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:37/32;cursor:pointer;border:2px solid var(--line)}
+.slot canvas{width:100%;height:100%;display:block}
+.slot .n{position:absolute;left:3px;top:3px;background:var(--ink);color:#fff;border-radius:6px;font-size:10px;font-weight:900;padding:1px 5px}
+.slot .e{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:4px;line-height:1.3}
+#big{width:100%;display:block;border-radius:12px;border:2px solid var(--line)}
+.prompt{white-space:pre-wrap;font-size:13px;background:#faf6ef;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:200px;overflow:auto}
+.hist{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.hist canvas{width:74px;height:64px;border-radius:6px;border:3px solid transparent;flex:none}
+.hist canvas.on{border-color:var(--acc)}
+.cols{display:flex;gap:8px;flex-wrap:wrap}
+.cols button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.cols button.on{box-shadow:0 0 0 3px var(--ink)}
+textarea,input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff}
+textarea{min-height:90px}
+#mask{position:fixed;inset:0;background:#0006;display:none;z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));z-index:21;transform:translateY(105%);transition:transform .25s;max-height:88dvh;overflow:auto}
+#sheet.open{transform:none}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.split canvas{width:100%;border-radius:8px;border:2px solid var(--line)}
+</style>
+</head>
+<body>
+<div id="app"><header><button id="back" hidden>←</button><h1 id="ttl">貼圖集</h1><button id="menu">⋯</button></header><main id="main"></main></div>
+<div id="mask"></div><div id="sheet"></div><div id="toast"></div>
+<input type="file" id="pick" accept="image/*" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+'use strict';
+const VER = '1796623619';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('st_reload_' + v)) { sessionStorage.setItem('st_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const COLS = ['#d6303f', '#e0602a', '#c2457a', '#7a4fb0', '#3a6fd0', '#3f8f5a', '#7a5a2a', '#6b6b6b'];
+const POS = ['左上', '右上', '左下', '右下'];
+const SW = 370, SH = 320;   /* LINE 靜態貼圖：最大 370×320，四周留 10px */
+
+/* ---------- 雲端：跟漫畫排版同一個（同一組密碼），貼圖集的 id 都是 st_ 開頭 ---------- */
+const SB = 'https://mfaskrjcxofwkusrzkhb.supabase.co', SK = 'sb_publishable_XfsYJu9TUcctWxQX57P2Vw_JPoD1EfK';
+let CODE = ''; try { CODE = localStorage.getItem('ajc_code') || ''; } catch (e) {}
+async function rpc(fn, args) { const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SK, Authorization: `Bearer ${SK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: CODE, ...args }) });
+  const t = await r.text(); if (!r.ok) { const e = new Error(t); e.bad = /bad code/.test(t); throw e; } return t ? JSON.parse(t) : null; }
+let SETS = [], SET = null, pullAt = 0;
+async function pull() { const L = await rpc('comic_get', {}); SETS = L.filter(r => r.id.startsWith('st_')).map(r => Object.assign(r.data, { id: r.id })); pullAt = Date.now(); if (SET) SET = SETS.find(s => s.id === SET.id) || SET; }
+let saveT = 0, saving = false;
+let dirty = null;
+function saveSet() { const s = dirty = SET; clearTimeout(saveT); saving = true; saveT = setTimeout(async () => { s.at = Date.now(); try { await rpc('comic_save_ep', { p_id: s.id, p_data: s }); if (dirty === s) dirty = null; saving = false; } catch (e) { toast('雲端沒存到，等一下會再試'); setTimeout(saveSet, 4000); } }, 500); }
+/* 關掉或切走 App 前，還沒存的馬上送出去 */
+addEventListener('pagehide', () => { if (!dirty) return; clearTimeout(saveT); try { fetch(`${SB}/rest/v1/rpc/comic_save_ep`, { method: 'POST', keepalive: true, headers: { apikey: SK, Authorization: `Bearer ${SK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: CODE, p_id: dirty.id, p_data: dirty }) }); } catch (e) {} });
+
+/* ---------- 圖：原圖存雲端（JPEG），切格、去白底都在手機上算 ---------- */
+const IMC = new Map(), CUT = new Map();
+async function srcImg(id) { if (!id) return null; if (IMC.has(id)) return IMC.get(id);
+  const p = (async () => { const g = await rpc('comic_img_get', { p_ids: [id] }); if (!g || !g[0]) return null; const im = new Image(); im.src = `data:${g[0].mime};base64,${g[0].b64}`; await im.decode(); return im; })().catch(() => null);
+  IMC.set(id, p); return p; }
+async function saveImg(file) { const id = 'i' + uid(), bm = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
+  const du = c.toDataURL('image/jpeg', 0.93); await rpc('comic_img_put', { p_id: id, p_mime: 'image/jpeg', p_b64: du.split(',')[1] });
+  const im = new Image(); im.src = du; await im.decode(); IMC.set(id, Promise.resolve(im)); return id; }
+/* 2×2 的圖：在中間附近找最白的直線、橫線當分界（不一定剛好在正中間） */
+function quadRects(im) { const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, W, H).data;
+  const wh = i => d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232;
+  let bx = W >> 1, bs = -1; for (let X = Math.round(W * .4); X < W * .6; X++) { let n = 0; for (let Y = 0; Y < H; Y += 2) if (wh((Y * W + X) * 4)) n++; if (n > bs) { bs = n; bx = X; } }
+  let by = H >> 1; bs = -1; for (let Y = Math.round(H * .4); Y < H * .6; Y++) { let n = 0; for (let X = 0; X < W; X += 2) if (wh((Y * W + X) * 4)) n++; if (n > bs) { bs = n; by = Y; } }
+  return [[0, 0, bx, by], [bx, 0, W - bx, by], [0, by, bx, H - by], [bx, by, W - bx, H - by]]; }
+/* 去白底：從四邊往內，接近白色的地方都變透明；再修掉小雜點、邊緣柔一點 */
+function cutOut(im, q) { const r = q >= 0 ? quadRects(im)[q] : [0, 0, im.naturalWidth, im.naturalHeight], [sx, sy, W, H] = r;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, sx, sy, W, H, 0, 0, W, H); const img = x.getImageData(0, 0, W, H), d = img.data;
+  const N = W * H, white = new Uint8Array(N), bg = new Uint8Array(N), Q = new Int32Array(N); let qh = 0, qt = 0;
+  for (let i = 0; i < N; i++) { const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2], mn = Math.min(R, G, B), mx = Math.max(R, G, B); white[i] = mn > 236 && mx - mn < 22 ? 1 : 0; }
+  const push = i => { if (white[i] && !bg[i]) { bg[i] = 1; Q[qt++] = i; } };
+  for (let X = 0; X < W; X++) { push(X); push((H - 1) * W + X); } for (let Y = 0; Y < H; Y++) { push(Y * W); push(Y * W + W - 1); }
+  while (qh < qt) { const i = Q[qh++], X = i % W; if (X > 0) push(i - 1); if (X < W - 1) push(i + 1); if (i >= W) push(i - W); if (i < N - W) push(i + W); }
+  /* 前景遮罩：先縮一格再長一格，去掉零星小點 */
+  const fg = new Uint8Array(N); for (let i = 0; i < N; i++) fg[i] = bg[i] ? 0 : 1;
+  const morph = (a, mn) => { const o = new Uint8Array(N); for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { let v = mn ? 1 : 0; for (let dy = -1; dy <= 1 && (mn ? v : !v); dy++) for (let dx = -1; dx <= 1; dx++) { const yy = Y + dy, xx = X + dx; const s = yy < 0 || yy >= H || xx < 0 || xx >= W ? 0 : a[yy * W + xx]; if (mn && !s) { v = 0; break; } if (!mn && s) { v = 1; break; } } o[Y * W + X] = v; } return o; };
+  const m = morph(morph(fg, 1), 0); let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { const i = Y * W + X; d[i * 4 + 3] = m[i] ? 255 : 0; if (m[i]) { if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } }
+  x.putImageData(img, 0, 0); if (x1 < 0) return null;
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; const ox = o.getContext('2d'); ox.filter = 'blur(0.4px)'; ox.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o; }
+async function art(sl) { if (!sl.img) return null; const k = sl.img + '|' + sl.q; if (CUT.has(k)) return CUT.get(k); const p = srcImg(sl.img).then(im => im ? cutOut(im, sl.q) : null); CUT.set(k, p); return p; }
+/* 一張貼圖：上面是圖、下面是字（白邊彩色粗字），四周留 10px */
+const F9 = z => `900 ${z}px 'Noto Sans TC', sans-serif`;
+function drawSticker(cv, a, sl) { const x = cv.getContext('2d'); x.clearRect(0, 0, SW, SH); const t = (sl.t || '').trim(); let th = 0, z = 58;
+  if (t) { for (; z > 28; z -= 2) { x.font = F9(z); if (x.measureText(t).width + 18 <= SW - 24) break; } th = z * 1.12; }
+  const bw = SW - 24, bh = SH - 20 - (t ? th + 4 : 0);
+  if (a) { const k = Math.min(bw / a.width, bh / a.height), w = a.width * k, h = a.height * k; x.drawImage(a, (SW - w) / 2, 10 + (bh - h) / 2, w, h); }
+  if (t) { x.font = F9(z); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const y = SH - 10 - z * 0.14; x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = '#fff'; x.strokeText(t, SW / 2, y); x.fillStyle = sl.c || COLS[0]; x.fillText(t, SW / 2, y); } }
+function drawFit(cv, a, W, H, pad) { const x = cv.getContext('2d'); x.clearRect(0, 0, W, H); if (!a) return; const k = Math.min((W - pad * 2) / a.width, (H - pad * 2) / a.height), w = a.width * k, h = a.height * k; x.drawImage(a, (W - w) / 2, (H - h) / 2, w, h); }
+
+/* ---------- 提示詞 ---------- */
+const all = s => s.groups.flatMap(g => g.slots);
+const pGroup = (s, g) => `${s.head2}\n${g.slots.map((sl, i) => `${POS[i]}：${sl.d || '（還沒寫）'}`).join('\n')}`;
+const pOne = (s, sl) => `${s.head1}\n${sl.d || ''}`;
+function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('複製好了，去 ChatGPT 貼上')).catch(() => sheet(`<h2>長按全選複製</h2><textarea style="min-height:50dvh">${esc(t)}</textarea>`)); }
+const HEAD2 = `請參考我附的阿桌角色圖，畫同一個角色（髮型、衣服、臉型都一樣）。
+畫風：手繪塗鴉感，線條有點抖、粗細不均，顏色平塗，不要陰影漸層，粗黑外框，像 LINE 貼圖。
+畫面分成 2×2 四格，每格一個阿桌的動作，四格大小一樣，格子之間留白，不要畫格線。
+阿桌穿白襯衫、黑背心、紅色蝴蝶結領結、黑長褲，袖子放下來。沒有戴耳機、沒有麥克風、胸前沒有名牌。
+每一格頭都擺正、臉正對前面，不要歪頭，不要畫眉毛。兩隻眼睛永遠左右對稱、一樣大、一樣高。
+背景純白，不要畫任何文字、對話框。`;
+const HEAD1 = `請參考我附的阿桌角色圖，畫同一個角色（髮型、衣服、臉型都一樣）。
+畫風：手繪塗鴉感，線條有點抖、粗細不均，顏色平塗，不要陰影漸層，粗黑外框，像 LINE 貼圖。
+只畫一個阿桌，置中，背景純白，不要畫任何文字、對話框。
+阿桌穿白襯衫、黑背心、紅色蝴蝶結領結、黑長褲，袖子放下來。沒有戴耳機、沒有麥克風、胸前沒有名牌。
+頭擺正、臉正對前面，不要歪頭，不要畫眉毛。兩隻眼睛左右對稱、一樣大、一樣高。`;
+const newSet = title => ({ kind: 'sticker', id: 'st_' + uid(), title, chars: '阿桌', head2: HEAD2, head1: HEAD1, main: 0, at: Date.now(),
+  groups: Array.from({ length: 6 }, (_, g) => ({ name: `第 ${g + 1} 張`, slots: Array.from({ length: 4 }, (_, i) => ({ t: '', c: COLS[(g * 4 + i) % COLS.length], d: '', img: null, q: -1, hist: [] })) })) });
+
+/* ---------- 畫面 ---------- */
+const V = { view: 'home', gi: 0, si: 0 };
+function setHead(t, back) { $('#ttl').textContent = t; $('#back').hidden = !back; }
+function go(view, o = {}) { Object.assign(V, { view }, o); history.pushState({ v: view }, ''); render(); scrollTo(0, 0); }
+function render() { if (V.view === 'set' && SET) return setView(); if (V.view === 'slot' && SET) return slotView(); V.view = 'home'; home(); }
+function home() { setHead('貼圖集', false);
+  let h = `<div class="card small muted">一組貼圖一頁。點一格看提示詞、放圖；圖會自動去白底、加字。24 格都好了，一鍵下載 LINE 上架用的檔案。</div>`;
+  for (const s of SETS.slice().sort((a, b) => b.at - a.at)) { const n = all(s).filter(x => x.img).length; h += `<div class="card set" data-set="${s.id}"><div class="th chk"><canvas width="${SW}" height="${SH}" style="width:100%;height:100%" data-main="${s.id}"></canvas></div><div class="t"><b>${esc(s.title)}</b><span class="small muted">${n}/24 張有圖</span><div class="bar"><i style="width:${n / 24 * 100}%"></i></div></div></div>`; }
+  h += `<button class="btn full ghost" id="add">＋ 新的一組貼圖</button>`; $('#main').innerHTML = h;
+  $$('[data-set]').forEach(el => el.onclick = () => { SET = SETS.find(s => s.id === el.dataset.set); go('set'); });
+  $$('[data-main]').forEach(async cv => { const s = SETS.find(x => x.id === cv.dataset.main), sl = all(s)[s.main || 0]; if (!sl || !sl.img) return; drawFit(cv, await art(sl), SW, SH, 10); });
+  $('#add').onclick = () => sheet(`<h2>新的一組貼圖</h2><input type="text" id="nT" placeholder="名字，例如：外場日常 3"><div style="height:10px"></div><button class="btn full" id="nOk">建立</button>`, () => { $('#nOk').onclick = async () => { const t = $('#nT').value.trim(); if (!t) return toast('要取個名字'); SET = newSet(t); SETS.push(SET); saveSet(); closeSheet(); go('set'); }; }); }
+async function setView() { const s = SET; setHead(s.title, true); const n = all(s).filter(x => x.img).length;
+  let h = `<div class="card"><div class="small muted">每一列是一張 2×2 的圖。「複製」拿去生圖，「放 2×2 圖」上傳一次自動切成四格。單獨一格不滿意，點那一格換。</div></div>`;
+  s.groups.forEach((g, gi) => { h += `<div class="grp"><div class="gh"><b>${esc(g.name)}</b><button class="btn sm ghost" data-gc="${gi}">📋 複製</button><button class="btn sm" data-gp="${gi}">📷 放 2×2 圖</button></div><div class="g4">${g.slots.map((sl, si) => `<div class="slot chk" data-g="${gi}" data-s="${si}"><canvas width="${SW}" height="${SH}"></canvas>${sl.img ? '' : `<div class="e">${esc(sl.t || '（還沒有字）')}</div>`}<span class="n">${gi * 4 + si + 1}</span></div>`).join('')}</div></div>`; });
+  h += `<button class="btn full ok" id="dl" ${n === 24 ? '' : 'disabled'}>📦 下載 LINE 上傳檔（${n}/24）</button><div style="height:8px"></div><button class="btn full ghost" id="ed">✏️ 改名字、主要圖片、共用的提示詞開頭</button>`;
+  $('#main').innerHTML = h;
+  $$('.slot').forEach(async el => { const gi = +el.dataset.g, si = +el.dataset.s, sl = s.groups[gi].slots[si]; el.onclick = () => go('slot', { gi, si }); if (sl.img) drawSticker(el.querySelector('canvas'), await art(sl), sl); });
+  $$('[data-gc]').forEach(b => b.onclick = () => copy(pGroup(s, s.groups[+b.dataset.gc])));
+  $$('[data-gp]').forEach(b => b.onclick = () => pick(f => putQuad(+b.dataset.gp, f)));
+  $('#dl').onclick = exportZip; $('#ed').onclick = editSet; }
+function pick(cb) { const p = $('#pick'); p.value = ''; p.onchange = () => { if (p.files[0]) cb(p.files[0]); }; p.click(); }
+function setSlot(sl, img, q) { if (sl.img) sl.hist = [...(sl.hist || []).filter(h => !(h.img === sl.img && h.q === sl.q)), { img: sl.img, q: sl.q }].slice(-8); sl.img = img; sl.q = q; sl.hist = sl.hist.filter(h => !(h.img === img && h.q === q)); }
+async function putQuad(gi, f) { toast('上傳中…', 9000); let id; try { id = await saveImg(f); } catch (e) { return toast('圖沒有傳上去，檢查一下網路'); }
+  const im = await srcImg(id), rs = quadRects(im); toast('切好了，看一下對不對', 1500); sheet(`<h2>切成這四格，放進「${esc(SET.groups[gi].name)}」？</h2><div class="small muted">只要其中幾格就把不要的點掉（變灰的不放）。</div><div class="split">${rs.map((_, i) => `<canvas class="chk" data-q="${i}" width="${SW}" height="${SH}"></canvas>`).join('')}</div><button class="btn full" id="qOk">放進去</button>`, async () => {
+    const keep = [1, 1, 1, 1]; $$('[data-q]').forEach(async cv => { const i = +cv.dataset.q; cv.onclick = () => { keep[i] ^= 1; cv.style.opacity = keep[i] ? 1 : .25; }; drawSticker(cv, await art({ img: id, q: i }), SET.groups[gi].slots[i]); });
+    $('#qOk').onclick = () => { SET.groups[gi].slots.forEach((sl, i) => { if (keep[i]) setSlot(sl, id, i); }); saveSet(); closeSheet(); render(); toast('放好了'); }; }); }
+async function slotView() { const s = SET, g = s.groups[V.gi], sl = g.slots[V.si], no = V.gi * 4 + V.si + 1; setHead(`第 ${no} 張　${sl.t || ''}`, true);
+  let h = `<canvas id="big" class="chk" width="${SW}" height="${SH}"></canvas>
+    <div class="card" style="margin-top:10px"><b>字</b><div style="height:6px"></div><input type="text" id="tx" maxlength="12" value="${esc(sl.t)}" placeholder="例如：救我"><div style="height:8px"></div><div class="cols">${COLS.map(c => `<button data-c="${c}" style="background:${c}" class="${sl.c === c ? 'on' : ''}"></button>`).join('')}</div></div>
+    <div class="row"><button class="btn" id="one">📷 換一張（單張的圖）</button>${sl.img ? '<button class="btn ghost" id="clr">拿掉圖</button>' : ''}</div>
+    ${(sl.hist || []).length ? `<div class="small muted" style="margin-top:8px">之前的圖（點一下換回去）</div><div class="hist" id="hist"></div>` : ''}
+    <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><b>這一格要畫什麼</b><button class="btn sm" id="cp1">📋 複製單張提示詞</button></div><div style="height:6px"></div><textarea id="dd">${esc(sl.d)}</textarea><div class="small muted">複製的時候會自動加上共用的開頭；這一列的 2×2 提示詞也會跟著改。</div></div>
+    <div class="row" style="justify-content:space-between"><button class="btn ghost" id="pv" ${no > 1 ? '' : 'disabled'}>← 上一張</button><button class="btn ghost" id="nx" ${no < 24 ? '' : 'disabled'}>下一張 →</button></div>`;
+  $('#main').innerHTML = h; const big = $('#big'), redraw = async () => drawSticker(big, await art(sl), sl); redraw();
+  $('#tx').oninput = e => { sl.t = e.target.value; redraw(); saveSet(); };
+  $$('[data-c]').forEach(b => b.onclick = () => { sl.c = b.dataset.c; $$('[data-c]').forEach(x => x.classList.toggle('on', x === b)); redraw(); saveSet(); });
+  $('#dd').oninput = e => { sl.d = e.target.value; saveSet(); };
+  $('#cp1').onclick = () => copy(pOne(s, sl));
+  $('#one').onclick = () => pick(async f => { toast('上傳中…', 9000); try { const id = await saveImg(f); setSlot(sl, id, -1); saveSet(); render(); toast('換好了'); } catch (e) { toast('圖沒有傳上去，檢查一下網路'); } });
+  const cl = $('#clr'); if (cl) cl.onclick = () => { setSlot(sl, null, -1); saveSet(); render(); };
+  if ((sl.hist || []).length) { const hb = $('#hist'); for (const it of sl.hist.slice().reverse()) { const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; cv.className = 'chk'; cv.onclick = () => { setSlot(sl, it.img, it.q); saveSet(); render(); }; hb.appendChild(cv); drawSticker(cv, await art(it), sl); } }
+  const mv = d => { const k = no - 1 + d; V.gi = k >> 2; V.si = k & 3; history.replaceState({ v: 'slot' }, ''); render(); scrollTo(0, 0); };
+  $('#pv').onclick = () => mv(-1); $('#nx').onclick = () => mv(1); }
+function editSet() { const s = SET; sheet(`<h2>這一組的設定</h2><div class="small muted">名字</div><input type="text" id="eT" value="${esc(s.title)}"><div style="height:8px"></div>
+  <div class="small muted">主要圖片用第幾張（商店封面）</div><input type="text" id="eM" inputmode="numeric" value="${(s.main || 0) + 1}"><div style="height:8px"></div>
+  <div class="small muted">2×2 提示詞的共用開頭</div><textarea id="e2" style="min-height:150px">${esc(s.head2)}</textarea><div style="height:8px"></div>
+  <div class="small muted">單張提示詞的共用開頭</div><textarea id="e1" style="min-height:130px">${esc(s.head1)}</textarea><div style="height:8px"></div>
+  <div class="small muted">每一列的名字（用頓號分開）</div><input type="text" id="eG" value="${esc(s.groups.map(g => g.name).join('、'))}"><div style="height:12px"></div>
+  <button class="btn full" id="eOk">存起來</button><div style="height:8px"></div><button class="btn full ghost" id="eDel" style="color:#b00">刪掉這一組</button>`, () => {
+  $('#eOk').onclick = () => { s.title = $('#eT').value.trim() || s.title; s.main = Math.max(0, Math.min(23, (parseInt($('#eM').value) || 1) - 1)); s.head2 = $('#e2').value; s.head1 = $('#e1').value; $('#eG').value.split(/[、,，]/).forEach((n, i) => { if (s.groups[i] && n.trim()) s.groups[i].name = n.trim(); }); saveSet(); closeSheet(); render(); };
+  $('#eDel').onclick = async () => { if (!confirm(`刪掉「${s.title}」？刪了就找不回來`)) return; await rpc('comic_del_ep', { p_id: s.id }).catch(() => {}); SETS = SETS.filter(x => x !== s); SET = null; closeSheet(); V.view = 'home'; render(); }; }); }
+
+/* ---------- 下載 LINE 上傳檔：01～24.png（370×320）、main.png（240×240）、tab.png（96×74） ---------- */
+async function exportZip() { const s = SET; if (!window.JSZip) return toast('打包工具沒載入，重新整理一次'); toast('打包中…', 20000); await document.fonts.ready;
+  const z = new JSZip(), blob = cv => new Promise(r => cv.toBlob(r, 'image/png')), L = all(s);
+  for (let i = 0; i < L.length; i++) { const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; drawSticker(cv, await art(L[i]), L[i]); z.file(String(i + 1).padStart(2, '0') + '.png', await blob(cv)); }
+  const ma = await art(L[s.main || 0]), m = document.createElement('canvas'); m.width = m.height = 240; drawFit(m, ma, 240, 240, 10); z.file('main.png', await blob(m));
+  const t = document.createElement('canvas'); t.width = 96; t.height = 74; drawFit(t, ma, 96, 74, 2); z.file('tab.png', await blob(t));
+  const out = await z.generateAsync({ type: 'blob' }), a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = 'line_stickers.zip'; document.body.appendChild(a); a.click(); a.remove();
+  toast('下載好了：line_stickers.zip（檔名用英文，LINE 才收）', 4000); }
+
+/* ---------- 下方抽屜、返回鍵 ---------- */
+let sheetOpen = false, skipPop = false;
+function sheet(html, after) { const s = $('#sheet'); s.innerHTML = html; $('#mask').style.display = 'block'; requestAnimationFrame(() => s.classList.add('open')); if (!sheetOpen) { sheetOpen = true; history.pushState({ v: 'sheet' }, ''); } if (after) after(); }
+function closeSheet(fromBack) { if (!sheetOpen) return; sheetOpen = false; $('#sheet').classList.remove('open'); $('#mask').style.display = 'none'; if (!fromBack) { skipPop = true; history.back(); } }
+$('#mask').onclick = () => closeSheet();
+$('#back').onclick = () => history.back();
+$('#menu').onclick = () => sheet(`<h2>選單</h2><button class="btn full ghost" id="mPull">🔄 拿雲端最新的</button>`, () => { $('#mPull').onclick = async () => { closeSheet(); await syncNow(true); }; });
+history.pushState({ v: 'base' }, ''); let backAt = 0;
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (sheetOpen) { closeSheet(true); return; }
+  if (V.view === 'slot') { V.view = 'set'; render(); return; } if (V.view === 'set') { V.view = 'home'; render(); return; }
+  if (Date.now() - backAt < 2000) { history.back(); return; } backAt = Date.now(); toast('再按一次返回鍵離開'); history.pushState({ v: 'base' }, ''); });
+async function syncNow(loud) { if (saving) return; try { await pull(); render(); if (loud) toast('更新好了'); } catch (e) { if (e.bad) login('密碼不對，再輸入一次'); else if (loud) toast('連不到雲端'); } }
+function login(msg) { setHead('貼圖集', false); $('#main').innerHTML = `<div class="card"><h2>🔒 密碼</h2><div class="small muted">${esc(msg || '跟漫畫排版同一個密碼。第一次打開要輸入一次，之後這支手機會記住。')}</div><div style="height:10px"></div><input type="text" id="cd" autocomplete="off" placeholder="貼上密碼"><div style="height:10px"></div><button class="btn full" id="cdOk">打開</button></div>`;
+  $('#cdOk').onclick = async () => { CODE = $('#cd').value.trim(); try { await pull(); try { localStorage.setItem('ajc_code', CODE); } catch (e) {} toast('打開了'); render(); } catch (e) { toast(e.bad ? '密碼不對' : '連不到雲端，檢查網路'); } }; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) { dispatchEvent(new Event('pagehide')); dirty = null; return; } if (!document.hidden && CODE && Date.now() - pullAt > 15000 && V.view !== 'slot') syncNow(); });
+window.__st = { get SET() { return SET; }, get SETS() { return SETS; }, cutOut, quadRects, drawSticker, art, exportZip };
+(async () => { if (!CODE) return login(); $('#main').innerHTML = '<div class="card muted">載入中…</div>'; await syncNow(); document.fonts && document.fonts.load(F9(40), '救我').then(() => render()); })();
+</script>
+</body>
+</html>
