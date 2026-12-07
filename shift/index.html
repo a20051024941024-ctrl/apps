@@ -107,6 +107,9 @@ input:focus,textarea:focus{outline:0;border-color:var(--acc)}
 .nline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px}.nline i{flex:none;width:10px;height:10px;border-radius:50%}
 /* 貼班表文字 */
 #sheet.kb{padding-bottom:46dvh}
+.cc.sel{background:#fde9e4;border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#pickBar{position:sticky;top:0;z-index:5;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+#pickBar .dots{display:flex;gap:8px;margin:8px 0}#pickBar .dots button{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}#pickBar .dots button.on{box-shadow:0 0 0 2.5px var(--ink)}
 .qlist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}
 .qi{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;padding:11px 0;cursor:pointer}
 .qi:first-child{border-top:0}
@@ -156,7 +159,7 @@ nav button .dot{position:absolute;top:4px;left:56%;background:var(--bad);color:#
 <div id="cheer"><img alt=""></div>
 <script>
 'use strict';
-const VER = '1796634654';
+const VER = '1796635163';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('shift_reload_' + v)) { sessionStorage.setItem('shift_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 
 /* ---------- 小工具 ---------- */
@@ -318,7 +321,7 @@ addEventListener('popstate', () => {
 
 /* ---------- 畫面 ---------- */
 const V = { tab: 'home', cal: today().slice(0, 7) };
-function setTab(t) { V.tab = t; $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $('#fab').hidden = t === 'set'; render(); scrollTo(0, 0); }
+function setTab(t) { V.tab = t; V.pick = null; $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $('#fab').hidden = t === 'set'; render(); scrollTo(0, 0); }
 function render() { $('#hdrDate').textContent = mdw(today()); ({ home: renderHome, cal: renderCal, pay: renderPay, set: renderSet })[V.tab](); dots(); }
 function dots() { const n = pending().length, a = $('#dotHome'); a.hidden = !n; a.textContent = n;
   const m = groups().filter(g => (g.over && g.due > 0 && !g.pay) || (g.pay && g.pay.amt < g.due)).length, b = $('#dotPay'); b.hidden = !m; b.textContent = m; }
@@ -353,13 +356,15 @@ function renderHome() { const t = today(), ym = t.slice(0, 7), pend = pending(),
   }
   h += '<div class="foot small muted">記的東西只存在這支手機裡，不會傳出去。</div>'; $('#main').innerHTML = h; }
 
-function renderCal() { const [y, m] = V.cal.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate(), t = today(), by = {}, byP = {};
+function renderCal() { if (V.pick && $('#pkT')) V.pick.t = $('#pkT').value;   /* 換月份時打的字不要不見 */
+  const [y, m] = V.cal.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate(), t = today(), by = {}, byP = {};
   for (const sh of S.shifts) if (sh.d.startsWith(V.cal)) { (by[sh.d] = by[sh.d] || []).push(sh); if (live(sh)) { const o = byP[sh.p] = byP[sh.p] || { n: 0, m: 0, $: 0, sh }; o.n++; o.m += estM(sh); o.$ += estP(sh); } }
   let c = ''; for (let i = 0; i < first; i++) c += '<div class="cc nil"></div>';
   for (let d = 1; d <= n; d++) { const ds = `${V.cal}-${pad(d)}`, L = (by[ds] || []).sort(byTime);
-    c += `<button class="cc${ds === t ? ' today' : ''}${ds < t ? ' past' : ''}" data-act="day" data-d="${ds}"><b>${d}</b>${S.notes[ds] ? (S.notes[ds].t ? `<span class="nb" style="background:${COLORS[S.notes[ds].c]}">${esc(S.notes[ds].t)}</span>` : `<span class="nd" style="background:${COLORS[S.notes[ds].c]}"></span>`) : ''}${L.slice(0, 2).map(sh => `<i class="${sh.st}" style="--c:${pcolor(sh)}">${live(sh) ? (mins(sh) ? hrs(mins(sh)) : sh.s) : '取消'}</i>`).join('')}${L.length > 2 ? `<u>+${L.length - 2}</u>` : ''}</button>`; }
+    c += `<button class="cc${ds === t ? ' today' : ''}${ds < t ? ' past' : ''}${V.pick && V.pick.days.includes(ds) ? ' sel' : ''}" data-act="${V.pick ? 'pickDay' : 'day'}" data-d="${ds}"><b>${d}</b>${S.notes[ds] ? (S.notes[ds].t ? `<span class="nb" style="background:${COLORS[S.notes[ds].c]}">${esc(S.notes[ds].t)}</span>` : `<span class="nd" style="background:${COLORS[S.notes[ds].c]}"></span>`) : ''}${L.slice(0, 2).map(sh => `<i class="${sh.st}" style="--c:${pcolor(sh)}">${live(sh) ? (mins(sh) ? hrs(mins(sh)) : sh.s) : '取消'}</i>`).join('')}${L.length > 2 ? `<u>+${L.length - 2}</u>` : ''}</button>`; }
   const M = monthSum(V.cal), nt = [], NL = Object.keys(S.notes).filter(k => k.startsWith(V.cal)).sort(); if (M.ne) nt.push(`${M.ne} 班還沒填下班時間，先照你之前的平均算`); if (M.nu) nt.push(`${M.nu} 班還沒填下班時間，還沒算進來`);
-  $('#main').innerHTML = `<div class="card"><div class="calh"><button data-act="mon" data-n="-1" aria-label="上個月">‹</button><b>${y} 年 ${m} 月</b><button data-act="mon" data-n="1" aria-label="下個月">›</button></div><div class="wk">${[...WD].map(w => `<span>${w}</span>`).join('')}</div><div class="cal">${c}</div><div class="legend"><span><i></i>做完</span><span><i class="p"></i>還沒做</span><span><i class="c"></i>取消</span><span>數字是小時${M.ne || M.nu ? '，像 18:00 的是還沒填下班時間' : ''}</span></div><div class="small muted" style="margin:8px 2px 0">點日期，就能記那天上了幾小時、排那天的班，或做記號。</div></div>
+  const PK = V.pick, pbar = PK ? `<div id="pickBar"><b>點要標的日期</b>　<span class="muted small">已選 ${PK.days.length} 天，可以換月份</span><div class="dots">${COLORS.map((x, i) => `<button type="button" data-act="pickC" data-c="${i}" class="${PK.c === i ? 'on' : ''}" style="background:${x}" aria-label="顏色 ${i + 1}"></button>`).join('')}</div><span class="inl"><input id="pkT" type="text" maxlength="60" placeholder="想寫字就寫，例如：晚宴" value="${esc(PK.t)}"><button class="btn sm" data-act="pickGo">標上去</button></span><div class="btns"><button class="btn sm ghost" data-act="pickOff">取消</button></div></div>` : '';
+  $('#main').innerHTML = pbar + `<div class="card"><div class="calh"><button data-act="mon" data-n="-1" aria-label="上個月">‹</button><b>${y} 年 ${m} 月</b><button data-act="mon" data-n="1" aria-label="下個月">›</button></div><div class="wk">${[...WD].map(w => `<span>${w}</span>`).join('')}</div><div class="cal">${c}</div><div class="legend"><span><i></i>做完</span><span><i class="p"></i>還沒做</span><span><i class="c"></i>取消</span><span>數字是小時${M.ne || M.nu ? '，像 18:00 的是還沒填下班時間' : ''}</span></div><div class="small muted" style="margin:8px 2px 0">點日期，就能記那天上了幾小時、排那天的班，或做記號。</div>${PK ? '' : `<div class="chips" style="margin-top:8px"><button type="button" class="chip sm add" data-act="pickOn">一次標好幾天</button><button type="button" class="chip sm add" data-act="marks">貼重要日期</button></div>`}</div>
   <div class="card"><h3>${m} 月合計</h3><div class="big">${money(M.done + M.plan)}<small> 元${M.ne ? '（大約）' : ''}</small></div><div class="small muted">${M.nd + M.np} 班 ${hrs(M.md + M.mp)} 小時${M.nc ? `，另外取消 ${M.nc} 班` : ''}${nt.length ? '<br>' + nt.join('<br>') : ''}</div>${Object.values(byP).map(o => `<div class="row" style="cursor:default"><i class="bar" style="background:${pcolor(o.sh)}"></i><div class="rt"><b>${esc(pname(o.sh))}</b><span>${o.n} 班 ${hrs(o.m)} 小時</span></div><div class="rm"><b>${money(o.$)}</b><small>元</small></div></div>`).join('')}</div>${NL.length ? `<div class="card"><h3>${m} 月的記號</h3>${NL.map(k => `<div class="row" data-act="day" data-d="${k}"><i class="bar" style="background:${COLORS[S.notes[k].c]}"></i><div class="rt"><b>${mdw(k)}</b><span>${esc(S.notes[k].t) || '（只有記號，沒寫字）'}</span></div><div class="rm muted">›</div></div>`).join('')}</div>` : ''}`; }
 
 function gcard(g) { const pl = P(g.p), d = g.pay ? g.pay.amt - g.due : 0;
@@ -510,12 +515,40 @@ function drawQuick() { const q = Q;
   <div id="qOut"></div>
   <button class="btn wide" data-act="qSave" id="qGo">記下來</button>`);
   $('#sheet').oninput = () => { sheetDirty = true; q.text = $('#qT').value; qGrow(); quickOut(); }; qGrow(); quickOut(); }
+/* ---------- 重要日期（例如公告的「請配合出勤的宴會日期」）→ 標成記號，不是班 ---------- */
+const MK_LAB = /^(午宴及晚宴|午宴和晚宴|白天及晚宴|白天和晚宴|午晚宴|午宴|晚宴|白天|全天|整天|早班|晚班|中午|晚上)/;
+const MK_COL = { 晚宴: 1, 午宴及晚宴: 0, 午宴和晚宴: 0, 午晚宴: 0, 午宴: 2, 白天及晚宴: 3, 白天和晚宴: 3 };
+function markParse(text, t0 = today()) {   // 「12月 4 11 12 15 午宴及晚宴 晚宴…」：先出現的日期配先出現的字（一排日期一排字、或一個一個交錯都可以）
+  const s = normText(text); let cur = 0, i = 0, m; const pend = [], out = [];
+  while (i < s.length) { const r = s.slice(i), pv = i ? s[i - 1] : ' ';
+    if (/\d/.test(pv)) { i++; continue; }
+    if ((m = /^(\d{1,2}) *(?:\/ *(\d{1,2})(?![\d\/])|月 *(\d{1,2}) *[日號])/.exec(r)) && +m[1] >= 1 && +m[1] <= 12) { cur = +m[1]; pend.push({ m: cur, d: +(m[2] || m[3]) }); i += m[0].length; continue; }   // 12/24、12月24日（「12月 4」不算，4 是下面的日期）
+    if ((m = /^(\d{1,2}) *月/.exec(r))) { cur = +m[1] >= 1 && +m[1] <= 12 && pv !== '年' && s[i - 1] !== '年' ? +m[1] : 0; i += m[0].length; continue; }   // 「12月」這一區開始；「115年11月」不算
+    if ((m = /^(\d{1,2})(?![\d:.\/])(?! *(?:小時|點|分|年|元|桌|人|%|個|次|樓))/.exec(r))) { if (cur && +m[1] >= 1 && +m[1] <= 31) pend.push({ m: cur, d: +m[1] }); i += m[0].length; continue; }
+    if ((m = MK_LAB.exec(r))) { const it = pend.shift(); if (it) out.push({ ...it, t: m[1] }); i += m[0].length; continue; }
+    i++; }
+  const L = out.length ? out : pend.map(x => ({ ...x, t: '' })), seen = new Map();   // 完全沒有字就全部標
+  for (const x of L) { const d = nearDate(x.m, x.d, t0); if (d && !seen.has(d)) seen.set(d, { d, t: x.t.replace(/和/g, '及') }); }
+  const kinds = []; for (const v of seen.values()) if (!kinds.includes(v.t)) kinds.push(v.t);
+  return [...seen.values()].sort((a, b) => a.d.localeCompare(b.d)).map(v => ({ ...v, c: v.t in MK_COL ? MK_COL[v.t] : (4 + kinds.indexOf(v.t)) % COLORS.length })); }
+let MK = null;
+function openMarks(text = '') { MK = { text, off: {} }; sheet(`<h2>貼重要日期</h2>
+  <div class="small muted">公告上「請配合出勤」的日期，標成月曆上的記號（不是記班）。把照片上的字複製下來貼進來。</div>
+  <textarea id="mT" rows="4" placeholder="12月&#10;4 11 12 15&#10;午宴及晚宴 晚宴 午宴及晚宴 白天及晚宴">${esc(text)}</textarea>
+  <div class="chips"><button type="button" class="chip sm add" data-act="mPaste">貼上剛剛複製的字</button></div>
+  <div id="mOut"></div><button class="btn wide" data-act="mSave" id="mGo">標上去</button>`);
+  $('#sheet').oninput = () => { sheetDirty = true; MK.text = $('#mT').value; marksOut(); }; marksOut(); }
+function marksOut() { const el = $('#mOut'); if (!MK || !el) return; const L = MK.res = markParse(MK.text); let n = 0, h = '';
+  if (L.length) h = `<div class="lab">認出 ${L.length} 天（不要的點掉）</div><div class="qlist">${L.map(x => { const on = !MK.off[x.d], o = S.notes[x.d]; if (on) n++; return `<button type="button" class="qi${on ? ' on' : ''}" data-act="mTog" data-d="${x.d}"><i class="ck">${on ? '✓' : ''}</i><b>${dLabel(x.d)}</b><span><i class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORS[x.c]};margin-right:6px"></i>${esc(x.t || '重要日期')}</span>${o && o.t && o.t !== (x.t || '重要日期') ? `<em class="tag grey">原本：${esc(o.t)}</em>` : ''}</button>`; }).join('')}</div>`;
+  else if (!MK.text.trim()) h = '<div class="calc" style="font-size:13px">照片怎麼弄成字：在相簿或 LINE 點開照片，按「選取文字」或右上角的辨識文字，全選、複製，回來按「貼上剛剛複製的字」。<br>認不好的話，也可以回月曆按「一次標好幾天」自己點。</div>';
+  else h = '<div class="calc">還沒認出來。要有月份和日期，像「12月 4 11 12」或「12/24 晚宴」。</div>';
+  el.innerHTML = h; const b = $('#mGo'); b.disabled = !n; b.textContent = n ? `標上去（${n} 天）` : '標上去'; }
 function qGrow() { const t = $('#qT'); if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(200, Math.max(96, t.scrollHeight + 3)) + 'px'; }   // 字多了格子跟著變高
 function quickOut() { const q = Q, el = $('#qOut'); if (!q || !el) return; const R = q.res = parseText(q.text), pl = P(q.p) || {}; let h = '', pay = 0, nk = 0, no = 0;
   for (const it of R.items) { it.dup = S.shifts.some(sh => live(sh) && sh.d === it.d && sh.s === it.s); it.on = it.k in q.pick ? q.pick[it.k] : !it.dup; if (!it.on) continue; if (it.e) { nk++; pay += payOf({ s: it.s, e: it.e, r: pl.rate || 0, b: pl.brk || 0 }); } else no++; }
   if (R.items.length) h += `<div class="lab">認出 ${R.items.length} 班（不要的點掉）</div><div class="qlist">${R.items.map(it => `<button type="button" class="qi${it.on ? ' on' : ''}" data-act="qTog" data-k="${it.k}"><i class="ck">${it.on ? '✓' : ''}</i><b>${dLabel(it.d)}</b><span>${it.e ? `${it.s}–${it.e}` : `${it.s} 上班`}</span><em class="tag ${it.dup ? 'grey">記過了' : 'blue">' + SLOT[slot(it)]}</em></button>`).join('')}</div>`;
   else if (!q.text.trim()) h += '<div class="calc" style="font-size:13px">班表怎麼弄進來：<br>・LINE 訊息：長按那則訊息選「複製」，回來按「貼上剛剛複製的字」。<br>・照片：在 LINE 點開照片，右上角可以辨識文字、複製下來，手機相簿通常也可以。複製後一樣貼進來。</div>';
-  else h += `<div class="calc">還沒認出來。每一班要有日期和時間，像「12/7 18:00」或「週六 18:00」。${R.orphan ? '<br>有看到時間，可是前面沒有日期。' : ''}</div>`;
+  else h += `<div class="calc">還沒認出來。每一班要有日期和時間，像「12/7 18:00」或「週六 18:00」。${R.orphan ? '<br>有看到時間，可是前面沒有日期。' : ''}</div>${markParse(q.text).filter(x => x.t).length >= 2 ? '<div class="chips"><button type="button" class="chip sm add" data-act="qMarks">這是重要日期？改成標在月曆上</button></div>' : ''}`;
   if (R.miss.length) h += `<div class="small warn" style="margin-top:8px">${R.miss.map(dLabel).join('、')} 沒看到時間，沒有列進來。</div>`;
   if (nk + no) h += `<div class="calc">${nk ? `有寫下班時間的 ${nk} 班，大概 <b>${money(pay)} 元</b>。` : ''}${nk && no ? '<br>' : ''}${no ? `${no} 班只有上班時間，下班後再補，補了才會算錢。` : ''}</div>`;
   el.innerHTML = h; const b = $('#qGo'); b.disabled = !(nk + no); b.textContent = nk + no ? `記下來（${nk + no} 班）` : '記下來'; }
@@ -625,6 +658,16 @@ const A = {
   fQuick: () => { F = null; openQuick(); },
   qPlace: (d, el) => { if (!P(d.id)) return; Q.p = d.id; $$('#qPl .chip').forEach(c => c.classList.toggle('on', c === el)); quickOut(); },
   qNewPlace: () => { const keep = Q; openPlace(null, id => { Q = keep; Q.p = id; drawQuick(); sheetDirty = true; }); },
+  marks: () => openMarks(),
+  mPaste: async () => { try { const t = await navigator.clipboard.readText(); if (!MK || !$('#mT')) return; if (!t.trim()) return toast('剪貼簿裡沒有字'); const ta = $('#mT'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + t; MK.text = ta.value; sheetDirty = true; marksOut(); } catch (e) { toast('貼不上來。長按上面的格子，選「貼上」。', 3600); } },
+  mTog: d => { MK.off[d.d] = !MK.off[d.d]; sheetDirty = true; marksOut(); },
+  mSave: () => { const L = (MK && MK.res || []).filter(x => !MK.off[x.d]); if (!L.length) return; for (const x of L) S.notes[x.d] = { t: x.t || '重要日期', c: x.c }; save(); sheetDirty = false; closeSheet(); if (V.tab !== 'cal') setTab('cal'); V.cal = L[0].d.slice(0, 7); render(); toast(`標好 ${L.length} 天了`); },
+  qMarks: () => { const t = Q ? Q.text : ''; sheetDirty = false; closeSheet(); setTimeout(() => openMarks(t), 260); },
+  pickOn: () => { V.pick = { days: [], c: 1, t: '' }; render(); },
+  pickOff: () => { V.pick = null; render(); },
+  pickDay: d => { const P = V.pick; if (!P) return; P.t = $('#pkT') ? $('#pkT').value : P.t; const i = P.days.indexOf(d.d); i < 0 ? P.days.push(d.d) : P.days.splice(i, 1); const y = scrollY; render(); scrollTo(0, y); },
+  pickC: d => { const P = V.pick; P.t = $('#pkT') ? $('#pkT').value : P.t; P.c = +d.c; render(); },
+  pickGo: () => { const P = V.pick; if (!P) return; if (!P.days.length) return toast('先點要標的日期'); const t = ($('#pkT') ? $('#pkT').value : P.t).trim().slice(0, 60); for (const d of P.days) S.notes[d] = { t, c: P.c }; save(); const n = P.days.length; V.pick = null; render(); toast(`標好 ${n} 天了`); },
   qTog: d => { const it = Q.res.items.find(x => x.k === d.k); if (!it) return; Q.pick[d.k] = !it.on; sheetDirty = true; quickOut(); },
   qPaste: async () => { try { const t = await navigator.clipboard.readText(); if (!Q || !$('#qT')) return; if (!t.trim()) return toast('剪貼簿裡沒有字'); const ta = $('#qT'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + t; Q.text = ta.value; sheetDirty = true; qGrow(); quickOut(); } catch (e) { toast('貼不上來。長按上面的格子，選「貼上」。', 3600); } },
   qSave: () => { const q = Q, pl = P(q.p), L = (q.res ? q.res.items : []).filter(it => it.on); if (!pl) return toast('先選場地'); if (!L.length) return toast('沒有可以記的班');
@@ -689,7 +732,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 setInterval(() => { if (!document.hidden && !sheetOpen && V.tab === 'home') render(); }, 60000);
 [2, 4, 5, 8, 17, 18, 21, 22, 23, 24].forEach(n => { new Image().src = `img/${pad(n)}.webp`; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__shift = { tourStart, tourDone, get tourI() { return tourI; }, otAdd, insCut, get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
+window.__shift = { markParse, tourStart, tourDone, get tourI() { return tourI; }, otAdd, insCut, get S() { return S; }, set S(v) { S = clean(v) || blank(); save(); render(); }, period, mins, payOf, groups, pending, monthSum, detailText, render, setTab, V, parseText, estMins, mock: (f, me) => { sb = f; ME = me; }, reconcile, setTime: (id, v) => { const i = $('#' + id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } };   // setTime 只給測試用
 render();
 setTimeout(() => { if (!lsGet('shift_tour') && !window.__noTour) tourStart(); }, 500);   /* 沒看過就跳一次（新舊用戶都是） */
 if (lsGet('shift.auth')) sbInit().then(() => ME && reconcile()).then(() => { if (V.tab === 'set' || ME) render(); }).catch(() => { });   // 之前登入過：開 App 時跟雲端對一下
