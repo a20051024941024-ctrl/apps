@@ -29,6 +29,9 @@ canvas{display:block;position:fixed;inset:0}
 .gl{display:grid;grid-template-columns:48px 1fr;gap:4px 8px;align-items:center;font-size:13px;font-weight:700}
 .gb{height:8px;background:#e4dccd;border-radius:5px;overflow:hidden}.gb i{display:block;height:100%;background:#c9894a;border-radius:5px}
 .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:22px;padding:4px 8px;color:#7a6a5c}
+#clog{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 112px);z-index:6;padding:8px 12px;font-size:14px;font-weight:700;line-height:1.55;pointer-events:none}
+#fbub{position:fixed;z-index:4;transform:translate(-50%,-100%);background:#fffbe8;border-radius:14px;padding:5px 11px;font-size:15px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
+.cpop{position:absolute;transform:translate(-50%,-100%);font-size:16px;font-weight:900;color:#fff;text-shadow:0 0 4px #000,0 1px 2px #000;white-space:nowrap}
 #mask{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:8;display:none}#mask.on{display:block}
 #sheet{position:fixed;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;background:#fbf6ec;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 18px);z-index:9;transform:translateY(105%);transition:transform .25s;touch-action:pan-y}
 #sheet.on{transform:none}#sheet h2{margin:0 0 10px;font-size:19px}
@@ -47,7 +50,7 @@ canvas{display:block;position:fixed;inset:0}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;transition:opacity .8s}
 </style></head><body>
 <div id="top" class="pill"><b id="eraT">演化地球</b><span id="eraS"></span><div id="goal"><span id="goalL"></span><div class="bar"><i id="goalB"></i></div></div></div>
-<div id="toasts"></div>
+<div id="toasts"></div><div id="clog" class="pill" style="display:none"></div><div id="fbub" style="display:none"></div>
 <div id="card" class="pill"><small id="cardY"></small><b id="cardT"></b><p id="cardP"></p></div>
 <div id="sel" class="pill"></div>
 <div id="bot"><button class="pill" data-act="speed" id="bSpeed">▶ 1倍</button><button class="pill" data-act="env">環境</button><button class="pill" data-act="special" id="bSp" style="display:none"></button><button class="pill" data-act="dex" id="bDex" style="display:none">圖鑑</button></div>
@@ -57,7 +60,7 @@ canvas{display:block;position:fixed;inset:0}
 <script type="module">
 import * as THREE from 'three';
 
-const VER = '1796655071';
+const VER = '1796656219';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('evo_reload_' + v)) { sessionStorage.setItem('evo_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = Math.random;
@@ -433,7 +436,8 @@ function simAgents(dt) {
       else if (a.tgt) a.h = headTo(v, byId.get(a.tgt)._v);
       else if ((() => { for (const o of nb) if (o !== a && o.hab === a.hab && angD(v, o._v) < .12 * (g.size + o.g.size)) { a.h = headTo(o._v, v) + gauss() * .5; return true; } return false; })()) {}
       else if (pe > .1) { const arr = sea ? S.food : S.plant; let best = -1, bk = -1; for (const n of NB[k]) if ((sea ? cP[n] < 0 : cP[n] >= 0) && arr[n] > best) { best = arr[n]; bk = n; } if (bk >= 0 && best > arr[k] + .05) a.h = headTo(v, cV[bk]) + gauss() * .4; else a.h += gauss() * .8; }
-      else a.h += gauss() * .8; }
+      else a.h += gauss() * .8;
+      if (a.tgt && a.tgt !== a._pt) cev(v, '❗', `${nmA(a)} 盯上了 ${nmB(a, byId.get(a.tgt))}`); a._pt = a.tgt; if (flee && !a._pf) cev(v, '💨', `${nmA(a)} 看到 ${nmB(a, flee)}，快逃！`); a._pf = !!flee; }
     let mv = spd * dt * .55 * (fly ? 1.8 : 1); if (!fly && !sea && b === 10) mv *= .5; if (!sea && b === 6) mv *= .85;
     const nv = step(a, v, mv), nk = cellOf(nv);
     if (fly || (sea ? cP[nk] < 0 : cP[nk] >= 0)) { v = nv; k = nk; if (sea) a.w = v; else if (cP[nk] >= 0) { a.p = cP[nk]; a.l = toLocal(a.p, v); } else { a.p = -1; a.w = v; } } else a.h += Math.PI * (.5 + rnd());
@@ -441,7 +445,7 @@ function simAgents(dt) {
     // 吃
     if (pe > 0) { const arr = sea ? S.food : S.plant; let eff = pe * (1 - .6 * (g.scav || 0)); if (!sea && forest) eff *= .45 + .55 * Math.max(g.neck, g.size / 3); if (sea && cCoast[k] === 0 && NB[k].some(n => cP[n] >= 0)) eff *= 1 + g.limb * .6;
       eff *= effC(g.cl); if (!sea) { const fl = floraOf(S.ma); if (fl >= 5 && g.size < .8) eff *= 1.15; if (fl >= 6 && open) eff *= .75 + .5 * g.speed; } const amt = Math.max(0, Math.min(arr[k] - .03, .3 * g.size ** .75 * dt * eff * .35)); arr[k] -= amt; a.e += amt * 1.6 / .35 * .35 * 4.5; a.ate = amt > 1e-4; } else a.ate = false;
-    if (a.tgt) { const o = byId.get(a.tgt); if (!o || o.dead) a.tgt = 0; else if (angD(v, o._v) < .35 + g.size * .25) { let p = .14 * clamp(.6 + .5 * (spd - spdOf(o)) * (open ? 1.6 : 1), .15, 1.3) * (1 - o.g.shell * .6); if (forest) p *= .35 + .65 * g.sight; if (canFly(o) && !fly) p *= .35; if (rnd() < p) { o.dead = 'eaten'; o._v = o._v || posOf(o); addCar(o, .35); a.e += o.g.size * .7 * me * effC(g.cl) * (1 - .4 * (g.scav || 0)); a.tgt = 0; a.kill = 2; } } }
+    if (a.tgt) { const o = byId.get(a.tgt); if (!o || o.dead) a.tgt = 0; else if (angD(v, o._v) < .35 + g.size * .25) { let p = .14 * clamp(.6 + .5 * (spd - spdOf(o)) * (open ? 1.6 : 1), .15, 1.3) * (1 - o.g.shell * .6); if (forest) p *= .35 + .65 * g.sight; if (canFly(o) && !fly) p *= .35; if (rnd() < p) { o.dead = 'eaten'; o._v = o._v || posOf(o); cev(o._v, '🍖', `${nmA(a)} 抓到了 ${nmB(a, o)}`, '抓到了！'); addCar(o, .35); a.e += o.g.size * .7 * me * effC(g.cl) * (1 - .4 * (g.scav || 0)); a.tgt = 0; a.kill = 2; } } }
     if (a.car) { const c = S.cars.find(x => x.id === a.car); if (!c || c.food < .02) a.car = 0; else if (angD(v, posOf(c)) < .3 + g.size * .2) { const sc = g.scav || 0, amt = Math.min(c.food, .6 * g.size * dt * (.3 + .9 * sc) * (me > .3 ? 1 : .6)); c.food -= amt; a.e += amt * 2.2 * effC(g.cl); a.eating = 1; } }
     // 花費：冷熱看毛和體型
     const cold = Math.max(0, -T), heat = Math.max(0, T - .45);
@@ -449,18 +453,22 @@ function simAgents(dt) {
     if (sea) cost += g.limb * .012 + .02 * Math.max(0, cold - .4 - g.size * .2);
     else cost += (g.cl === 'tetra' && cCoast[k] > 2 ? .035 : 0) + (1 - g.limb) * .05 + .07 * Math.max(0, cold - g.fur * 1.1 - g.size * .12) + .05 * heat * (g.fur + .25 * g.size);
     a.e -= cost * dt; a.age += dt; a.e = Math.min(a.e, g.size * 1.2);
-    if (a.e <= 0 || a.age > a.life) { a.dead = a.e <= 0 ? 'hungry' : 'old'; addCar(a, .5); continue; }
+    if (a.e <= 0 || a.age > a.life) { a.dead = a.e <= 0 ? 'hungry' : 'old'; cev(v, '💀', `${nmA(a)} ${a.dead === 'hungry' ? '餓死了' : '老死了'}`, a.dead === 'hungry' ? '餓死了' : '老死了'); addCar(a, .5); continue; }
     a.kill = Math.max(0, (a.kill || 0) - dt); a.babyT = Math.max(0, (a.babyT || 0) - dt);
+    if (a.eating && !a._pe) cev(v, '🦴', `${nmA(a)} 開始吃屍體`); a._pe = a.eating;
     a.act = a.fl ? 'flee' : a.kill ? 'kill' : a.tgt ? 'hunt' : a.car ? (a.eating ? 'scav' : 'toCar') : a.babyT ? 'baby' : a.ate ? 'eat' : a.e < g.size * .25 ? 'hungry' : 'walk'; a.eating = 0;
     const empty = counts[a.hab] < CAP[a.hab] * .25; // 地盤空出來的時候生得比較快
     if (a.e > (empty ? .55 : .85) * g.size && a.age > (empty ? 2.5 : 5) && counts[a.hab] + born.length < CAP[a.hab] && !(g.cl === 'bird' && S.birdN > (S.dinoN ? 30 : 60))) { let cg = mutate(g); a.e -= .45 * g.size; let sp = spOf(a.sp); const lp = leap(cg, k);
       if (lp) { cg = lp; sp = newSpecies(cg, a.hab, sp, placeName(k)); } else if (gdist(cg, sp.g) > .8) sp = newSpecies(cg, a.hab, sp, placeName(k));
-      const kid = spawn(sp, jit(v, .3), cg, a.hab); kid.e = .4 * cg.size; kid.age = 0; kid.gen = a.gen + 1; kid._v = posOf(kid); a.babyT = 3; S.agents.pop(); born.push(kid); }
+      const kid = spawn(sp, jit(v, .3), cg, a.hab); kid.e = .4 * cg.size; kid.age = 0; kid.gen = a.gen + 1; kid._v = posOf(kid); a.babyT = 3; cev(v, '💕', `${nmA(a)} 生了一隻小孩`, '生小孩 💕'); S.agents.pop(); born.push(kid); }
     if (sea && S.ma <= 375 && g.limb >= .5 && g.cl === 'lobefin') { const land = NB[k].find(n => cP[n] >= 0 && S.plant[n] > .15); if (land != null) goAshore(a, land); }
   }
   for (const kid of born) S.agents.push(kid);
   S.agents = S.agents.filter(a => !a.dead);
 }
+const CLOG = [], CEV = [];
+const nmA = a => { if (!a) return '?'; const sp = spOf(a.sp); return sp ? sp.name : '?'; }; const nmB = (a, b) => { const x = nmA(b); return x === nmA(a) ? '另一群' + x : x; };
+function cev(v, ic, txt, pop) { if (typeof closeM === 'undefined' || !closeM || !patchC || !v || angD(v, patchC) > CR * .9) return; CLOG.unshift(`${ic} ${txt}`); if (CLOG.length > 4) CLOG.length = 4; const el = document.getElementById('clog'); if (el) el.innerHTML = CLOG.map((t, i) => `<div style="opacity:${1 - i * .18}">${esc(t)}</div>`).join(''); if (pop) CEV.push({ v: v.slice(), t: performance.now(), txt: pop }); }
 function addCar(a, frac) { if (!S.cars) S.cars = []; if (a.hab === 'land' && !(a.p >= 0)) return; const c = { id: S.ncar = (S.ncar || 1) + 1, hab: a.hab, sp: a.sp, size: a.g.size, food: a.g.size * frac, t: 0, h: a.h }; if (a.hab === 'land') { c.p = a.p; c.l = a.l.slice(); } else c.w = (a._v || a.w).slice(); S.cars.push(c); if (S.cars.length > 160) S.cars.shift(); }
 function goAshore(a, k) { const old = spOf(a.sp), v = jit(cV[k], .8), kk = cellOf(v), cell = cP[kk] >= 0 ? kk : k; a.g = fixG({ ...a.g, cl: 'tetra' }); const ns = newSpecies(a.g, 'land', old, placeName(cell)); ns.ann = 1;
   a.hab = 'land'; a.sp = ns.id; a.p = cP[cell]; a.l = toLocal(a.p, cP[kk] >= 0 ? v : cV[k]); delete a.w; a.e = a.g.size * .8;
@@ -583,11 +591,12 @@ function slowVisual() { const early = S.stage < 2 ? 0 : S.stage === 2 ? Math.min
 
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3();
 /* ───────── 近看：鏡頭到地面、3D 地面、動作 ───────── */
-let closeM = false; const CR = 10; // 近看的範圍（度）
+let closeM = false, closeLastV = null; const CR = 10, SPREAD = 3;
+const dpos = (v, c) => norm([c[0] + (v[0] - c[0]) * SPREAD, c[1] + (v[1] - c[1]) * SPREAD, c[2] + (v[2] - c[2]) * SPREAD]); // 近看時把距離拉開 // 近看的範圍（度）
 const patch = new THREE.Group(); patch.visible = false; scene.add(patch);
 const PN = 34; const pGeo = new THREE.BufferGeometry(); { const n = (PN * 2 + 1) ** 2, idx = []; pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const W2 = PN * 2 + 1; for (let j = 0; j < W2 - 1; j++) for (let i = 0; i < W2 - 1; i++) { const a = j * W2 + i; idx.push(a, a + W2, a + 1, a + 1, a + W2, a + W2 + 1); } pGeo.setIndex(idx); }
-const ground = new THREE.Mesh(pGeo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })); patch.add(ground);
+const ground = new THREE.Mesh(pGeo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: THREE.DoubleSide })); patch.add(ground);
 const wGeo = new THREE.BufferGeometry(); wGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((PN * 2 + 1) ** 2 * 3), 3)); wGeo.setIndex(pGeo.index);
 const waterS = new THREE.Mesh(wGeo, new THREE.MeshStandardMaterial({ color: 0x3f9fc4, transparent: true, opacity: .45, roughness: .3, side: THREE.DoubleSide, depthWrite: false })); waterS.renderOrder = 5; patch.add(waterS);
 // 裝飾：樹（兩種）、草、石頭、水草、仙人掌
@@ -605,8 +614,8 @@ const decoG = (() => { const t = new THREE.Group(); part(new THREE.CylinderGeome
 const DECO = {}; for (const k in decoG) { const m = new THREE.InstancedMesh(decoG[k], VCM, 260); m.count = 0; patch.add(m); DECO[k] = m; }
 let patchC = null, patchT = 0;
 const hn = (x, y) => (Math.sin(x * 12.9 + y * 4.1) * Math.cos(y * 7.3 - x * 2.2) + Math.sin(x * 3.1 - y * 5.7)) * .5;
-function groundAt(v) { const p = landAt(v[0], v[1], v[2]), k = cellOf(v), [lon, lat] = ll(v); if (p < 0) return { sea: true, h: -.12 - .04 * clamp(-cCoast[k], 0, 1) + hn(lon, lat) * .01, k };
-  return { sea: false, h: .015 + Math.abs(hn(lon, lat)) * .02 + (cMt[k] ? .05 + .05 * Math.abs(hn(lon * 2, lat * 2)) : 0), k, b: cB[k] }; }
+function groundAt(v) { const p = landAt(v[0], v[1], v[2]), k = cellOf(v), [lon, lat] = ll(v); if (p < 0) return { sea: true, h: -.05 + hn(lon, lat) * .004, k };
+  return { sea: false, h: .006 + Math.abs(hn(lon, lat)) * .007 + (cMt[k] ? .02 + .02 * Math.abs(hn(lon * 2, lat * 2)) : 0), k, b: cB[k] }; }
 function buildPatch(v) { patchC = v; patchT = 0; const [lon0, lat0] = ll(v), W2 = PN * 2 + 1, pa = pGeo.attributes.position.array, ca = pGeo.attributes.color.array, wa = wGeo.attributes.position.array, c = new THREE.Color(), early = S.ma > 470;
   const cosl = Math.max(.2, Math.cos(lat0 * D2R)); const pts = [];
   for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const dx = (i - PN) / PN * CR, dy = (j - PN) / PN * CR, gv = v3(lon0 + dx / cosl, clamp(lat0 + dy, -89, 89)), G = groundAt(gv), q = (j * W2 + i) * 3; pts.push([gv, G]);
@@ -616,7 +625,7 @@ function buildPatch(v) { patchC = v; patchT = 0; const [lon0, lat0] = ll(v), W2 
   pGeo.attributes.position.needsUpdate = pGeo.attributes.color.needsUpdate = wGeo.attributes.position.needsUpdate = true; pGeo.computeVertexNormals(); pGeo.computeBoundingSphere(); wGeo.computeBoundingSphere();
   for (const k in DECO) DECO[k].count = 0; const put = (k, gv, h, s) => { const m = DECO[k]; if (m.count >= 260) return; to3(gv, GR + h, tmpP); upV.copy(tmpP).normalize(); tmpQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upV); tmpQ.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6)); tmpS.setScalar(s); tmpM.compose(tmpP, tmpQ, tmpS); m.setMatrixAt(m.count++, tmpM); };
   let seed = Math.round((lon0 + 400) * 7 + lat0 * 13); const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < 900; i++) { const [gv, G] = pts[Math.floor(r() * pts.length)], s = .45 + r() * .4; if (G.sea) { if (S.ma < 600 && cCoast[G.k] === 0 && r() < .5) put('weed', gv, G.h, s); else if (r() < .06) put('rock', gv, G.h, s); continue; }
+  for (let i = 0; i < 900; i++) { const [gv, G] = pts[Math.floor(r() * pts.length)], s = .2 + r() * .18; if (G.sea) { if (S.ma < 600 && cCoast[G.k] === 0 && r() < .5) put('weed', gv, G.h, s); else if (r() < .06) put('rock', gv, G.h, s); continue; }
     if (early || S.plant[G.k] < .02) { if (r() < .25) put('rock', gv, G.h, s); continue; } const b = G.b, x = r(), fl = floraOf(S.ma), forest = b === 1 || b === 2 || b === 7, open = b === 3 || b === 4 || b === 5;
     const tree = fl <= 3 ? 'fern' : fl === 4 ? 'pine' : (b === 7 ? 'pine' : r() < .3 && b === 2 ? 'pine' : 'round'), low = fl >= 6 ? 'grass' : 'bush';
     if (fl === 1) { if (b !== 6 && x < .5) put('moss', gv, G.h, s); else if (x < .6) put('rock', gv, G.h, s); continue; }
@@ -630,41 +639,50 @@ const ICON = { eat: '🌿', hunt: '❗', kill: '🍖', flee: '💨', scav: '🦴
 const ACTT = { eat: '在吃東西', hunt: '在追獵物', kill: '抓到了！', flee: '在逃跑', scav: '在吃屍體', toCar: '聞到屍體的味道', baby: '剛生了小孩', hungry: '肚子很餓', walk: '在四處走' };
 const labBox = document.createElement('div'); labBox.id = 'labs'; labBox.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3'; document.body.appendChild(labBox); const labs = [];
 function closeDraw(time) { // 在 drawAgents 之後：近看的時候換成地面上的樣子
-  const f = follow && S.agents.find(a => a.id === follow); if (!f) { const b = S.lastSp && S.agents.find(x => x.sp === S.lastSp); if (b) { follow = b.id; selUI(); return; } follow = 0; exitClose(); return; }
-  const fv = posOf(f); if (!patchC || angD(fv, patchC) > CR * .45 || (patchT += 1 / 60) > 12) buildPatch(fv);
+  const f = follow && S.agents.find(a => a.id === follow); if (!f) { const lv = closeLastV || patchC; let b = null, bd = CR; for (const x of S.agents) { const d = angD(lv, posOf(x)) - (x.sp === S.lastSp ? 1 : 0); if (d < bd) { bd = d; b = x; } } if (b) { CLOG.unshift(`👀 牠不在了，改跟著附近的 ${nmA(b)}`); CLOG.length = Math.min(CLOG.length, 4); $('#clog').innerHTML = CLOG.map((t, i) => `<div style="opacity:${1 - i * .18}">${esc(t)}</div>`).join(''); follow = b.id; selUI(); return; } follow = 0; exitClose(); return; }
+  const fv = posOf(f); closeLastV = fv; if (!patchC || angD(fv, patchC) > CR * .45 || (patchT += 1 / 60) > 12) buildPatch(fv);
   const want = new Set(); let li = 0; cdir.copy(cam.position);
-  for (const a of S.agents) { const v = posOf(a); if (angD(v, patchC) > CR * .95) continue; const sp = spOf(a.sp); if (!sp) continue; want.add(a.id);
+  for (const a of S.agents) { const v0 = posOf(a); if (angD(v0, fv) > CR * .9 / SPREAD) continue; const v = dpos(v0, fv); const sp = spOf(a.sp); if (!sp) continue; want.add(a.id);
     let m = meshes.get(a.id); if (!m || m.userData.sp !== sp.id) { if (m) scene.remove(m); m = new THREE.Mesh(spGeo(sp), VCM); m.userData = { id: a.id, sp: sp.id }; scene.add(m); meshes.set(a.id, m); }
-    const G = groundAt(v), grow = a.age < 4 ? .45 + a.age / 4 * .55 : 1, s = a.g.size / sp.g.size * .09 * sp.g.size ** .6 * grow; m.scale.setScalar(s);
+    const G = groundAt(v), grow = a.age < 4 ? .45 + a.age / 4 * .55 : 1, s = a.g.size / sp.g.size * .034 * sp.g.size ** .6 * grow; m.scale.setScalar(s);
     const fast = a.act === 'hunt' || a.act === 'flee', ph = time * (fast ? 16 : 7) + a.id;
-    const y = a.hab === 'sea' ? Math.max(G.h + .03, -.07) + Math.sin(ph * .4) * .006 : canFly(a) && !(a.act === 'eat' || a.act === 'scav') ? Math.max(G.h, 0) + .09 + Math.sin(ph * .3) * .02 : (G.sea ? 0 : G.h) + Math.abs(Math.sin(ph)) * (fast ? .012 : .005);
+    const y = a.hab === 'sea' ? Math.max(G.h + .012, -.03) + Math.sin(ph * .4) * .003 : canFly(a) && !(a.act === 'eat' || a.act === 'scav') ? Math.max(G.h, 0) + .035 + Math.sin(ph * .3) * .008 : (G.sea ? 0 : G.h) + Math.abs(Math.sin(ph)) * (fast ? .005 : .002);
     to3(v, GR + y, m.position); upV.copy(m.position).normalize(); const nv = step(a, v, .5); to3(nv, GR, fwd).sub(to3(v, GR, rgt)).normalize(); rgt.crossVectors(fwd, upV).normalize(); fwd.crossVectors(upV, rgt).normalize();
-    mtx.makeBasis(fwd, upV, rgt.clone().negate()); m.quaternion.setFromRotationMatrix(mtx);
+    mtx.makeBasis(fwd, upV, rgt.clone().negate()); m.quaternion.setFromRotationMatrix(mtx); m.userData.v = v;
     if (a.act === 'eat' || a.act === 'scav') m.rotateZ(-.18 - .12 * Math.abs(Math.sin(time * 5 + a.id))); else if (a.act === 'kill') m.rotateZ(-.3); else if (fast) m.rotateZ(Math.sin(ph) * .06); else if (a.act === 'hungry') m.rotateZ(-.08);
-    const ic = ICON[a.act]; if (ic && li < 40) { tv.copy(m.position).addScaledVector(upV, s * 3.2).project(cam); if (tv.z < 1) { let el = labs[li]; if (!el) { el = document.createElement('div'); el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.4)'; labBox.appendChild(el); labs.push(el); }
+    const ic = a.id === f.id ? '' : ICON[a.act]; if (ic && li < 40) { tv.copy(m.position).addScaledVector(upV, s * 3.2).project(cam); if (tv.z < 1) { let el = labs[li]; if (!el) { el = document.createElement('div'); el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font-size:22px;text-shadow:0 1px 3px rgba(0,0,0,.4)'; labBox.appendChild(el); labs.push(el); }
       el.textContent = ic; el.style.left = ((tv.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - tv.y) / 2 * innerHeight) + 'px'; el.style.display = ''; li++; } } }
   for (let i = li; i < labs.length; i++) labs[i].style.display = 'none';
   for (const [id, m] of meshes) if (!want.has(id)) { scene.remove(m); meshes.delete(id); }
+  { const fm = meshes.get(f.id), b = $('#fbub'); if (fm && b) { tv.copy(fm.position).addScaledVector(fm.position.clone().normalize(), fm.scale.x * 3.6).project(cam); b.style.display = tv.z < 1 ? '' : 'none'; b.style.left = ((tv.x + 1) / 2 * innerWidth) + 'px'; b.style.top = ((1 - tv.y) / 2 * innerHeight) + 'px'; b.textContent = `${ICON[f.act] || '🐾'} ${ACTT[f.act] || ''}`; } }
+  const now = performance.now(); for (let i = CEV.length - 1; i >= 0; i--) { const e = CEV[i], age = now - e.t; if (age > 2400) { if (e.el) e.el.remove(); CEV.splice(i, 1); continue; } if (!e.el) { e.el = document.createElement('div'); e.el.className = 'cpop'; e.el.textContent = e.txt; labBox.appendChild(e.el); }
+    to3(dpos(e.v, fv), GR + .03, tv); tv.project(cam); e.el.style.display = tv.z < 1 ? '' : 'none'; e.el.style.left = ((tv.x + 1) / 2 * innerWidth) + 'px'; e.el.style.top = ((1 - tv.y) / 2 * innerHeight - age / 40) + 'px'; e.el.style.opacity = Math.min(1, (2400 - age) / 600); }
   // 屍體：倒在地上
-  const wc = new Set(); for (const c of S.cars || []) { const v = posOf(c); if (angD(v, patchC) > CR * .95) continue; const sp = spOf(c.sp); if (!sp) continue; wc.add(c.id);
+  const wc = new Set(); for (const c of S.cars || []) { const v0 = posOf(c); if (angD(v0, fv) > CR * .9 / SPREAD) continue; const v = dpos(v0, fv); const sp = spOf(c.sp); if (!sp) continue; wc.add(c.id);
     let m = carMeshes.get(c.id); if (!m) { m = new THREE.Mesh(spGeo(sp), carMat); scene.add(m); carMeshes.set(c.id, m); }
-    const G = groundAt(v), s = c.size / sp.g.size * .09 * sp.g.size ** .6 * clamp(c.food / c.size + .35, .4, 1); m.scale.setScalar(s); to3(v, GR + (G.sea ? G.h + .01 : G.h) + s * .2, m.position); upV.copy(m.position).normalize();
+    const G = groundAt(v), s = c.size / sp.g.size * .034 * sp.g.size ** .6 * clamp(c.food / c.size + .35, .4, 1); m.scale.setScalar(s); to3(v, GR + (G.sea ? G.h + .01 : G.h) + s * .2, m.position); upV.copy(m.position).normalize();
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upV); m.rotateY(c.h || 0); m.rotateX(Math.PI / 2); }
   for (const [id, m] of carMeshes) if (!wc.has(id)) { scene.remove(m); carMeshes.delete(id); }
+  // 誰在追誰：紅線；走去吃屍體：咖啡色線
+  const lp = lineG.attributes.position.array, lc = lineG.attributes.color.array; let ln = 0; const seg = (A, B, r, g, b) => { if (ln >= 60) return; const o = ln * 6; lp[o] = A.x; lp[o + 1] = A.y; lp[o + 2] = A.z; lp[o + 3] = B.x; lp[o + 4] = B.y; lp[o + 5] = B.z; lc.set([r, g, b, r, g, b], o); ln++; };
+  for (const a of S.agents) { const m = meshes.get(a.id); if (!m) continue; if (a.tgt) { const t = meshes.get(a.tgt); if (t) seg(m.position, t.position, 1, .2, .15); } else if (a.car) { const t = carMeshes.get(a.car); if (t) seg(m.position, t.position, .55, .35, .15); } }
+  lineG.setDrawRange(0, ln * 2); lineG.attributes.position.needsUpdate = lineG.attributes.color.needsUpdate = true;
   ring.visible = false; dots.visible = false; }
-const cl3 = { d: .55, h: .3, yaw: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), init: 0 };
-function closeCam() { const f = S.agents.find(a => a.id === follow); if (!f) return; setCloseSky(); const m = meshes.get(f.id); if (!m) return; const p = m.position, up = p.clone().normalize();
+const lineG = new THREE.BufferGeometry(); lineG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(360), 3)); lineG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(360), 3));
+const lines = new THREE.LineSegments(lineG, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: .85 })); lines.renderOrder = 8; patch.add(lines);
+const cl3 = { d: .44, h: .34, yaw: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), init: 0 };
+function closeCam(dt = .016) { const f = S.agents.find(a => a.id === follow); if (!f) return; setCloseSky(); const m = meshes.get(f.id); if (!m) return; const p = m.position, up = p.clone().normalize();
   const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(m.quaternion); fw.addScaledVector(up, -fw.dot(up)).normalize(); fw.applyAxisAngle(up, cl3.yaw);
-  const kz = clamp(m.scale.x / .09, .7, 2.2), want = p.clone().addScaledVector(fw, -cl3.d * kz).addScaledVector(up, cl3.h * kz), look = p.clone().addScaledVector(fw, .12 * kz).addScaledVector(up, .03 * kz);
-  if (!cl3.init) { cl3.pos.copy(want); cl3.look.copy(look); cl3.up.copy(up); cl3.init = 1; } cl3.pos.lerp(want, .05); cl3.look.lerp(look, .12); cl3.up.lerp(up, .1).normalize();
+  const kz = .4 * clamp(m.scale.x / .034, .7, 2.2), want = p.clone().addScaledVector(fw, -cl3.d * kz).addScaledVector(up, cl3.h * kz), look = p.clone().addScaledVector(fw, .12 * kz).addScaledVector(up, .03 * kz);
+  if (!cl3.init) { cl3.pos.copy(want); cl3.look.copy(look); cl3.up.copy(up); cl3.init = 1; } cl3.pos.lerp(want, 1 - Math.exp(-dt * 7)); cl3.look.copy(look); cl3.up.lerp(up, 1 - Math.exp(-dt * 8)).normalize();
   // 不要鑽到地下
-  const gv = from3(cl3.pos), G = groundAt(gv), minR = GR + (G.sea ? G.h + .03 : G.h + .05); if (cl3.pos.length() < minR) cl3.pos.setLength(minR); if (f.hab === 'sea' && cl3.pos.length() > GR - .012) cl3.pos.setLength(GR - .012);
-  cam.position.copy(cl3.pos); cam.up.copy(cl3.up); cam.lookAt(cl3.look); if (scene.fog) { scene.fog.near = (closeSea ? .2 : .55) * kz; scene.fog.far = (closeSea ? .9 : 1.5) * kz; } }
-function enterClose() { if (!follow) return; closeM = true; cl3.init = 0; cl3.yaw = 0; patchC = null; patch.visible = true; earth.visible = false; atm.visible = false; microP.visible = algaeP.visible = false; cam.near = .01; cam.updateProjectionMatrix();
+  const gv = from3(cl3.pos), G = groundAt(gv), minR = GR + (G.sea ? G.h + .012 : G.h + .02); if (cl3.pos.length() < minR) cl3.pos.setLength(minR); if (f.hab === 'sea' && cl3.pos.length() > GR - .006) cl3.pos.setLength(GR - .006);
+  cam.position.copy(cl3.pos); cam.up.copy(cl3.up); cam.lookAt(cl3.look); if (scene.fog) { scene.fog.near = closeSea ? .12 : .35; scene.fog.far = closeSea ? .55 : 1.2; } }
+function enterClose() { if (!follow) return; closeM = true; CLOG.length = 0; $('#clog').innerHTML = '<div>近看中：時間放慢了</div>'; $('#clog').style.display = ''; $('#fbub').style.display = ''; $('#toasts').style.display = 'none'; cl3.init = 0; cl3.yaw = 0; patchC = null; patch.visible = true; earth.visible = false; atm.visible = false; microP.visible = algaeP.visible = false; cam.near = .004; cam.updateProjectionMatrix();
   for (const [, m] of meshes) scene.remove(m); meshes.clear(); setCloseSky(); $('#closeBtn') && ($('#closeBtn').textContent = '回到地球'); selUI(); }
 const spaceBg = scene.background; let closeSea = null;
 function setCloseSky() { const f = S.agents.find(a => a.id === follow), sea = !!f && f.hab === 'sea'; if (sea === closeSea && scene.fog) return; closeSea = sea; const sky = sea ? new THREE.Color('#2f7f9e') : S.stage < 2 ? new THREE.Color('#c99a74') : new THREE.Color('#9cc8ea'); if (S.dis.dark > .3) sky.lerp(new THREE.Color('#3a3236'), S.dis.dark); scene.background = sky; scene.fog = new THREE.Fog(sky, sea ? .25 : .7, sea ? 1.1 : 1.6); waterS.material.opacity = sea ? .7 : .45; }
-function exitClose() { if (!closeM) return; closeM = false; closeSea = null; patch.visible = false; earth.visible = true; atm.visible = true; microP.visible = algaeP.visible = true; dots.visible = true; cam.near = .05; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0); scene.background = spaceBg; scene.fog = null;
+function exitClose() { if (!closeM) return; closeM = false; $('#clog').style.display = 'none'; $('#fbub').style.display = 'none'; $('#toasts').style.display = ''; for (const e of CEV) e.el && e.el.remove(); CEV.length = 0; closeSea = null; patch.visible = false; earth.visible = true; atm.visible = true; microP.visible = algaeP.visible = true; dots.visible = true; cam.near = .05; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0); scene.background = spaceBg; scene.fog = null;
   for (const [, m] of carMeshes) scene.remove(m); carMeshes.clear(); for (const [, m] of meshes) scene.remove(m); meshes.clear(); for (const l of labs) l.style.display = 'none'; selUI(); }
 
 /* ───────── 介面 ───────── */
@@ -761,11 +779,11 @@ setInterval(() => started && save(), 8000); document.addEventListener('visibilit
 let started = false;
 let last = performance.now(), acc = 0, uiT = 0, slowT = 0; const STEP = .1;
 function frame(now) { const dtR = Math.min(.1, (now - last) / 1000); last = now;
-  if (started) { acc += dtR * SPEEDS[speedI] * (closeM ? .35 : 1); let n = 0; while (acc >= STEP && n < 6) { simStep(STEP); acc -= STEP; n++; } if (n >= 6) acc = 0; }
+  if (started) { acc += dtR * SPEEDS[speedI] * (closeM ? .12 : 1); let n = 0; while (acc >= STEP && n < 6) { simStep(STEP); acc -= STEP; n++; } if (n >= 6) acc = 0; }
   if (meteor) { meteor.t += dtR; const t = Math.min(1, meteor.t / 1.6); metMesh.visible = true; to3(meteor.v, GR + 30 * (1 - t), metMesh.position); metMesh.rotation.x += dtR * 5; if (t >= 1) { metMesh.visible = false; metHit(); meteor = null; } }
   slowT -= dtR; if (slowT <= 0) { slowT = .5; slowVisual(); }
   uiT -= dtR; if (uiT <= 0 && started) { uiT = .3; ui(); }
-  if (closeM) { closeDraw(now / 1000); closeCam(); } else { drawAgents(now / 1000); placeCam(dtR); } R.render(scene, cam); requestAnimationFrame(frame); }
+  if (closeM) { closeDraw(now / 1000); closeCam(dtR); } else { drawAgents(now / 1000); placeCam(dtR); } R.render(scene, cam); requestAnimationFrame(frame); }
 (async () => { const img = new Image(); img.src = 'plates.png'; await img.decode(); const c = document.createElement('canvas'); c.width = PW; c.height = PH; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, PW, PH).data;
   PID = new Uint8Array(PW * PH); PDS = new Uint8Array(PW * PH); for (let i = 0; i < PW * PH; i++) { PID[i] = d[i * 4]; PDS[i] = d[i * 4 + 1]; }
   const had = load(); setPlates(S.ma); updGrid(true); slowVisual();
