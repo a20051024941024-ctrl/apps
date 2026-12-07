@@ -57,7 +57,7 @@ canvas{display:block;position:fixed;inset:0}
 <script type="module">
 import * as THREE from 'three';
 
-const VER = '1796652640';
+const VER = '1796652902';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('evo_reload_' + v)) { sessionStorage.setItem('evo_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = Math.random;
@@ -417,7 +417,7 @@ function simAgents(dt) {
     else cost += (g.cl === 'tetra' && cCoast[k] > 2 ? .035 : 0) + (1 - g.limb) * .05 + .07 * Math.max(0, cold - g.fur * 1.1 - g.size * .12) + .05 * heat * (g.fur + .25 * g.size);
     a.e -= cost * dt; a.age += dt; a.e = Math.min(a.e, g.size * 1.2);
     if (a.e <= 0 || a.age > a.life) { a.dead = a.e <= 0 ? 'hungry' : 'old'; continue; }
-    if (a.e > .85 * g.size && a.age > 5 && counts[a.hab] + born.length < CAP[a.hab]) { let cg = mutate(g); a.e -= .45 * g.size; let sp = spOf(a.sp); const lp = leap(cg, k);
+    if (a.e > .85 * g.size && a.age > 5 && counts[a.hab] + born.length < CAP[a.hab] && !(g.cl === 'bird' && S.birdN > (S.dinoN ? 30 : 60))) { let cg = mutate(g); a.e -= .45 * g.size; let sp = spOf(a.sp); const lp = leap(cg, k);
       if (lp) { cg = lp; sp = newSpecies(cg, a.hab, sp, placeName(k)); } else if (gdist(cg, sp.g) > .8) sp = newSpecies(cg, a.hab, sp, placeName(k));
       const kid = spawn(sp, jit(v, .3), cg, a.hab); kid.e = .4 * cg.size; kid.age = 0; kid.gen = a.gen + 1; kid._v = posOf(kid); S.agents.pop(); born.push(kid); }
     if (sea && S.ma <= 375 && g.limb >= .5 && g.cl === 'lobefin') { const land = NB[k].find(n => cP[n] >= 0 && S.plant[n] > .15); if (land != null) goAshore(a, land); }
@@ -466,7 +466,7 @@ function after(dt) { const D = S.dis;
     // 卡住的話幫一下：375 百萬年前以後一直沒有動物上岸、或陸上全滅太久
   if (S.ma <= 375 && !counts.land && S.ev.plant) { S.noLand = (S.noLand || 0) + dt; if (S.noLand > (S.ev.land ? 35 : 25)) { S.noLand = 0; const lobe = S.agents.filter(a => a.g.cl === 'lobefin'), sea = lobe.length ? lobe : S.agents.filter(a => a.hab === 'sea' && a.g.cl !== 'worm' && a.g.cl !== 'arthro'); if (sea.length) { const a = sea.reduce((m, b) => b.g.limb > m.g.limb ? b : m); a.g.limb = Math.max(.55, a.g.limb); if (a.g.cl !== 'lobefin') { a.g = fixG({ ...a.g, cl: 'lobefin', limb: .55 }); a.sp = newSpecies(a.g, 'sea', spOf(a.sp), '海裡').id; }
     const ks = []; for (let k = 0; k < NC; k++) if (cP[k] < 0 && NB[k].some(n => cP[n] >= 0 && S.plant[n] > .15)) ks.push(k); if (ks.length) { a.w = jit(cV[ks[Math.floor(rnd() * ks.length)]], .3); } } } } else S.noLand = 0;
-  const cnt = new Map(); S.dinoN = 0; for (const a of S.agents) { cnt.set(a.sp, (cnt.get(a.sp) || 0) + 1); if (a.g.cl === 'dino') S.dinoN++; }
+  const cnt = new Map(); S.dinoN = 0; S.birdN = 0; for (const a of S.agents) { cnt.set(a.sp, (cnt.get(a.sp) || 0) + 1); if (a.g.cl === 'dino') S.dinoN++; if (a.g.cl === 'bird') S.birdN++; }
   for (const sp of S.species) { const n = cnt.get(sp.id) || 0; sp.n = n; sp.max = Math.max(sp.max, n); if (!sp.ann && n >= 4) { sp.ann = 1; const par = spOf(sp.parent); note(`新物種：${sp.name}${par ? `（從${par.name}變來）` : ''}${sp.where ? `・${sp.where}` : ''}`, 'new'); }
     if (!n && !sp.ext && sp.max > 0) { sp.ext = 1; sp.died = maText(S.ma); if (sp.ann && sp.max >= 6) note(`${sp.name} 滅絕了`, 'ext'); } }
   if (!S.agents.length) { if (!S.allDead) { S.allDead = 1; note('所有動物都死光了……', 'ext'); } else if ((S.allDead += dt) > 12) { S.allDead = 0; reseed(); note('海底還有活下來的小東西，又開始游了', 'new'); } } }
