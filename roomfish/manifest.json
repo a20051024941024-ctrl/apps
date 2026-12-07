@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "房間釣魚",
+  "short_name": "房間釣魚",
+  "description": "不用出門，坐在床上就能釣魚。地板變池塘，打開窗戶釣樓下的河。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1b2148",
+  "theme_color": "#1b2148",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
