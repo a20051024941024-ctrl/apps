@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>詩詞鬥法</title><meta name="theme-color" content="#2b2420">
+<meta property="og:title" content="詩詞鬥法"><meta property="og:description" content="對手念上句，你接下句。接對了，詩句就變成招式打回去。">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/poem/og.png">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--paper:#f3ead8;--ink:#2b2420;--red:#b8322a;--soft:#e6dac2}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--ink);font-family:"Noto Serif TC","Songti TC",serif;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.hud{display:flex;align-items:center;gap:8px;padding:8px 12px;font-weight:700;font-size:15px}
+.hud .nm{min-width:4.2em}.bar{flex:1;height:12px;background:var(--soft);border-radius:6px;overflow:hidden;position:relative;border:1px solid #cdbd9e}
+.bar b{position:absolute;left:0;top:0;bottom:0;background:var(--red);transition:width .35s}.bar i{position:absolute;left:0;top:0;bottom:0;background:#6d8fb0;opacity:.75;transition:width .35s}
+.hud .hp{min-width:2.4em;text-align:right;font-size:14px}
+#stage{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#stage .say{position:absolute;left:0;right:0;text-align:center;font-weight:900;letter-spacing:.18em;pointer-events:none;text-shadow:0 0 6px var(--paper),0 0 2px var(--paper)}
+#sayFoe{top:4%;font-size:24px}#sayMe{bottom:4%;font-size:24px}
+#combo{position:absolute;right:12px;top:42%;font-weight:900;color:var(--red);font-size:18px;opacity:0;transition:opacity .3s}
+#panel{padding:10px 12px 12px;min-height:250px;display:flex;flex-direction:column;gap:8px;border-top:2px solid var(--ink);background:#efe3cb}
+#tip{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;min-height:22px}
+#timer{flex:1;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}#timer b{display:block;height:100%;background:var(--ink)}
+.opts{display:grid;grid-template-columns:1fr;gap:8px}
+.opt{font:inherit;font-weight:700;font-size:21px;letter-spacing:.12em;padding:11px 8px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}
+.opt:active{transform:scale(.98)}.opt.ok{background:#3f6b3f;color:#fff;border-color:#3f6b3f}.opt.no{background:var(--red);color:#fff;border-color:var(--red)}
+.card{font:inherit;text-align:left;padding:9px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);display:flex;align-items:center;gap:10px}
+.card .el{width:42px;height:42px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:22px}
+.card b{display:block;font-size:20px;letter-spacing:.12em}.card small{display:block;font-size:13px;color:#6b5a48;margin-top:2px}
+#mean{font-size:14px;line-height:1.55;background:var(--paper);border-left:4px solid var(--red);padding:8px 10px;border-radius:6px}
+#mean .full{font-size:18px;font-weight:900;letter-spacing:.1em}#mean .by{color:#6b5a48;font-size:13px}
+#mean .go{display:block;margin-top:6px;color:#6b5a48;font-size:12px;text-align:right}
+.big{font:inherit;font-weight:900;font-size:20px;padding:12px;border-radius:12px;border:0;background:var(--ink);color:var(--paper)}
+.big.alt{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+#title{position:absolute;inset:0;z-index:20;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
+#title h1{font-size:46px;font-weight:900;letter-spacing:.3em;margin:0 0 0 .3em;writing-mode:vertical-rl;line-height:1.1}
+#title p{margin:0;text-align:center;line-height:1.7;color:#5a4a3a}
+#title .big{width:min(320px,80vw)}
+#book{position:absolute;inset:0;z-index:25;background:var(--paper);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 14px 14px}
+#book h2{margin:0 0 8px;font-size:22px}#book .list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+#book .it{padding:8px 0;border-bottom:1px dashed #cdbd9e}#book .it b{letter-spacing:.08em}#book .it small{display:block;color:#6b5a48}
+#book .it.no{color:#b8a888}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 270px);transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:18px;font-size:14px;opacity:0;transition:opacity .3s;z-index:50;pointer-events:none;white-space:nowrap}
+#rot{display:none;position:fixed;inset:0;z-index:99;background:var(--ink);color:var(--paper);flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
+@media (orientation:landscape) and (max-height:520px){#rot{display:flex}}
+</style></head>
+<body>
+<div id="app">
+  <div class="hud"><span class="nm" id="foeNm">對手</span><div class="bar"><b id="foeB"></b><i id="foeS"></i></div><span class="hp" id="foeHp">100</span></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="sayFoe" class="say"></div><div id="sayMe" class="say"></div><div id="combo"></div></div>
+  <div class="hud"><span class="nm">你</span><div class="bar"><b id="meB"></b><i id="meS"></i></div><span class="hp" id="meHp">100</span></div>
+  <div id="panel"></div>
+  <div id="title">
+    <h1>詩詞鬥法</h1>
+    <p>對手念上句，你接下句。<br>接對了，詩句就變成招式打回去。</p>
+    <button class="big" id="bStart">開始</button>
+    <button class="big alt" id="bBook">詩集</button>
+  </div>
+  <div id="book"><h2>詩集 <small id="bookN" style="font-size:14px;color:#6b5a48"></small></h2><div class="list" id="bookL"></div><button class="big" id="bBookX" style="margin-top:10px">回去</button></div>
+</div>
+<div id="toast"></div>
+<div id="rot"><div style="font-size:22px;font-weight:900">請把手機轉直的</div><button class="big alt" id="bRot">點我自動轉直的</button><div style="font-size:13px;opacity:.8">iPhone 不能自動轉：請把控制中心的「螢幕方向鎖定」打開</div></div>
+<script>
+'use strict';
+// ================= 詩（都是古人寫的，沒有版權問題） =================
+// a 上句、b 下句、w 作者〈題目〉、m 白話、f 招式
+const POEMS = [
+  ['白日依山盡', '黃河入海流', '王之渙〈登鸛雀樓〉', '太陽靠著山慢慢落下，黃河一路流進大海。', 'sun'],
+  ['欲窮千里目', '更上一層樓', '王之渙〈登鸛雀樓〉', '想看到千里那麼遠，就再往上爬一層樓。', 'mountain'],
+  ['千山鳥飛絕', '萬徑人蹤滅', '柳宗元〈江雪〉', '所有山上的鳥都飛光了，所有小路都沒有人影。', 'ice'],
+  ['孤舟蓑笠翁', '獨釣寒江雪', '柳宗元〈江雪〉', '一條小船上，穿蓑衣戴斗笠的老人，一個人在下雪的江上釣魚。', 'ice'],
+  ['野火燒不盡', '春風吹又生', '白居易〈賦得古原草送別〉', '野火燒不完原上的草，春風一吹又長出來。', 'fire'],
+  ['離離原上草', '一歲一枯榮', '白居易〈賦得古原草送別〉', '原野上的草長得很茂密，每年枯一次、綠一次。', 'heal'],
+  ['床前明月光', '疑是地上霜', '李白〈靜夜思〉', '床前一片月光，還以為是地上結了霜。', 'moon'],
+  ['舉頭望明月', '低頭思故鄉', '李白〈靜夜思〉', '抬頭看月亮，低下頭就想起家鄉。', 'moon'],
+  ['飛流直下三千尺', '疑是銀河落九天', '李白〈望廬山瀑布〉', '瀑布從三千尺高直直沖下來，像銀河從天上掉下來。', 'water'],
+  ['日照香爐生紫煙', '遙看瀑布掛前川', '李白〈望廬山瀑布〉', '太陽照著香爐峰升起紫色的煙霧，遠遠看見瀑布掛在前面的河上。', 'sun'],
+  ['大漠孤煙直', '長河落日圓', '王維〈使至塞上〉', '大沙漠裡一縷煙直直往上，長長的河上一顆圓圓的夕陽。', 'sun'],
+  ['春眠不覺曉', '處處聞啼鳥', '孟浩然〈春曉〉', '春天睡得好，天亮了都不知道，到處都聽到鳥叫。', 'wind'],
+  ['夜來風雨聲', '花落知多少', '孟浩然〈春曉〉', '昨晚又是風又是雨，不知道打落了多少花。', 'wind'],
+  ['兩岸猿聲啼不住', '輕舟已過萬重山', '李白〈早發白帝城〉', '兩岸的猴子叫個不停，小船已經穿過一萬座山。', 'wind'],
+  ['會當凌絕頂', '一覽眾山小', '杜甫〈望嶽〉', '總有一天要爬上最高的山頂，看下面所有的山都變得很小。', 'mountain'],
+  ['海上生明月', '天涯共此時', '張九齡〈望月懷遠〉', '海上升起一輪明月，遠方的人也在同一刻看著它。', 'moon'],
+  ['國破山河在', '城春草木深', '杜甫〈春望〉', '國家被打破了，山和河還在；春天的城裡草木長得很深。', 'mountain'],
+  ['烽火連三月', '家書抵萬金', '杜甫〈春望〉', '打仗的烽火燒了好幾個月，一封家書比萬兩黃金還珍貴。', 'fire'],
+  ['醉臥沙場君莫笑', '古來征戰幾人回', '王翰〈涼州詞〉', '喝醉躺在戰場上你別笑我，從古到今出去打仗的有幾個回得來。', 'sword'],
+  ['黃沙百戰穿金甲', '不破樓蘭終不還', '王昌齡〈從軍行〉', '在黃沙裡打了上百場仗，鐵甲都磨破了，不打下樓蘭就不回家。', 'sword'],
+  ['秦時明月漢時關', '萬里長征人未還', '王昌齡〈出塞〉', '還是秦朝的月亮、漢朝的關口，走萬里去打仗的人還沒回來。', 'moon'],
+  ['抽刀斷水水更流', '舉杯消愁愁更愁', '李白〈宣州謝朓樓餞別校書叔雲〉', '拿刀砍水，水流得更急；喝酒想忘掉煩惱，煩惱反而更多。', 'sword'],
+  ['天生我材必有用', '千金散盡還復來', '李白〈將進酒〉', '老天給我的本事一定有用處，錢花光了還會再回來。', 'heal'],
+  ['春風又綠江南岸', '明月何時照我還', '王安石〈泊船瓜洲〉', '春風又把江南的岸邊吹綠了，月亮什麼時候才照著我回家。', 'heal'],
+  ['落紅不是無情物', '化作春泥更護花', '龔自珍〈己亥雜詩〉', '落下的花不是沒有感情，變成春天的泥土還能保護花。', 'heal'],
+  ['長風破浪會有時', '直掛雲帆濟滄海', '李白〈行路難〉', '總有一天會乘著大風破開大浪，掛起高高的帆渡過大海。', 'water'],
+  ['停車坐愛楓林晚', '霜葉紅於二月花', '杜牧〈山行〉', '停下車是因為喜歡傍晚的楓樹林，經霜的葉子比二月的花還紅。', 'fire'],
+  ['月落烏啼霜滿天', '江楓漁火對愁眠', '張繼〈楓橋夜泊〉', '月亮落下、烏鴉在叫、滿天寒霜，對著江邊楓樹和漁火睡不著。', 'ice'],
+  ['勸君更盡一杯酒', '西出陽關無故人', '王維〈送元二使安西〉', '再乾一杯吧，往西出了陽關，就沒有老朋友了。', 'wind'],
+  ['鋤禾日當午', '汗滴禾下土', '李紳〈憫農〉', '中午大太陽下還在鋤田，汗一滴一滴落進土裡。', 'sun'],
+  ['誰知盤中飧', '粒粒皆辛苦', '李紳〈憫農〉', '誰知道碗裡的飯，每一粒都是辛苦種出來的。', 'heal'],
+  ['紅豆生南國', '春來發幾枝', '王維〈相思〉', '紅豆長在南方，春天來了又冒出幾枝。', 'heal'],
+  ['人生自古誰無死', '留取丹心照汗青', '文天祥〈過零丁洋〉', '人從古到今誰不會死，留下一顆忠心照亮史書。', 'sword'],
+  ['白毛浮綠水', '紅掌撥清波', '駱賓王〈詠鵝〉', '白色的羽毛浮在綠水上，紅色的腳掌撥著清清的水波。', 'water'],
+  ['遙知不是雪', '為有暗香來', '王安石〈梅花〉', '遠遠就知道那不是雪，因為有淡淡的花香飄過來。', 'ice'],
+  ['不識廬山真面目', '只緣身在此山中', '蘇軾〈題西林壁〉', '看不清廬山真正的樣子，只因為自己就站在山裡面。', 'mountain'],
+  ['但願人長久', '千里共嬋娟', '蘇軾〈水調歌頭〉', '只希望大家都平平安安，隔千里也能一起看同一個月亮。', 'moon'],
+  ['慈母手中線', '遊子身上衣', '孟郊〈遊子吟〉', '媽媽手裡的針線，縫成要出遠門的孩子身上的衣服。', 'heal'],
+  ['誰言寸草心', '報得三春暉', '孟郊〈遊子吟〉', '誰說小草一樣的心意，報答得了春天陽光一樣的恩情。', 'sun'],
+  ['少壯不努力', '老大徒傷悲', '漢樂府〈長歌行〉', '年輕時不努力，老了只能白白難過。', 'wind'],
+].map(([a, b, w, m, f], id) => ({ id, a, b, w, m, f }));
+
+// 招式：名字、顏色、傷害、另外的效果
+const FX = {
+  sun: { n: '日', c: '#d9772b', d: 22, tip: '夕陽砸下' },
+  water: { n: '水', c: '#3c78b0', d: 24, tip: '大水沖過去' },
+  fire: { n: '火', c: '#c8402a', d: 24, tip: '一片火燒過去' },
+  ice: { n: '雪', c: '#7fa6c4', d: 14, tip: '凍住：對方下次接句比較慢', slow: true },
+  moon: { n: '月', c: '#8a86a8', d: 14, heal: 8, tip: '月光：打人也補自己' },
+  wind: { n: '風', c: '#6f9a5a', d: 18, tip: '一陣風捲過去' },
+  mountain: { n: '山', c: '#6b5a48', d: 10, shield: 14, tip: '山擋在前面：擋傷害' },
+  sword: { n: '劍', c: '#2b2420', d: 30, tip: '一劍砍過去，最痛' },
+  heal: { n: '春', c: '#4f8f4f', d: 0, heal: 22, tip: '回血' },
+};
+
+// 對手：越後面接得越準、想得越快
+const FOES = [
+  { name: '書僮', acc: .45, hp: 90 },
+  { name: '秀才', acc: .62, hp: 110 },
+  { name: '狀元', acc: .8, hp: 130 },
+];
+
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let toastT = 0; function toast(s) { const t = $('toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, 1800); }
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let seen = new Set(store.get('poem.seen', []));
+let best = store.get('poem.best', 0);
+
+// ================= 狀態 =================
+let S = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms * (window.__fast ? .02 : 1)));
+function newGame(stage = 0, keepHp) {
+  const f = FOES[stage];
+  S = { stage, foe: { name: f.name, acc: f.acc, hp: f.hp, max: f.hp, shield: 0, slow: false }, me: { hp: keepHp || 100, max: 100, shield: 0, slow: false },
+    used: [], combo: 0, run: Date.now(), busy: false, round: 0 };
+  $('foeNm').textContent = f.name; hud(); $('sayFoe').textContent = ''; $('sayMe').textContent = '';
+  loop(S.run);
+}
+function hud() { for (const k of ['foe', 'me']) { const o = S[k]; $(k + 'B').style.width = Math.max(0, o.hp / o.max * 100) + '%'; $(k + 'S').style.width = Math.min(100, o.shield / o.max * 100) + '%'; $(k + 'Hp').textContent = Math.max(0, Math.ceil(o.hp)); }
+  const c = $('combo'); c.textContent = S.combo >= 2 ? `連對 ${S.combo}` : ''; c.style.opacity = S.combo >= 2 ? 1 : 0; }
+function draw1() { let p, n = 0; do { p = pick(POEMS); n++; } while (S.used.includes(p.id) && n < 60); S.used.push(p.id); if (S.used.length > 24) S.used.shift(); return p; }
+function choices(p) { const pool = shuffle(POEMS.filter(q => q.b.length === p.b.length && q.b !== p.b)); return shuffle([p.b, ...pool.slice(0, 3).map(q => q.b)]); }
+
+// 一招打出去：who＝誰打的
+function apply(p, who, mult) {
+  const fx = FX[p.f], me = S[who], en = S[who === 'me' ? 'foe' : 'me'];
+  let dmg = Math.round(fx.d * mult * (who === 'me' ? 1 + Math.min(S.combo, 3) * .1 : 1));
+  if (dmg > 0) { const sb = Math.min(en.shield, dmg); en.shield -= sb; dmg -= sb; en.hp -= dmg; shake(who === 'me' ? 'foe' : 'me', dmg); }
+  if (fx.heal) me.hp = Math.min(me.max, me.hp + Math.round(fx.heal * mult));
+  if (fx.shield) me.shield += Math.round(fx.shield * mult);
+  if (fx.slow) en.slow = true;
+  hud();
+}
+
+// ================= 一回合一回合跑 =================
+async function loop(run) {
+  while (S && S.run === run) {
+    S.round++;
+    await foeTurn(run); if (!S || S.run !== run || await checkEnd()) return;
+    await myTurn(run); if (!S || S.run !== run || await checkEnd()) return;
+  }
+}
+async function checkEnd() {
+  if (S.foe.hp > 0 && S.me.hp > 0) return false;
+  const win = S.foe.hp <= 0, P = $('panel'), last = S.stage === FOES.length - 1;
+  if (win && S.stage + 1 > best) { best = S.stage + 1; store.set('poem.best', best); }
+  P.innerHTML = `<div style="font-size:26px;font-weight:900;text-align:center;margin-top:8px">${win ? (last ? '三關全破！' : `贏了${S.foe.name}！`) : '輸了……'}</div>
+    <div style="text-align:center;color:#6b5a48">${win ? (last ? '狀元都接不過你。去詩集看看你收了幾首。' : '下一位比較難纏。') : '再背熟一點，回來再戰。'}</div>
+    ${win && !last ? `<button class="big" id="bNext">下一關：${FOES[S.stage + 1].name}</button>` : `<button class="big" id="bAgain">${win ? '從頭再玩' : '再來一次'}</button>`}
+    <button class="big alt" id="bHome">回首頁</button>`;
+  const st = S.stage, hp = S.me.hp;
+  if ($('bNext')) $('bNext').onclick = () => newGame(st + 1, Math.min(100, hp + 40));
+  if ($('bAgain')) $('bAgain').onclick = () => newGame(win ? 0 : st);
+  $('bHome').onclick = goHome;
+  return true;
+}
+
+// 對手先念上句，你選下句
+async function foeTurn(run) {
+  const p = draw1(), P = $('panel');
+  P.innerHTML = `<div id="tip">${S.foe.name}念上句……</div>`;
+  charge('foe', p); await typeSay('sayFoe', p.a, run); if (S.run !== run) return;
+  const opts = choices(p), T = S.me.slow ? 5 : 9; S.me.slow = false;
+  P.innerHTML = `<div id="tip">接下句擋回去${T < 9 ? '（被凍住，時間變短）' : ''}<div id="timer"><b></b></div></div><div class="opts">${opts.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`;
+  const ans = await new Promise(res => {
+    const t0 = performance.now(), tb = P.querySelector('#timer b');
+    const tick = () => { if (!S || S.run !== run) return res(null); const r = 1 - (performance.now() - t0) / (T * 1000 * (window.__fast ? .02 : 1)); tb.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) return res(-1); if (!done) requestAnimationFrame(tick); };
+    let done = false; P.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (done) return; done = true; res(+b.dataset.i); }); requestAnimationFrame(tick);
+  });
+  if (ans === null || S.run !== run) return;
+  const ok = ans >= 0 && opts[ans] === p.b;
+  P.querySelectorAll('.opt').forEach((b, i) => { if (opts[i] === p.b) b.classList.add('ok'); else if (i === ans) b.classList.add('no'); b.onclick = null; });
+  if (ok) { S.combo++; seen.add(p.id); store.set('poem.seen', [...seen]);
+    $('sayMe').textContent = p.b; await sleep(350); cast(p, 'me', true); await sleep(900); apply(p, 'me', .7); }
+  else { S.combo = 0; if (ans < 0) toast('時間到！');
+    $('sayFoe').textContent = p.a + '，' + p.b; await sleep(300); cast(p, 'foe', false); await sleep(900); apply(p, 'foe', 1); }
+  await meaning(p, ok ? '接對了！擋下來還打回去' : '沒接上，被打中了', run);
+  $('sayFoe').textContent = ''; $('sayMe').textContent = '';
+}
+
+// 你出上句，電腦接
+async function myTurn(run) {
+  const P = $('panel'); const hand = [draw1(), draw1(), draw1()];
+  P.innerHTML = `<div id="tip">換你出招：選一句上句念給${S.foe.name}接</div>${hand.map((p, i) => { const fx = FX[p.f]; return `<button class="card" data-i="${i}"><span class="el" style="background:${fx.c}">${fx.n}</span><span><b>${p.a}</b><small>${fx.tip}${fx.d ? `・${fx.d}` : ''}</small></span></button>`; }).join('')}`;
+  const i = await new Promise(res => P.querySelectorAll('.card').forEach(b => b.onclick = () => res(+b.dataset.i)));
+  if (S.run !== run) return; const p = hand[i];
+  P.innerHTML = `<div id="tip">你念上句……</div>`;
+  charge('me', p); await typeSay('sayMe', p.a, run); if (S.run !== run) return;
+  P.innerHTML = `<div id="tip">${S.foe.name}在想……</div>`; $('sayFoe').textContent = '……';
+  await sleep(rnd(900, 1700) - S.stage * 200); if (S.run !== run) return;
+  const acc = S.foe.acc - (S.foe.slow ? .25 : 0); S.foe.slow = false;
+  if (Math.random() < acc) { $('sayFoe').textContent = p.b; P.innerHTML = `<div id="tip">被接住了！${S.foe.name}擋下來還打回來</div>`; await sleep(400); cast(p, 'foe', true); await sleep(900); apply(p, 'foe', .7);
+    await meaning(p, `${S.foe.name}接得出來`, run); }
+  else { $('sayFoe').textContent = '（接不出來）'; P.innerHTML = `<div id="tip">${S.foe.name}接不出來！你自己念完</div>`; await sleep(500); $('sayMe').textContent = p.a + '，' + p.b; seen.add(p.id); store.set('poem.seen', [...seen]);
+    cast(p, 'me', false); await sleep(900); apply(p, 'me', 1); await meaning(p, '整句念完，全力打中', run); }
+  $('sayFoe').textContent = ''; $('sayMe').textContent = '';
+}
+
+async function typeSay(id, s, run) { const el = $(id); el.textContent = ''; for (const ch of s) { if (!S || S.run !== run) return; el.textContent += ch; await sleep(130); } await sleep(250); }
+// 白話解釋：不擋畫面，2.8 秒自己走，點一下也可以跳過
+function meaning(p, head, run) {
+  const P = $('panel');
+  P.insertAdjacentHTML('beforeend', `<div id="mean"><div style="font-weight:900;color:var(--red)">${head}</div><div class="full">${p.a}，${p.b}。</div><div class="by">${p.w}</div><div>${p.m}</div><span class="go">點一下繼續</span></div>`);
+  return new Promise(res => { let done = false; const go = () => { if (done) return; done = true; P.onclick = null; res(); }; setTimeout(() => P.onclick = go, 300); setTimeout(go, window.__fast ? 50 : 4200); });
+}
+
+// ================= 畫面：水墨風的兩個人和招式 =================
+const cv = $('cv'), g = cv.getContext('2d'); let W = 0, H = 0, DPR = 1, bg = null;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; bg = null; }
+addEventListener('resize', size);
+function makeBg() { const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR; const x = c.getContext('2d'); x.scale(DPR, DPR);
+  x.fillStyle = '#f3ead8'; x.fillRect(0, 0, W, H);
+  // 遠山（淡墨，好幾層）
+  for (let L = 0; L < 3; L++) { x.fillStyle = `rgba(60,50,40,${.06 + L * .04})`; x.beginPath(); const y0 = H * (.32 + L * .14); x.moveTo(0, H);
+    for (let i = 0; i <= 12; i++) { const xx = i / 12 * W, yy = y0 - Math.abs(Math.sin(i * 1.7 + L * 2.3)) * H * (.12 - L * .02) - Math.sin(i * .6 + L) * 8; x.lineTo(xx, yy); } x.lineTo(W, H); x.fill(); }
+  // 紙的紋路
+  for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(120,100,70,${Math.random() * .05})`; x.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+  // 落款的紅印
+  x.fillStyle = 'rgba(184,50,42,.75)'; x.fillRect(W - 34, H - 40, 22, 22); x.fillStyle = '#f3ead8'; x.font = '900 14px "Noto Serif TC",serif'; x.textAlign = 'center'; x.fillText('詩', W - 23, H - 24);
+  bg = c; }
+const pos = who => who === 'foe' ? { x: W * .5, y: H * .3, s: .85 } : { x: W * .5, y: H * .74, s: 1 };
+const SH = { foe: 0, me: 0 };
+function shake(who, d) { SH[who] = Math.min(1, .3 + d / 30); }
+let FXS = [], CH = [];
+function charge(who, p) { CH.push({ who, f: p.f, t0: performance.now(), dur: 1800 }); }
+function cast(who_p, who, block) { const p = who_p; FXS.push({ p, who, block, t0: performance.now(), dur: 1300 }); }
+function person(x, y, s, ink, who, t) {
+  const sh = SH[who] > 0 ? Math.sin(t * .06) * 6 * SH[who] : 0; x += sh;
+  g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = ink; g.strokeStyle = ink; g.lineCap = 'round';
+  // 地上的影子
+  g.fillStyle = 'rgba(40,30,20,.15)'; g.beginPath(); g.ellipse(0, 34, 34, 7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = ink;
+  // 長袍（墨色，下擺寬）
+  g.beginPath(); g.moveTo(-10, -18); g.quadraticCurveTo(-26, 10, -30, 32); g.lineTo(30, 32); g.quadraticCurveTo(26, 10, 10, -18); g.closePath(); g.fill();
+  // 袖子
+  g.lineWidth = 9; g.beginPath(); g.moveTo(-9, -12); g.quadraticCurveTo(-26, 2, -20, 12); g.stroke(); g.beginPath(); g.moveTo(9, -12); g.quadraticCurveTo(26, 2, 20, 12); g.stroke();
+  // 頭、髮髻
+  g.fillStyle = '#f3ead8'; g.beginPath(); g.arc(0, -28, 10, 0, Math.PI * 2); g.fill(); g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = ink; g.beginPath(); g.arc(0, -36, 10, Math.PI, 0); g.fill(); g.beginPath(); g.arc(0, -44, 5, 0, Math.PI * 2); g.fill();
+  // 腰帶（紅）
+  g.fillStyle = who === 'me' ? '#b8322a' : '#3c78b0'; g.fillRect(-12, -6, 24, 4);
+  g.restore();
+}
+function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function drawFx(e, now) {
+  const t = Math.min(1, (now - e.t0) / e.dur), A = pos(e.who), B = pos(e.who === 'me' ? 'foe' : 'me'), fx = FX[e.p.f], col = fx.c;
+  const heal = e.p.f === 'heal';
+  g.save(); g.globalAlpha = t > .85 ? (1 - t) / .15 : 1;
+  // 下句的字飛過去（變成招式的那幾個字）
+  const s = e.p.b; for (let i = 0; i < s.length; i++) { const k = Math.min(1, Math.max(0, (t * 1.4 - i * .06))); const kk = ease(k);
+    const x0 = A.x + (i - (s.length - 1) / 2) * 26, y0 = A.y - 20, x1 = heal ? A.x + Math.cos(i * 1.2 + t * 8) * 40 : B.x + (i - (s.length - 1) / 2) * 8, y1 = heal ? A.y - 40 - i * 6 : B.y - 10;
+    const x = x0 + (x1 - x0) * kk + Math.sin(kk * Math.PI) * (i - s.length / 2) * 14, y = y0 + (y1 - y0) * kk - Math.sin(kk * Math.PI) * 40;
+    g.font = `900 ${24 - kk * 6}px "Noto Serif TC",serif`; g.textAlign = 'center'; g.fillStyle = col; g.globalAlpha = (t > .85 ? (1 - t) / .15 : 1) * (1 - kk * .5); g.fillText(s[i], x, y); }
+  g.globalAlpha = t > .85 ? (1 - t) / .15 : 1;
+  const hitT = Math.max(0, (t - .45) / .55), T = heal || e.p.f === 'mountain' ? A : B;
+  switch (e.p.f) {
+    case 'sun': { const r = 46 + hitT * 10; const y = T.y - 120 + ease(hitT) * 110; g.fillStyle = 'rgba(217,119,43,.85)'; g.beginPath(); g.arc(T.x + 30, y, r, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,200,120,.5)'; g.beginPath(); g.arc(T.x + 30, y, r * 1.4, 0, Math.PI * 2); g.fill(); break; }
+    case 'water': { g.fillStyle = 'rgba(60,120,176,.55)'; for (let k = 0; k < 3; k++) { const yy = A.y + (B.y - A.y) * Math.min(1, t * 1.3 - k * .08); g.beginPath(); g.moveTo(0, yy + 30); for (let xx = 0; xx <= W; xx += 12) g.lineTo(xx, yy + Math.sin(xx * .05 + t * 20 + k) * 10 - k * 14); g.lineTo(W, yy + 30); g.fill(); } break; }
+    case 'fire': { for (let k = 0; k < 26; k++) { const a = k * 2.39, rr = 10 + (k % 7) * 7, fl = Math.sin(t * 30 + k) * 5; g.fillStyle = `rgba(${200 + k % 3 * 20},${60 + k % 5 * 25},30,${.55 * hitT})`; g.beginPath(); g.ellipse(T.x + Math.cos(a) * rr, T.y - 10 + Math.sin(a) * rr * .5 - hitT * 20 - fl, 8, 16 + fl, 0, 0, Math.PI * 2); g.fill(); } break; }
+    case 'ice': { g.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 60; k++) { const x = (k * 97 % W), y = ((k * 53) % H + t * H * .8) % H; g.beginPath(); g.arc(x, y, 2 + k % 3, 0, Math.PI * 2); g.fill(); } g.fillStyle = `rgba(127,166,196,${.45 * hitT})`; g.beginPath(); g.ellipse(T.x, T.y, 44, 52, 0, 0, Math.PI * 2); g.fill(); break; }
+    case 'moon': { g.fillStyle = 'rgba(240,236,220,.95)'; g.strokeStyle = 'rgba(138,134,168,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(W * .82, H * .14, 26, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = `rgba(200,196,230,${.7 * hitT})`; g.lineWidth = 6; g.beginPath(); g.moveTo(W * .82, H * .14); g.lineTo(B.x, B.y - 10); g.stroke(); g.beginPath(); g.moveTo(W * .82, H * .14); g.lineTo(A.x, A.y - 10); g.stroke(); break; }
+    case 'wind': { g.strokeStyle = 'rgba(111,154,90,.7)'; g.lineWidth = 3; for (let k = 0; k < 6; k++) { const yy = A.y + (B.y - A.y) * Math.min(1, t * 1.2) + (k - 3) * 14; g.beginPath(); g.arc(W * (.2 + k * .12) + t * 60, yy, 20 + k * 3, .2 + t * 6, 2.4 + t * 6); g.stroke(); }
+      g.fillStyle = 'rgba(220,120,140,.8)'; for (let k = 0; k < 14; k++) { g.beginPath(); g.ellipse((k * 71 + t * 400) % W, B.y - 30 + Math.sin(k + t * 10) * 30, 4, 2, k, 0, Math.PI * 2); g.fill(); } break; }
+    case 'mountain': { g.fillStyle = `rgba(80,66,52,${.75 * Math.min(1, t * 2)})`; const h = 70 * ease(Math.min(1, t * 1.6)); const yy = A.y + (e.who === 'me' ? -44 : 44);
+      for (const [dx, k] of [[-40, .8], [0, 1], [40, .7]]) { g.beginPath(); g.moveTo(A.x + dx - 34, yy + 10); g.lineTo(A.x + dx, yy + 10 - h * k); g.lineTo(A.x + dx + 34, yy + 10); g.fill(); } break; }
+    case 'sword': { if (hitT > 0) { g.strokeStyle = 'rgba(43,36,32,.9)'; g.lineWidth = 10 * (1 - hitT) + 2; g.beginPath(); const a = -.6, L = 120 * ease(Math.min(1, hitT * 2)); g.moveTo(T.x - Math.cos(a) * L, T.y - 20 - Math.sin(a) * L); g.lineTo(T.x + Math.cos(a) * L, T.y - 20 + Math.sin(a) * L); g.stroke(); } break; }
+    case 'heal': { g.fillStyle = 'rgba(79,143,79,.8)'; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + t * 5, r = 50 - t * 20; g.beginPath(); g.ellipse(A.x + Math.cos(a) * r, A.y - 10 + Math.sin(a) * r * .6 - t * 30, 7, 3, a, 0, Math.PI * 2); g.fill(); } break; }
+  }
+  if (e.block && hitT > 0 && !heal) { g.strokeStyle = 'rgba(43,36,32,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(A.x, A.y - 6, 46, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+  g.restore();
+  return t < 1;
+}
+function frame(now) {
+  if (W === 0) size(); if (!bg) makeBg(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.drawImage(bg, 0, 0, W, H);
+  // 念上句時身邊冒出那個招式的顏色
+  CH = CH.filter(c => { const t = (now - c.t0) / c.dur; if (t > 1) return false; const P = pos(c.who); g.save(); g.globalAlpha = Math.sin(t * Math.PI) * .45; g.fillStyle = FX[c.f].c; g.beginPath(); g.arc(P.x, P.y - 6, 40 + t * 18, 0, Math.PI * 2); g.fill(); g.restore(); return true; });
+  if (S) { for (const w of ['foe', 'me']) { const P = pos(w), o = S[w]; person(P.x, P.y, P.s, o.hp <= 0 ? '#9a8a78' : '#2b2420', w, now);
+      if (o.shield > 0) { g.save(); g.strokeStyle = 'rgba(107,90,72,.55)'; g.lineWidth = 4; g.beginPath(); g.arc(P.x, P.y - 4, 50 * P.s, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      SH[w] = Math.max(0, SH[w] - .02); } }
+  FXS = FXS.filter(e => drawFx(e, now));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ================= 首頁、詩集、返回鍵、轉直 =================
+function goHome() { if (S) S.run = -1; S = null; $('title').style.display = 'flex'; $('panel').innerHTML = ''; }
+$('bStart').onclick = () => { $('title').style.display = 'none'; size(); newGame(0); };
+function openBook() { const L = $('bookL'); $('bookN').textContent = `收了 ${seen.size} / ${POEMS.length} 首`;
+  L.innerHTML = POEMS.map(p => seen.has(p.id) ? `<div class="it"><b>${p.a}，${p.b}。</b><small>${p.w}・${p.m}</small></div>` : `<div class="it no"><b>${p.a}，${'？'.repeat(p.b.length)}。</b><small>接對或念完整句就會收進來</small></div>`).join('');
+  $('book').style.display = 'flex'; history.pushState({ p: 'book' }, ''); }
+$('bBook').onclick = openBook; $('bBookX').onclick = () => history.back();
+// 返回鍵：先關詩集 → 打到一半回首頁 → 首頁再按一次才離開
+history.replaceState({ p: 'base' }, ''); history.pushState({ p: 'top' }, ''); let backAt = 0;
+addEventListener('popstate', () => {
+  if ($('book').style.display === 'flex') { $('book').style.display = 'none'; return; }
+  if (S) { goHome(); history.pushState({ p: 'top' }, ''); return; }
+  if (Date.now() - backAt < 2000) { history.back(); return; }
+  backAt = Date.now(); toast('再按一次返回鍵離開'); history.pushState({ p: 'top' }, '');
+});
+const isAndroid = /Android/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+async function lockPortrait() { try { if (!document.fullscreenElement && !standalone) await document.documentElement.requestFullscreen(); await screen.orientation.lock('portrait'); } catch (e) { try { if (document.fullscreenElement && !standalone) await document.exitFullscreen(); } catch (e2) {} } }
+addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); if (isAndroid) lockPortrait(); }, { once: true });
+$('bRot').onclick = lockPortrait;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__poem = { get S() { return S; }, POEMS, FX, newGame, goHome };
+</script>
+</body></html>
