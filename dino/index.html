@@ -351,11 +351,13 @@ function makeProp(type) { const g = new THREE.Group();
 function addProp(t, type, x, z) { const def = PROPT[type]; const mesh = makeProp(type); mesh.position.set(x, G0, z); world.add(mesh); let ring = null;
   if (def.hide) { ring = new THREE.Mesh(new THREE.RingGeometry(def.hide - .1, def.hide, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); ring.position.set(x, G0 + .015, z); world.add(ring); }
   const p = { id: UID++, team: t, type, def, x, z, mesh, ring, fallen: false }; S.props.push(p); return p; }
-function propOk(t, x, z, self) { const [u, v] = UV(x, z); const s = t === 0 ? 1 : -1; if (s * u > -(RW + 1.0) || Math.abs(u) > HL - .7 || Math.abs(v) > HW - .7) return false; for (const c of [STONE_V, 0, FORD_V]) if (Math.abs(v - c) < 1.6 && s * u > -(RW + 2.6)) return false;
-  const n = S.nests[t]; if (Math.hypot(n.x - x, n.z - z) < 2.4) return false; return !S.props.some(p => p !== self && Math.hypot(p.x - x, p.z - z) < (p.def.r + .7)); }
+function propOk(t, x, z, self, type) { const [u, v] = UV(x, z); const s = t === 0 ? 1 : -1; if (s * u > -(RW + 1.0) || Math.abs(u) > HL - .7 || Math.abs(v) > HW - .7) return false; for (const c of [STONE_V, 0, FORD_V]) if (Math.abs(v - c) < 1.6 && s * u > -(RW + 2.6)) return false;
+  const n = S.nests[t]; if (Math.hypot(n.x - x, n.z - z) < 2.4) return false; const rr = type ? PROPT[type].r : self ? self.def.r : .6;
+  // 兩個東西中間至少留 1.2 的路，恐龍才鑽得過去（以前可以擺到黏在一起，變成一道牆把恐龍卡住）
+  return !S.props.some(p => p !== self && Math.hypot(p.x - x, p.z - z) < p.def.r + rr + 1.2); }
 function moveProp(p, x, z) { p.x = x; p.z = z; p.mesh.position.set(x, G0, z); if (p.ring) p.ring.position.set(x, G0 + .015, z); }
 function fellTree(p, dx, dz) { if (p.fallen) return; p.fallen = true; const a = Math.atan2(dz, dx); p.mesh.rotation.set(0, -a, 0); p.fall = 0; if (p.ring) p.ring.visible = false; pop('樹倒了！', p.x, 1.6, p.z, 22, '#fff'); }
-function autoProps(t) { const s = t === 0 ? -1 : 1; for (const [type, n] of [['tree', 3], ['block', 2], ['pillow', 2], ['rock', 1]]) for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) { const [x, z] = P(s * rnd(2, 8.8), rnd(-6, 6)); if (propOk(t, x, z)) { addProp(t, type, x, z); break; } } }
+function autoProps(t) { const s = t === 0 ? -1 : 1; for (const [type, n] of [['tree', 3], ['block', 2], ['pillow', 2], ['rock', 1]]) for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) { const [x, z] = P(s * rnd(2, 8.8), rnd(-6, 6)); if (propOk(t, x, z, null, type)) { addProp(t, type, x, z); break; } } }
 
 // ================= 卡片縮圖 =================
 const TH = {};
@@ -518,8 +520,18 @@ const isThief = u => u.k.size === 1 && !u.k.water;
 function stepToward(u, tx, tz, stop, dt) {
   const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz); if (d <= stop) return true;
   let sp = u.k.spd; if (!u.k.water && inRiver(u.x, u.z)) { const vv = UV(u.x, u.z)[1]; if (u.k.wade && Math.abs(vv) > BR) sp *= .6; else if (Math.abs(vv - FORD_V) < CW + .2) sp *= .5; } if (u.carry) sp *= u.carry.big ? .55 : .8;
-  const s = Math.min(sp * dt, d - stop * .9); let nx = u.x + dx / d * s, nz = u.z + dz / d * s;
+  const s = Math.min(sp * dt, d - stop * .9); let ux = dx / d, uz = dz / d;
+  // 繞過前面的樹、積木、抱枕、石頭（以前直直撞上去，被推回來就卡住）
+  const ur = u.k.r * .6;
+  for (const p of S.props) { if (p.fallen || u.k.water) continue; const px = p.x - u.x, pz = p.z - u.z, ahead = px * ux + pz * uz; if (ahead <= 0 || ahead > p.def.r + ur + 1.4) continue;
+    const side = px * uz - pz * ux, m = p.def.r + ur + .15; if (Math.abs(side) >= m) continue; if (Math.hypot(tx - p.x, tz - p.z) < p.def.r + ur) continue;
+    // 樹在左邊就往右繞、在右邊就往左繞：n = (-uz, ux) 是左手邊，樹在 n 方向的位置是 -side
+    const sg = side > 0 ? 1 : -1, w = .4 + (m - Math.abs(side)) / m * 1.4, bx = ux, bz = uz; ux = bx + -bz * sg * w; uz = bz + bx * sg * w; const l = Math.hypot(ux, uz); ux /= l; uz /= l; break; }
+  if (u.detour > 0) { u.detour -= dt; const ox = uz * u.dSide, oz = -ux * u.dSide; ux += ox * 1.2; uz += oz * 1.2; const l = Math.hypot(ux, uz); ux /= l; uz /= l; }
+  let nx = u.x + ux * s, nz = u.z + uz * s;
   [nx, nz] = resolve(u, nx, nz);
+  // 還是卡住（推不動）超過 0.6 秒：往旁邊繞一下
+  if (Math.hypot(nx - u.x, nz - u.z) < s * .3) { u.stuckT = (u.stuckT || 0) + dt; if (u.stuckT > .6) { u.stuckT = 0; u.detour = .9; u.dSide = Math.random() < .5 ? 1 : -1; } } else u.stuckT = 0;
   if (u.k.size === 3) for (const p of S.props) if (p.type === 'tree' && !p.fallen && Math.hypot(nx - p.x, nz - p.z) < p.def.r + u.k.r * .75) fellTree(p, dx, dz);
   const mv = Math.hypot(nx - u.x, nz - u.z); u.walk += mv / (u.k.size * .55 + .25) * Math.PI; u.moving = .15;
   if (mv > 1e-4) u.face = Math.atan2(nz - u.z, nx - u.x); u.x = nx; u.z = nz; return false;
@@ -529,11 +541,18 @@ function routeTo(u, tx, tz, stop, dt) {
   if (u.k.water || u.k.wade) return stepToward(u, tx, tz, stop, dt);
   const [uu, uv] = UV(u.x, u.z), [tu, tv] = UV(tx, tz);
   const crossing = Math.abs(uu) < RW + .15, needs = Math.abs(tu) > RW && Math.sign(tu) !== Math.sign(uu);
-  if (!crossing && !needs) { u.crossV = null; return stepToward(u, tx, tz, stop, dt); }
-  if (u.crossV == null) { let best = null, bd = 1e9; for (const [c] of lanesFor(u)) { const d = Math.abs(uv - c) + Math.abs(tv - c) + (c === u.lane ? -1.5 : 0); if (d < bd) { bd = d; best = c; } } u.crossV = best; }
+  // 目標在河中間（橋上的大蛋）：先走到自己這邊的過河口，再直接走上去（以前會在岸邊進進出出）
+  if (Math.abs(tu) < RW + .15) { if (crossing) { u.atA = false; return stepToward(u, tx, tz, stop, dt); }
+    if (u.crossV == null) { let best = null, bd = 1e9; for (const [c] of lanesFor(u)) { const d = Math.abs(tv - c) * 2 + Math.abs(uv - c); if (d < bd) { bd = d; best = c; } } u.crossV = best; }
+    const [ax, az] = P((Math.sign(uu) || 1) * (RW + .7), u.crossV); if (!u.atA && Math.hypot(u.x - ax, u.z - az) > .45) { stepToward(u, ax, az, .3, dt); return false; }
+    u.atA = true; return stepToward(u, tx, tz, stop, dt); }
+  if (!crossing && !needs) { u.crossV = null; u.atA = false; return stepToward(u, tx, tz, stop, dt); }
+  if (u.crossV == null) { let best = null, bd = 1e9; for (const [c] of lanesFor(u)) { const crowd = S.units.filter(o => o !== u && !o.dead && o.team === u.team && o.crossV === c).length; const d = Math.abs(uv - c) + Math.abs(tv - c) * .25 + (c === u.lane ? -3 : 0) + crowd * .8; if (d < bd) { bd = d; best = c; } } u.crossV = best; }
   const lv = u.crossV, sd = Math.sign(tu) || (u.team === 0 ? 1 : -1);
-  if (crossing) { const [ex, ez] = P(sd * (RW + .9), lv); stepToward(u, ex, ez, .2, dt); if (Math.abs(UV(u.x, u.z)[0]) >= RW + .8) u.crossV = null; return false; }
-  const [ax, az] = P(-sd * (RW + .7), lv); if (Math.hypot(u.x - ax, u.z - az) > .45) { stepToward(u, ax, az, .3, dt); return false; }
+  if (crossing) { const [ex, ez] = P(sd * (RW + .9), lv); stepToward(u, ex, ez, .2, dt); if (Math.abs(UV(u.x, u.z)[0]) >= RW + .8) { u.crossV = null; u.atA = false; } return false; }
+  // 先走到過河口前面；走到了就記住（以前一離開 0.45 的圈圈就又走回去，在岸邊來回抖＝卡住）
+  const [ax, az] = P(-sd * (RW + .7), lv); if (u.atA && Math.hypot(u.x - ax, u.z - az) > 1.6) u.atA = false; if (!u.atA && Math.hypot(u.x - ax, u.z - az) > .45) { stepToward(u, ax, az, .3, dt); return false; }
+  u.atA = true;
   const [ex, ez] = P(sd * (RW + .9), lv); stepToward(u, ex, ez, .2, dt); return false;
 }
 const faceTo = (u, x, z) => { u.face = Math.atan2(z - u.z, x - u.x); };
@@ -705,7 +724,7 @@ addEventListener('pointerup', e => { if (!DRAG || e.pointerId !== DRAG.id) retur
   const g = groundAt(e.clientX, e.clientY - (d.type === 'unit' ? 30 : 0));
   if (d.type === 'card') { if (!d.moved) { S.sel = S.sel === d.i ? null : d.i; if (S.sel !== null && S.egg[0] < CARDS[S.hand[0][d.i]].cost) toast(`蛋不夠，要 ${CARDS[S.hand[0][d.i]].cost} 顆`); updHand(); return; }
     if (!overDock(e.clientY) && g) { const c = CARDS[S.hand[0][d.i]]; if (S.egg[0] < c.cost) toast(`蛋不夠，要 ${c.cost} 顆（現在 ${Math.floor(S.egg[0])} 顆）`); else playCard(0, d.i, g.x, g.z); } updHand(); return; }
-  if (d.type === 'newprop') { if (!overDock(e.clientY) && g && propOk(0, g.x, g.z)) { addProp(0, d.prop, g.x, g.z); S.tray[d.prop]--; updTray(); } else if (d.moved) toast('要擺在你這半邊、不能太靠近巢或別的東西'); return; }
+  if (d.type === 'newprop') { if (!overDock(e.clientY) && g && propOk(0, g.x, g.z, null, d.prop)) { addProp(0, d.prop, g.x, g.z); S.tray[d.prop]--; updTray(); } else if (d.moved) toast('要擺在你這半邊、不能太靠近巢或別的東西'); return; }
   if (d.type === 'prop') { if (!propOk(0, d.p.x, d.p.z, d.p)) { moveProp(d.p, d.ox, d.oz); if (d.moved) toast('放不下，擺回原位'); } return; }
   if (d.type === 'unit') { const u = d.u; u.held = false; if (u.dead) return;
     if (!d.moved || !ownHalf(u.x, u.z)) { u.x = d.ox; u.z = d.oz; if (d.moved) toast('只能放在你這半邊'); return; }
