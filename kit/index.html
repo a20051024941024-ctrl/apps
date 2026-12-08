@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小遊戲共用套件 Kit</title>
+<meta name="description" content="返回鍵、轉直、提示、存檔、音效：每個小遊戲都要的東西，包成一包。">
+<style>
+:root{--bg:#f7f5f0;--fg:#1d2330;--muted:#5b6475;--line:#dcd6c8;--card:#fff;--acc:#b8322a;--code:#22262e;--codefg:#e8e6df}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--fg:#e9e6de;--muted:#a7adb8;--line:#2c323b;--card:#1c2027;--acc:#ff7a66;--code:#0d0f12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin:34px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
+p{margin:6px 0}.muted{color:var(--muted)}
+pre{background:var(--code);color:var(--codefg);padding:12px 14px;border-radius:10px;overflow-x:auto;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);padding:0 4px;border-radius:4px}
+pre code{background:none;border:0;padding:0;color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{font:600 15px system-ui,sans-serif;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-height:44px}
+button:active{transform:scale(.97)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.tag{display:inline-block;background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+</style></head>
+<body><main>
+<h1>小遊戲共用套件 Kit <span class="tag">v1</span></h1>
+<p class="muted">每個小遊戲都要的東西：返回鍵、直的畫面、小提示、存檔、音效。以前每個遊戲各寫一次，現在包成一包，改一次全部一起更新。</p>
+
+<h2>1. 裝上去</h2>
+<p>在遊戲的程式前面加一行：</p>
+<pre><code>&lt;script src="https://a20051024941024-ctrl.github.io/apps/kit/v1/kit.js"&gt;&lt;/script&gt;</code></pre>
+<p>同一個 apps 網站裡的遊戲可以寫短一點：<code>../kit/v1/kit.js</code>。之後就能用 <code>Kit</code>。</p>
+
+<h2>2. 返回鍵 <code>Kit.back</code></h2>
+<p>照做 App 的固定規則：先關打開的視窗 → 回首頁 → 首頁再按一次才離開。</p>
+<pre><code>Kit.back.init({ isHome: () =&gt; 在首頁嗎, goHome: 回首頁的函式 });
+
+function openBag() { 顯示背包; Kit.back.open(closeBag); }
+function closeBag() { 藏起背包; Kit.back.close(closeBag); }  // 按 × 關也要呼叫</code></pre>
+<div class="row"><button id="dOpen" type="button">打開一個假視窗</button><span id="dState" class="muted" style="align-self:center">現在沒有打開的視窗</span></div>
+
+<h2>3. 直的畫面 <code>Kit.portrait()</code></h2>
+<p>Android 第一次點畫面就全螢幕＋鎖直；橫的時候蓋一層「請轉直」，有「點我自動轉直的」按鈕；iPhone 會提示關掉螢幕方向鎖定。顏色可以換：</p>
+<pre><code>Kit.portrait({ bg: '#0f1818', fg: '#ece5d3' });</code></pre>
+<p class="muted">manifest 裡的 <code>"orientation": "portrait"</code> 還是要自己寫。</p>
+
+<h2>4. 小提示 <code>Kit.toast()</code></h2>
+<pre><code>Kit.toast('存好了');
+Kit.toastStyle({ bottom: '200px', background: '#fff', color: '#000' });  // 想換位置、顏色</code></pre>
+<div class="row"><button id="dToast" type="button">跳一個提示</button></div>
+
+<h2>5. 存檔 <code>Kit.store()</code></h2>
+<p>localStorage 包一層：手機不給存、存滿、資料壞掉，都不會讓遊戲當掉。</p>
+<pre><code>const save = Kit.store('dino');     // 名稱會變成 dino.xxx
+save.set('best', 12);
+save.get('best', 0);                // 沒有就給 0
+save.del('best');</code></pre>
+<div class="row"><button id="dSave" type="button">存一次（這頁按了幾次）</button></div>
+
+<h2>6. 聲音 <code>Kit.sound</code></h2>
+<p>全部用程式合成，不用音檔，沒有版權問題。手機要先點一下畫面才會有聲音（套件會自己處理）。</p>
+<pre><code>const snd = Kit.sound.init({ key: 'dino' });   // 開關記在 dino.snd
+snd.toggle();                 // 開／關
+snd.pluck(440);               // 撥弦（古琴、吉他）
+snd.noise(.2, .3, 2400, 700); // 雜音掃過（毛筆、風、揮刀）
+snd.drum(.8, 70);             // 鼓、打中
+snd.beep(880);                // 嗶
+snd.PENT                      // 五聲音階，拿來配旋律
+snd.speak('白日依山盡');       // 手機有中文語音就念出來</code></pre>
+<div class="row">
+<button type="button" data-s="pluck">撥弦</button><button type="button" data-s="melody">一段旋律</button><button type="button" data-s="brush">毛筆</button><button type="button" data-s="drum">鼓</button><button type="button" data-s="beep">嗶</button><button type="button" data-s="speak">念一句詩</button><button type="button" id="dSnd">聲音：開</button>
+</div>
+
+<h2>版本規則</h2>
+<table>
+<tr><th>做什麼</th><th>放哪裡</th></tr>
+<tr><td>修 bug、加新功能（舊的用法不變）</td><td>直接改 <code>v1/kit.js</code>，所有遊戲一起更新</td></tr>
+<tr><td>要改舊的用法（會讓舊遊戲壞掉）</td><td>開 <code>v2/</code> 資料夾，舊遊戲繼續用 v1</td></tr>
+</table>
+
+<h2>目前用這個套件的遊戲</h2>
+<p>詩詞鬥法（poem）。其他遊戲之後改到哪個，再補在這裡。</p>
+</main>
+<script src="v1/kit.js"></script>
+<script>
+const snd = Kit.sound.init({ key: 'kitdemo' }), save = Kit.store('kitdemo');
+Kit.portrait();
+Kit.back.init({ isHome: () => true, goHome() {} });
+const st = document.getElementById('dState');
+function closeFake() { Kit.back.close(closeFake); st.textContent = '視窗關掉了'; }
+document.getElementById('dOpen').onclick = () => { Kit.back.open(closeFake); st.textContent = '打開了：現在按手機返回鍵，會先關掉它'; };
+document.getElementById('dToast').onclick = () => Kit.toast('這是一個提示');
+document.getElementById('dSave').onclick = () => { const n = save.get('n', 0) + 1; save.set('n', n); Kit.toast(`這頁存了 ${n} 次（重新整理還在）`); };
+const lab = () => document.getElementById('dSnd').textContent = '聲音：' + (snd.on ? '開' : '關'); lab();
+document.getElementById('dSnd').onclick = () => { snd.toggle(); lab(); };
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, P = snd.PENT;
+  if (k === 'pluck') snd.pluck(P[5]); if (k === 'melody') [5, 7, 8, 10, 8, 7, 5].forEach((i, n) => snd.pluck(P[i], .25, n * .22));
+  if (k === 'brush') snd.noise(.18, .3, 2400, 700, 1.2); if (k === 'drum') snd.drum(.9, 70); if (k === 'beep') snd.beep(880); if (k === 'speak') snd.speak('白日依山盡，黃河入海流'); });
+</script>
+</body></html>

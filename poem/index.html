@@ -42,10 +42,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--dark);color:var(
 #book h2{margin:0 0 8px;font-size:22px}#book .list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
 #book .it{padding:8px 0;border-bottom:1px dashed #3a4a46}#book .it b{letter-spacing:.08em}#book .it small{display:block;color:#a99f88}
 #book .it.no{color:#5d6863}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 270px);transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:8px 14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;z-index:50;pointer-events:none;white-space:nowrap}
-#rot{display:none;position:fixed;inset:0;z-index:99;background:var(--dark);color:var(--paper);flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
-@media (orientation:landscape) and (max-height:520px){#rot{display:flex}}
-</style></head>
+@media (orientation:landscape) and (max-height:520px){</style></head>
 <body>
 <div id="app">
   <div class="hud"><span class="nm" id="foeNm">對手</span><div class="bar"><b id="foeB"></b><i id="foeS"></i></div><span class="hp" id="foeHp">100</span><button id="snd">聲音 開</button></div>
@@ -60,8 +57,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--dark);color:var(
   </div>
   <div id="book"><h2>詩集 <small id="bookN" style="font-size:14px;color:#a99f88"></small></h2><div class="list" id="bookL"></div><button class="big" id="bBookX" style="margin-top:10px">回去</button></div>
 </div>
-<div id="toast"></div>
-<div id="rot"><div style="font-size:22px;font-weight:900">請把手機轉直的</div><button class="big alt" id="bRot">點我自動轉直的</button><div style="font-size:13px;opacity:.8">iPhone 不能自動轉：請把控制中心的「螢幕方向鎖定」打開</div></div>
+<script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
 // ================= 詩（都是古人寫的，沒有版權問題） =================
@@ -131,24 +127,18 @@ const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-let toastT = 0; function toast(s) { const t = $('toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, 1800); }
-const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+// 共用套件 Kit（../kit/v1/kit.js）：提示、存檔、聲音、返回鍵、轉直
+const toast = m => Kit.toast(m);
+const store = Kit.store();   // 沒有前綴：沿用原本的存檔名稱 poem.seen、poem.best
 let seen = new Set(store.get('poem.seen', []));
 let best = store.get('poem.best', 0);
 const sleep = ms => new Promise(r => setTimeout(r, ms * (window.__fast ? .02 : 1)));
 
 // ================= 聲音：古琴撥弦、毛筆、鼓、打中（全部用程式合成，沒有用別人的音檔） =================
-const AU = { ctx: null, on: store.get('poem.snd', true), cache: {}, bgmT: 0 };
-function ac() { if (!AU.ctx) { try { AU.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AU.ctx.state === 'suspended') AU.ctx.resume(); return AU.ctx; }
-// 撥弦（Karplus-Strong）：先算好存起來
-function strBuf(f) { const k = Math.round(f); if (AU.cache[k]) return AU.cache[k]; const c = ac(), sr = c.sampleRate, n = Math.floor(sr * 2.2), b = c.createBuffer(1, n, sr), y = b.getChannelData(0), D = Math.floor(sr / f);
-  for (let i = 0; i < D; i++) y[i] = Math.random() * 2 - 1; for (let i = D; i < n; i++) y[i] = .4985 * (y[i - D] + y[i - D - 1 < 0 ? 0 : i - D - 1]);
-  return AU.cache[k] = b; }
-function pluck(f, vol = .3, when = 0) { if (!AU.on) return; const c = ac(); if (!c) return; const s = c.createBufferSource(), g = c.createGain(), lp = c.createBiquadFilter(); s.buffer = strBuf(f); lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.value = vol; s.connect(lp).connect(g).connect(c.destination); s.start(c.currentTime + when); }
-function noise(dur, vol, f0, f1, q = 1, when = 0) { if (!AU.on) return; const c = ac(); if (!c) return; const n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0, c.currentTime + when); bp.frequency.exponentialRampToValueAtTime(f1, c.currentTime + when + dur); g.gain.value = vol; s.connect(bp).connect(g).connect(c.destination); s.start(c.currentTime + when); }
-function drum(vol = .8, f = 90, when = 0) { if (!AU.on) return; const c = ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + .35); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .55); noise(.08, vol * .4, 900, 300, .7, when); }
-const PENT = [146.8, 164.8, 185, 220, 246.9, 293.7, 329.6, 370, 440, 493.9, 587.3];
+const SND = Kit.sound.init({ key: 'poem' });   // 開關存在 poem.snd（跟以前一樣）
+const AU = { get on() { return SND.on; }, bgmT: 0 };
+const ac = () => SND.ac(), pluck = SND.pluck, noise = SND.noise, drum = SND.drum;
+const PENT = SND.PENT;
 const SFX = {
   brush() { noise(.16, .22, 2400, 700, 1.2); },
   char(i) { pluck(PENT[4 + (i * 2) % 6], .22); },
@@ -163,9 +153,9 @@ const SFX = {
 function bgm() { clearTimeout(AU.bgmT); if (AU.on && S) { const base = pick([0, 2, 3]); pluck(PENT[base] / 2, .16); if (Math.random() < .6) pluck(PENT[base + pick([2, 4])] / 2, .1, .6); }
   AU.bgmT = setTimeout(bgm, rnd(2600, 4200)); }
 // 念詩：手機有中文語音就用（沒有就算了）
-function speak(t) { if (!AU.on || window.__fast) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = .82; u.pitch = .85; const v = speechSynthesis.getVoices().find(v => /zh[-_]TW|zh-Hant|cmn-Hant/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^zh/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+function speak(t) { if (!window.__fast) SND.speak(t, { rate: .82, pitch: .85 }); }
 function sndLabel() { $('snd').textContent = AU.on ? '聲音 開' : '聲音 關'; }
-$('snd').onclick = () => { AU.on = !AU.on; store.set('poem.snd', AU.on); sndLabel(); if (!AU.on) try { speechSynthesis.cancel(); } catch (e) {} else ac(); }; sndLabel();
+$('snd').onclick = () => { SND.toggle(); sndLabel(); if (!SND.on) try { speechSynthesis.cancel(); } catch (e) {} }; sndLabel();
 
 // ================= 狀態 =================
 let S = null;
@@ -467,21 +457,14 @@ function goHome() { if (S) S.run = -1; S = null; LINES = []; FXS = []; $('title'
 $('bStart').onclick = () => { ac(); $('title').style.display = 'none'; size(); newGame(0); };
 function openBook() { const L = $('bookL'); $('bookN').textContent = `收了 ${seen.size} / ${POEMS.length} 首`;
   L.innerHTML = POEMS.map(p => seen.has(p.id) ? `<div class="it"><b>${p.a}，${p.b}。</b><small>${p.w}・${p.m}</small></div>` : `<div class="it no"><b>${p.a}，${'？'.repeat(p.b.length)}。</b><small>接對或念完整句就會收進來</small></div>`).join('');
-  $('book').style.display = 'flex'; history.pushState({ p: 'book' }, ''); }
-$('bBook').onclick = openBook; $('bBookX').onclick = () => history.back();
-// 返回鍵：先關詩集 → 打到一半回首頁 → 首頁再按一次才離開
-history.replaceState({ p: 'base' }, ''); history.pushState({ p: 'top' }, ''); let backAt = 0;
-addEventListener('popstate', () => {
-  if ($('book').style.display === 'flex') { $('book').style.display = 'none'; return; }
-  if (S) { goHome(); history.pushState({ p: 'top' }, ''); return; }
-  if (Date.now() - backAt < 2000) { history.back(); return; }
-  backAt = Date.now(); toast('再按一次返回鍵離開'); history.pushState({ p: 'top' }, '');
-});
-const isAndroid = /Android/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
-async function lockPortrait() { try { if (!document.fullscreenElement && !standalone) await document.documentElement.requestFullscreen(); await screen.orientation.lock('portrait'); } catch (e) { try { if (document.fullscreenElement && !standalone) await document.exitFullscreen(); } catch (e2) {} } }
-addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); ac(); if (isAndroid) lockPortrait(); }, { once: true });
-$('bRot').onclick = lockPortrait;
-try { speechSynthesis.getVoices(); } catch (e) {}
+  $('book').style.display = 'flex'; Kit.back.open(closeBook); }
+function closeBook() { $('book').style.display = 'none'; Kit.back.close(closeBook); }
+$('bBook').onclick = openBook; $('bBookX').onclick = closeBook;
+// 返回鍵：先關詩集 → 打到一半回首頁 → 首頁再按一次才離開（套件做）
+Kit.back.init({ isHome: () => !S, goHome });
+Kit.portrait({ bg: '#0f1818', fg: '#ece5d3' });
+Kit.toastStyle({ bottom: 'calc(env(safe-area-inset-bottom) + 270px)', background: '#ece5d3', color: '#121414', borderRadius: '0' });
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__poem = { get S() { return S; }, POEMS, FX, newGame, goHome, get LINES() { return LINES; }, writeLine, strike };
 </script>
