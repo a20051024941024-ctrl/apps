@@ -73,7 +73,7 @@ textarea{min-height:90px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 'use strict';
-const VER = '1796628682';
+const VER = '1796749100';
 const chkVer = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('st_reload_' + v)) { sessionStorage.setItem('st_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 chkVer(); document.addEventListener('visibilitychange', () => { if (!document.hidden) chkVer(); });   /* 切回 App 時也檢查有沒有新版 */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -160,8 +160,8 @@ const HEAD1 = `請參考我附的阿桌角色圖，畫同一個角色（髮型�
 只畫一個阿桌，置中，背景純白，不要畫任何文字、對話框。
 阿桌穿白襯衫、黑背心、紅色蝴蝶結領結、黑長褲，袖子放下來。皮膚是淡淡的蜜桃膚色，跟角色圖一樣，不要太白。托盤一律是深咖啡色的圓形防滑托盤：很薄很平，邊緣一圈矮矮的小邊，表面有細細的防滑紋路，不是銀色、不是金屬的。沒有戴耳機、沒有麥克風、胸前沒有名牌。
 頭擺正、臉正對前面，不要歪頭，不要畫眉毛。兩隻眼睛左右對稱、一樣大、一樣高。`;
-const newSet = title => ({ kind: 'sticker', id: 'st_' + uid(), title, chars: '阿桌', head2: HEAD2, head1: HEAD1, main: 0, at: Date.now(),
-  groups: Array.from({ length: 6 }, (_, g) => ({ name: `第 ${g + 1} 張`, slots: Array.from({ length: 4 }, (_, i) => ({ t: '', c: COLS[(g * 4 + i) % COLS.length], d: '', img: null, q: -1, hist: [] })) })) });
+const newSet = (title, count = 24) => ({ kind: 'sticker', id: 'st_' + uid(), title, chars: '阿桌', head2: HEAD2, head1: HEAD1, main: 0, at: Date.now(),
+  groups: Array.from({ length: count / 4 }, (_, g) => ({ name: `第 ${g + 1} 張`, slots: Array.from({ length: 4 }, (_, i) => ({ t: '', c: COLS[(g * 4 + i) % COLS.length], d: '', img: null, q: -1, hist: [] })) })) });
 
 /* ---------- 畫面 ---------- */
 const V = { view: 'home', gi: 0, si: 0 };
@@ -169,16 +169,16 @@ function setHead(t, back) { $('#ttl').textContent = t; $('#back').hidden = !back
 function go(view, o = {}) { Object.assign(V, { view }, o); history.pushState({ v: view }, ''); render(); scrollTo(0, 0); }
 function render() { if (V.view === 'set' && SET) return setView(); if (V.view === 'slot' && SET) return slotView(); V.view = 'home'; home(); }
 function home() { setHead('貼圖集', false);
-  let h = `<div class="card small muted">一組貼圖一頁。點一格看提示詞、放圖；圖會自動去白底、加字。24 格都好了，一鍵下載 LINE 上架用的檔案。</div>`;
-  for (const s of SETS.slice().sort((a, b) => b.at - a.at)) { const n = all(s).filter(x => x.img).length; h += `<div class="card set" data-set="${s.id}"><div class="th chk"><canvas width="${SW}" height="${SH}" style="width:100%;height:100%" data-main="${s.id}"></canvas></div><div class="t"><b>${esc(s.title)}</b><span class="small muted">${n}/24 張有圖</span><div class="bar"><i style="width:${n / 24 * 100}%"></i></div></div></div>`; }
+  let h = `<div class="card small muted">一組貼圖一頁。點一格看提示詞、放圖；圖會自動去白底、加字。每格都好了，一鍵下載 LINE 上架用的檔案。</div>`;
+  for (const s of SETS.slice().sort((a, b) => b.at - a.at)) { const n = all(s).filter(x => x.img).length; h += `<div class="card set" data-set="${s.id}"><div class="th chk"><canvas width="${SW}" height="${SH}" style="width:100%;height:100%" data-main="${s.id}"></canvas></div><div class="t"><b>${esc(s.title)}</b><span class="small muted">${n}/${all(s).length} 張有圖</span><div class="bar"><i style="width:${n / all(s).length * 100}%"></i></div></div></div>`; }
   h += `<button class="btn full ghost" id="add">＋ 新的一組貼圖</button>`; $('#main').innerHTML = h;
   $$('[data-set]').forEach(el => el.onclick = () => { SET = SETS.find(s => s.id === el.dataset.set); go('set'); });
   $$('[data-main]').forEach(async cv => { const s = SETS.find(x => x.id === cv.dataset.main), sl = all(s)[s.main || 0]; if (!sl || !sl.img) return; drawFit(cv, await art(sl), SW, SH, 10); });
-  $('#add').onclick = () => sheet(`<h2>新的一組貼圖</h2><input type="text" id="nT" placeholder="名字，例如：外場日常 3"><div style="height:10px"></div><button class="btn full" id="nOk">建立</button>`, () => { $('#nOk').onclick = async () => { const t = $('#nT').value.trim(); if (!t) return toast('要取個名字'); SET = newSet(t); SETS.push(SET); saveSet(); closeSheet(); go('set'); }; }); }
+  $('#add').onclick = () => sheet(`<h2>新的一組貼圖</h2><input type="text" id="nT" placeholder="名字，例如：外場日常 3"><div style="height:10px"></div><div class="small muted">幾張（LINE 可以 8／16／24／32／40）</div><select id="nN" style="width:100%;padding:10px;font-size:16px;border-radius:10px"><option value="8">8 張</option><option value="16">16 張</option><option value="24" selected>24 張</option><option value="32">32 張</option><option value="40">40 張</option></select><div style="height:10px"></div><button class="btn full" id="nOk">建立</button>`, () => { $('#nOk').onclick = async () => { const t = $('#nT').value.trim(); if (!t) return toast('要取個名字'); SET = newSet(t, +$('#nN').value || 24); SETS.push(SET); saveSet(); closeSheet(); go('set'); }; }); }
 async function setView() { const s = SET; setHead(s.title, true); const n = all(s).filter(x => x.img).length;
   let h = `<div class="card"><div class="small muted">每一列是一張 2×2 的圖。「複製」拿去生圖，「放 2×2 圖」上傳一次自動切成四格。單獨一格不滿意，點那一格換。</div></div>`;
   s.groups.forEach((g, gi) => { h += `<div class="grp"><div class="gh"><b>${esc(g.name)}</b><button class="btn sm ghost" data-gc="${gi}">📋 複製</button><button class="btn sm" data-gp="${gi}">📷 放 2×2 圖</button></div><div class="g4">${g.slots.map((sl, si) => `<div class="slot chk" data-g="${gi}" data-s="${si}"><canvas width="${SW}" height="${SH}"></canvas>${sl.img ? '' : `<div class="e">${esc(sl.t || '（還沒有字）')}</div>`}<span class="n">${gi * 4 + si + 1}</span></div>`).join('')}</div></div>`; });
-  h += `<button class="btn full ok" id="dl" ${n === 24 ? '' : 'disabled'}>📦 下載 LINE 上傳檔（${n}/24）</button><div style="height:8px"></div><button class="btn full ghost" id="ed">✏️ 改名字、主要圖片、共用的提示詞開頭</button>`;
+  h += `<button class="btn full ok" id="dl" ${n === all(s).length ? '' : 'disabled'}>📦 下載 LINE 上傳檔（${n}/${all(s).length}）</button><div style="height:8px"></div><button class="btn full ghost" id="ed">✏️ 改名字、主要圖片、共用的提示詞開頭</button>`;
   $('#main').innerHTML = h;
   $$('.slot').forEach(async el => { const gi = +el.dataset.g, si = +el.dataset.s, sl = s.groups[gi].slots[si]; el.onclick = () => go('slot', { gi, si }); if (sl.img) drawSticker(el.querySelector('canvas'), await art(sl), sl); });
   $$('[data-gc]').forEach(b => b.onclick = () => copy(pGroup(s, s.groups[+b.dataset.gc])));
@@ -196,7 +196,7 @@ async function slotView() { const s = SET, g = s.groups[V.gi], sl = g.slots[V.si
     <div class="row"><button class="btn" id="one">📷 換一張（單張的圖）</button>${sl.img ? '<button class="btn ghost" id="clr">拿掉圖</button>' : ''}</div>
     ${(sl.hist || []).length ? `<div class="small muted" style="margin-top:8px">之前的圖（點一下換回去）</div><div class="hist" id="hist"></div>` : ''}
     <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><b>這一格要畫什麼</b><button class="btn sm" id="cp1">📋 複製單張提示詞</button></div><div style="height:6px"></div><textarea id="dd">${esc(sl.d)}</textarea><div class="small muted">複製的時候會自動加上共用的開頭；這一列的 2×2 提示詞也會跟著改。</div></div>
-    <div class="row" style="justify-content:space-between"><button class="btn ghost" id="pv" ${no > 1 ? '' : 'disabled'}>← 上一張</button><button class="btn ghost" id="nx" ${no < 24 ? '' : 'disabled'}>下一張 →</button></div>`;
+    <div class="row" style="justify-content:space-between"><button class="btn ghost" id="pv" ${no > 1 ? '' : 'disabled'}>← 上一張</button><button class="btn ghost" id="nx" ${no < all(s).length ? '' : 'disabled'}>下一張 →</button></div>`;
   $('#main').innerHTML = h; const big = $('#big'), redraw = async () => drawSticker(big, await art(sl), sl); redraw();
   $('#tx').oninput = e => { sl.t = e.target.value; redraw(); saveSet(); };
   $$('[data-c]').forEach(b => b.onclick = () => { sl.c = b.dataset.c; $$('[data-c]').forEach(x => x.classList.toggle('on', x === b)); redraw(); saveSet(); });
@@ -213,10 +213,10 @@ function editSet() { const s = SET; sheet(`<h2>這一組的設定</h2><div class
   <div class="small muted">單張提示詞的共用開頭</div><textarea id="e1" style="min-height:130px">${esc(s.head1)}</textarea><div style="height:8px"></div>
   <div class="small muted">每一列的名字（用頓號分開）</div><input type="text" id="eG" value="${esc(s.groups.map(g => g.name).join('、'))}"><div style="height:12px"></div>
   <button class="btn full" id="eOk">存起來</button><div style="height:8px"></div><button class="btn full ghost" id="eDel" style="color:#b00">刪掉這一組</button>`, () => {
-  $('#eOk').onclick = () => { s.title = $('#eT').value.trim() || s.title; s.main = Math.max(0, Math.min(23, (parseInt($('#eM').value) || 1) - 1)); s.head2 = $('#e2').value; s.head1 = $('#e1').value; $('#eG').value.split(/[、,，]/).forEach((n, i) => { if (s.groups[i] && n.trim()) s.groups[i].name = n.trim(); }); saveSet(); closeSheet(); render(); };
+  $('#eOk').onclick = () => { s.title = $('#eT').value.trim() || s.title; s.main = Math.max(0, Math.min(all(s).length - 1, (parseInt($('#eM').value) || 1) - 1)); s.head2 = $('#e2').value; s.head1 = $('#e1').value; $('#eG').value.split(/[、,，]/).forEach((n, i) => { if (s.groups[i] && n.trim()) s.groups[i].name = n.trim(); }); saveSet(); closeSheet(); render(); };
   $('#eDel').onclick = async () => { if (!confirm(`刪掉「${s.title}」？刪了就找不回來`)) return; await rpc('comic_del_ep', { p_id: s.id }).catch(() => {}); SETS = SETS.filter(x => x !== s); SET = null; closeSheet(); V.view = 'home'; render(); }; }); }
 
-/* ---------- 下載 LINE 上傳檔：01～24.png（370×320）、main.png（240×240）、tab.png（96×74） ---------- */
+/* ---------- 下載 LINE 上傳檔：01～24（或 40）.png（370×320）、main.png（240×240）、tab.png（96×74） ---------- */
 async function exportZip() { const s = SET; if (!window.JSZip) return toast('打包工具沒載入，重新整理一次'); toast('打包中…', 20000); await document.fonts.ready;
   const z = new JSZip(), blob = cv => new Promise(r => cv.toBlob(r, 'image/png')), L = all(s);
   for (let i = 0; i < L.length; i++) { const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; drawSticker(cv, await art(L[i]), L[i]); z.file(String(i + 1).padStart(2, '0') + '.png', await blob(cv)); }
