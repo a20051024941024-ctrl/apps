@@ -44,7 +44,7 @@ body.play #pause{display:block}
 <div class="panel" id="home"><div class="card">
   <h1>禁區公寓</h1>
   <p>房租一個月一千，水電全免。<br>房東只說了一句：「晚上記得把門顧好。」</p>
-  <p>你坐在門口，怪物從左邊一路衝過來。<b>點怪物就丟東西打牠</b>，按住不放會一直丟。門被打爛就輸了。打怪賺錢，買新武器、道具、把門換成鐵門。</p>
+  <p>你坐在門口，怪物從左邊一路衝過來。<b>點怪物就丟東西打牠</b>，按住不放會一直丟。門被打爛就輸了。打怪賺錢，變強全靠裝備：買新武器、升級武器、道具、把門換成鐵門。</p>
   <button class="big" id="go">開始</button>
   <div class="sub"><button id="snd"></button></div>
 </div></div>
@@ -73,7 +73,7 @@ body.play #pause{display:block}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796804363';
+const VER = '1796804826';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -117,7 +117,6 @@ const HOME = [
   { id: 'nail', nm: '自動釘槍', ds: () => '每關打到一半，門自己補 5 點', price: () => 160, ok: () => !P.home.nail },
   { id: 'bbq', nm: '頂樓烤肉架', ds: () => '每過一關多 10 元', price: () => 120, ok: () => !P.home.bbq },
 ];
-const LV = [0, 15, 40, 80, 130, 200, 290, 400, 540, 720];  // 經驗門檻；每升一級所有武器 +10% 傷害
 
 // ===== 關卡：每關固定的怪物清單（獨立關卡，打過有星星）=====
 const NLV = 18;
@@ -140,7 +139,7 @@ function levelDef(n) {
 }
 
 // ===== 存檔（進度、錢、武器、道具、家）=====
-const DEF = () => ({ coins: 0, xp: 0, lv: 1, stars: {}, weap: { slipper: 1 }, wlv: { slipper: 1 }, items: { banana: 2, boom: 1, horn: 0 }, door: 0, home: {}, sel: 'slipper' });
+const DEF = () => ({ coins: 0, stars: {}, weap: { slipper: 1 }, wlv: { slipper: 1 }, items: { banana: 2, boom: 1, horn: 0 }, door: 0, home: {}, sel: 'slipper' });
 let P = Object.assign(DEF(), store.get('save', {}));
 const save = () => store.set('save', P);
 
@@ -177,22 +176,17 @@ const sfx = {
 };
 
 // ===== 打擊 =====
-const dmgMul = () => 1 + (P.lv - 1) * 0.1;
-function wstat(id) { const w = WEAP[id], l = P.wlv[id] || 1; return { ...w, dmg: w.dmg * (1 + 0.45 * (l - 1)) * dmgMul(), cd: w.cd * (1 - 0.13 * (l - 1)) }; }
+function wstat(id) { const w = WEAP[id], l = P.wlv[id] || 1; return { ...w, dmg: w.dmg * (1 + 0.45 * (l - 1)), cd: w.cd * (1 - 0.1 * (l - 1)) }; }
 function hurt(m, dmg, kb) {
   if (m.st === 'dead') return;
   m.hp -= dmg; m.flash = 0.1; m.kb += kb;
   S.fx.push({ k: 'num', x: m.x + rnd(-8, 8), y: m.y - m.r * 2 - 10, t: 0, txt: Math.round(dmg * 10) / 10 });
   if (m.hp <= 0) {
     m.st = 'dead'; m.vx = -rnd(250, 450) - kb; m.vy = -rnd(350, 550); m.spin = -rnd(8, 16); m.rot = 0;
-    const c = m.d.coin * (m.boss ? 3 : 1); S.earned += c; S.kills++; gainXp(c);
+    const c = m.d.coin * (m.boss ? 3 : 1); S.earned += c; S.kills++;
     S.fx.push({ k: 'coin', x: m.x, y: m.y - 50, t: 0, txt: '+' + c }); sfx.coin();
     if (m.d.big) { shake = 12; hitstop = 0.12; }
   }
-}
-function gainXp(n) {
-  P.xp += n;
-  while (P.lv < LV.length && P.xp >= LV[P.lv]) { P.lv++; sfx.lvup(); say(`升到 Lv${P.lv}！所有武器更痛了`, 2000); }
 }
 function fire(tx, ty) {
   const id = P.sel, w = wstat(id);
@@ -262,7 +256,7 @@ function update(dt) {
   S.mons = S.mons.filter(m => !m.gone);
   // 阿嬤：門口用電鍋敲
   const gr = S.granny;
-  if (gr) { gr.cd -= dt; gr.sw = Math.max(0, gr.sw - dt); if (gr.cd <= 0) { const tg = S.mons.find(m => m.st !== 'dead' && m.x > DOOR - 140 && !m.d.fly); if (tg) { gr.cd = P.home.tv ? 0.6 : 1.0; gr.sw = 0.25; hurt(tg, 2 * dmgMul(), 120); SND.beep(880, 0.05, 0.12, 'square'); SND.drum(0.3, 200); } } }
+  if (gr) { gr.cd -= dt; gr.sw = Math.max(0, gr.sw - dt); if (gr.cd <= 0) { const tg = S.mons.find(m => m.st !== 'dead' && m.x > DOOR - 140 && !m.d.fly); if (tg) { gr.cd = P.home.tv ? 0.6 : 1.0; gr.sw = 0.25; hurt(tg, 2, 120); SND.beep(880, 0.05, 0.12, 'square'); SND.drum(0.3, 200); } } }
   // 捕蚊燈
   if (P.home.zap) { S.zapT -= dt; if (S.zapT <= 0) { const tg = S.mons.find(m => m.st !== 'dead' && m.x > DOOR - 170); if (tg) { S.zapT = 1.5; hurt(tg, 2, 60); sfx.zap(); S.fx.push({ k: 'zap', x: tg.x, y: tg.y - tg.r, t: 0 }); } } }
   // 自動釘槍
@@ -282,7 +276,7 @@ function finish(win) {
   if (win) { P.stars[n] = Math.max(P.stars[n] || 0, stars); }
   save();
   $('rsT').textContent = win ? `第 ${n} 關過關！${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}` : '門被打爛了……';
-  $('rsP').innerHTML = (win ? `門還剩 ${S.door.hp}/${S.door.max}。` : '怪物衝進去把冰箱吃光了。房東：「我不是說要顧好門嗎。」<br>') + `打飛 ${S.kills} 隻，${win ? '賺到' : '撿回一半，'} <b>${earned}</b> 元（現在 ${P.coins} 元）。Lv${P.lv}` + (win && n === 3 && !P.home.tv ? '<br><b>下一關開始，電鍋阿嬤會住進來幫你顧門！</b>' : '');
+  $('rsP').innerHTML = (win ? `門還剩 ${S.door.hp}/${S.door.max}。` : '怪物衝進去把冰箱吃光了。房東：「我不是說要顧好門嗎。」<br>') + `打飛 ${S.kills} 隻，${win ? '賺到' : '撿回一半，'} <b>${earned}</b> 元（現在 ${P.coins} 元）。` + (win && n === 3 && !P.home.tv ? '<br><b>下一關開始，電鍋阿嬤會住進來幫你顧門！</b>' : '');
   const next = win && n < NLV;
   $('rsNext').textContent = next ? `下一關（第 ${n + 1} 關）` : (win ? '全部過關了！回選關卡' : '再打一次');
   $('rsNext').onclick = () => next ? startLevel(n + 1) : win ? openMap() : startLevel(n);
@@ -299,22 +293,22 @@ function setMode(m) {
 function openMap() {
   const unlocked = n => n === 1 || P.stars[n - 1];
   let total = 0; for (const k in P.stars) total += P.stars[k];
-  $('mapInfo').textContent = `⭐${total}　💰${P.coins}　Lv${P.lv}`;
+  $('mapInfo').textContent = `⭐${total}　💰${P.coins}`;
   $('lvGrid').innerHTML = Array.from({ length: NLV }, (_, i) => { const n = i + 1, s = P.stars[n] || 0; return `<button data-n="${n}" class="${n % 6 === 0 ? 'boss' : ''}" ${unlocked(n) ? '' : 'disabled'}>${unlocked(n) ? n : '🔒'}<small>${unlocked(n) ? ('★'.repeat(s) + '☆'.repeat(3 - s)) : ''}</small></button>`; }).join('');
   for (const b of $('lvGrid').querySelectorAll('button')) b.onclick = () => startLevel(+b.dataset.n);
   setMode('map');
 }
 function openShop() { setMode('shop'); drawShop(); }
 function drawShop() {
-  $('shopInfo').textContent = `💰${P.coins}　Lv${P.lv}`;
+  $('shopInfo').textContent = `💰${P.coins}`;
   for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
   let h = '';
   if (tab === 'weap') {
     h = Object.entries(WEAP).map(([id, w]) => {
       const has = P.weap[id], l = P.wlv[id] || 1, up = 60 + l * 70 + w.price * 0.3 | 0;
-      const btn = !has ? `<button data-bw="${id}" ${P.coins < w.price ? 'disabled' : ''}>買 $${w.price}</button>` : l < 4 ? `<button data-uw="${id}" ${P.coins < up ? 'disabled' : ''}>升到 ${l + 1} 級 $${up}</button>` : '<button disabled>滿級</button>';
+      const btn = !has ? `<button data-bw="${id}" ${P.coins < w.price ? 'disabled' : ''}>買 $${w.price}</button>` : l < 5 ? `<button data-uw="${id}" ${P.coins < up ? 'disabled' : ''}>升到 ${l + 1} 級 $${up}</button>` : '<button disabled>滿級</button>';
       return `<div class="row"><span class="nm">${w.ic} ${w.nm}${has ? ` <small>${l}級</small>` : ''}</span><span class="ds">${w.ds}</span>${btn}</div>`;
-    }).join('') + '<p style="margin:6px 0 0">升級：每級傷害 +45%、丟得更快。戰鬥中按左下角換武器。</p>';
+    }).join('') + '<p style="margin:6px 0 0">沒有等級，變強全靠裝備：每把武器可以升到 5 級（每級傷害 +45%、丟得更快）。戰鬥中按左下角換武器。</p>';
   } else if (tab === 'item') {
     h = Object.entries(ITEM).map(([id, it]) => `<div class="row"><span class="nm">${it.ic} ${it.nm} <small>×${P.items[id] || 0}</small></span><span class="ds">${it.ds}</span><button data-bi="${id}" ${P.coins < it.price ? 'disabled' : ''}>買 $${it.price}</button></div>`).join('') + '<p style="margin:6px 0 0">道具用完就沒了，戰鬥中按右下角使用。</p>';
   } else {
@@ -467,7 +461,7 @@ function drawFx() {
 function drawHud() {
   g.textAlign = 'left'; g.font = '900 20px system-ui'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; g.fillStyle = '#fff';
   const left = S.spawns.length + S.mons.filter(m => m.st !== 'dead').length;
-  const t = `第 ${S.n} 關　剩 ${left} 隻　💰${P.coins}+${S.earned}　Lv${P.lv}`;
+  const t = `第 ${S.n} 關　剩 ${left} 隻　💰${P.coins}+${S.earned}`;
   g.strokeText(t, 16, 30); g.fillText(t, 16, 30);
   // 門的血條
   const k = S.door.hp / S.door.max; g.fillStyle = 'rgba(0,0,0,.55)'; rr(16, 42, 260, 16, 8); g.fill();
