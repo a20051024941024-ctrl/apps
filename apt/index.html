@@ -33,6 +33,9 @@ body.play .bar{display:flex}
 .lv button:disabled{background:#d8cfc0;color:#9a8f80}
 .lv button.boss{background:#e0533a;color:#fff}.lv button.boss small{color:#ffe0a0}
 .top{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:15px}
+/* 按鈕按下去會縮一下，放開彈回來 */
+button{transition:transform .28s cubic-bezier(.3,1.8,.5,1),filter .12s}
+button:not(:disabled):active,button.press{transform:scale(.9);filter:brightness(.92);transition:transform .06s ease-out,filter .06s}
 #say{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 46px);transform:translateX(-50%);z-index:6;background:rgba(255,248,236,.95);border-radius:14px;padding:8px 14px;font-weight:800;font-size:15px;display:none;max-width:80vw;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.3)}
 #pause{position:fixed;z-index:6;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px);width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,250,240,.3);color:#fff;font:900 18px system-ui;display:none}
 body.play #pause{display:block}
@@ -91,7 +94,7 @@ body.play #pause{display:block}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796826386';
+const VER = '1796826468';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -532,6 +535,7 @@ function drawShop() {
 function buildBars() {
   $('weap').innerHTML = Object.keys(WEAP).filter(id => P.weap[id]).map(id => `<button class="wb ${P.sel === id ? 'on' : ''}" data-w="${id}"><i>${WEAP[id].ic}</i>${WEAP[id].nm}</button>`).join('');
   $('items').innerHTML = Object.keys(ITEM).map(id => `<button class="wb ${aimItem === id ? 'on' : ''}" data-i="${id}" ${P.items[id] ? '' : 'disabled'}><b>${P.items[id] || 0}</b><i>${ITEM[id].ic}</i>${ITEM[id].nm}</button>`).join('');
+  if (typeof pressKey !== 'undefined' && pressKey) { const pb = document.querySelector(`[data-w="${pressKey}"],[data-i="${pressKey}"]`); if (pb) pb.classList.add('press'); }
   for (const b of $('weap').querySelectorAll('button')) b.onpointerdown = e => { e.stopPropagation(); P.sel = b.dataset.w; aimItem = null; save(); buildBars(); SND.beep(600, 0.04, 0.08, 'triangle'); };
   for (const b of $('items').querySelectorAll('button')) b.onpointerdown = e => { e.stopPropagation(); const id = b.dataset.i; if (!P.items[id]) return; if (ITEM[id].aim) { aimItem = aimItem === id ? null : id; buildBars(); if (aimItem) say(`點畫面，${ITEM[id].nm}丟到那裡`, 1400); } else useItem(id); };
 }
@@ -787,6 +791,9 @@ Kit.back.init({
   goHome: () => { if (mode === 'play') { ptr.down = false; setMode('paused'); } else if (mode === 'paused') setMode('play'); else if (mode === 'shop' || mode === 'result' || mode === 'nickP' || mode === 'daily') openMap(); else if (mode === 'coop') { CO.leave(); openMap(); } else setMode('home'); },
 });
 Kit.landscape({ bg: '#23202b', fg: '#fff8ec' });
+// 手機上 :active 有時不會亮，自己加一個 press 狀態
+let pressKey = null;
+addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest('button'); if (t && !t.disabled) { t.classList.add('press'); pressKey = t.dataset.w || t.dataset.i || null; const off = () => { pressKey = null; for (const b of document.querySelectorAll('button.press')) b.classList.remove('press'); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); } }, true);
 setMode('home'); requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (P.nick) NET.login();
