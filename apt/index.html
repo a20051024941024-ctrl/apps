@@ -74,7 +74,7 @@ body.map #mapbar{display:flex}
   <p id="acP"></p>
   <div class="tabs"><button data-ac="login">我有帳號，登入</button><button data-ac="new">第一次玩，註冊</button></div>
   <input id="acName" maxlength="12" autocomplete="username" placeholder="名稱（2～12 個字）" style="width:100%;font:800 17px system-ui;padding:9px 12px;border-radius:12px;border:3px solid #2a1d14;touch-action:auto;margin-bottom:6px">
-  <input id="acPw" type="password" autocomplete="current-password" placeholder="密碼（至少 6 個字）" style="width:100%;font:800 17px system-ui;padding:9px 12px;border-radius:12px;border:3px solid #2a1d14;touch-action:auto">
+  <div style="position:relative"><input id="acPw" type="password" autocomplete="current-password" placeholder="密碼（至少 6 個字）" style="width:100%;font:800 17px system-ui;padding:9px 92px 9px 12px;border-radius:12px;border:3px solid #2a1d14;touch-action:auto"><button id="acEye" type="button" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:2px solid #2a1d14;border-radius:9px;background:#e8d8b8;font:900 14px system-ui;padding:5px 8px">👁 顯示</button></div>
   <button class="big" id="acGo">登入</button>
   <div class="sub"><button id="acSkip"></button></div>
 </div></div>
@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796830123';
+const VER = '1796830238';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -1114,23 +1114,24 @@ function openAcc() {
   setMode('nickP');
   if (NET.ok && NET.user) {
     $('acT').textContent = '帳號'; $('acP').innerHTML = `目前登入：<b>${esc(P.nick || '')}</b>。進度會自動存到雲端，換手機用同一組名稱和密碼登入就找得回來。`;
-    for (const id of ['acName', 'acPw', 'acGo']) $(id).style.display = 'none'; document.querySelector('#nickP .tabs').style.display = 'none';
+    for (const id of ['acName', 'acPw', 'acGo', 'acEye']) $(id).style.display = 'none'; document.querySelector('#nickP .tabs').style.display = 'none';
     $('acSkip').textContent = '登出'; $('acSkip').onclick = async () => { await NET.logout(); say('登出了，進度還留在這支手機', 1800); openAcc(); };
     return;
   }
   $('acT').textContent = '登入'; $('acP').innerHTML = '用<b>名稱＋密碼</b>登入，換手機也找得回進度。名稱也是跟朋友一起打時對方看到的名字。不用 Email。';
-  for (const id of ['acName', 'acPw', 'acGo']) $(id).style.display = ''; document.querySelector('#nickP .tabs').style.display = '';
+  for (const id of ['acName', 'acPw', 'acGo', 'acEye']) $(id).style.display = ''; $('acPw').type = 'password'; $('acEye').textContent = '👁 顯示'; document.querySelector('#nickP .tabs').style.display = '';
   for (const b of document.querySelectorAll('[data-ac]')) b.classList.toggle('on', b.dataset.ac === acMode);
   $('acGo').textContent = acMode === 'login' ? '登入' : '註冊並開始';
   if (!$('acName').value && P.nick) $('acName').value = P.nick;
   $('acSkip').textContent = '先不登入（進度只存這支手機）'; $('acSkip').onclick = () => { if (!P.nick) { P.nick = $('acName').value.trim() || '玩家'; save(); } openMap(); };
 }
+$('acEye').onclick = () => { const p = $('acPw'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('acEye').textContent = show ? '🙈 隱藏' : '👁 顯示'; };
 for (const b of document.querySelectorAll('[data-ac]')) b.onclick = () => { acMode = b.dataset.ac; openAcc(); };
 $('acGo').onclick = async () => {
   const name = $('acName').value.trim(), pw = $('acPw').value;
   if (name.length < 2) return say('名稱至少 2 個字', 1500); if (pw.length < 6) return say('密碼至少 6 個字', 1500);
   $('acGo').disabled = true; $('acGo').textContent = '處理中…';
-  try { await NET.account(acMode === 'login', name, pw); say(NET.ok ? (acMode === 'login' ? `歡迎回來，${name}` : `帳號建好了，${name}`) : '登入了（雲端存檔還沒開，先存手機）', 2200); $('acPw').value = ''; openMap(); }
+  try { await NET.account(acMode === 'login', name, pw); say(NET.ok ? (acMode === 'login' ? `歡迎回來，${name}` : `帳號建好了，${name}`) : '登入了（雲端存檔還沒開，先存手機）', 2200); $('acPw').value = ''; $('acPw').type = 'password'; openMap(); }
   catch (e) { const m = String(e && (e.message || e)); say(/Invalid login/i.test(m) ? '名稱或密碼不對' : /already registered|already been registered|exists/i.test(m) ? '這個名稱有人用了，換一個，或改按「登入」' : /noconfirm/.test(m) ? '帳號建好了但還不能登入，請跟作者說' : /fetch|network/i.test(m) ? '連不上，檢查一下網路' : '出了點問題：' + m.slice(0, 40), 3000); }
   finally { $('acGo').disabled = false; $('acGo').textContent = acMode === 'login' ? '登入' : '註冊並開始'; }
 };
