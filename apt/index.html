@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796831060';
+const VER = '1796831517';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -553,7 +553,7 @@ function playTalk(id, done) {
 }
 // 生圖的頭像（有圖就用圖，沒有就用程式畫的）
 const FACEIMG = {};
-for (const [k, f] of Object.entries({ me: 'face-me.png' })) { const im = new Image(); im.onload = () => { FACEIMG[k] = im; }; im.src = f; }
+for (const [k, f] of ['me', 'granny', 'ming', 'ahui', 'gen', 'landlord'].map(k => [k, 'face-' + k + '.png'])) { const im = new Image(); im.onload = () => { FACEIMG[k] = im; }; im.src = f; }
 function drawFace(who) {
   const c = $('face'), q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 200, 200);
   q.fillStyle = who === 'landlord' ? '#3a3a50' : who === 'gen' ? '#8a929a' : who === 'narr' ? '#203a5a' : '#cfe8ff'; q.fillRect(0, 0, 200, 200);
@@ -929,7 +929,7 @@ function drawBoat(b) {
   g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.beginPath(); g.ellipse(b.x, b.y + 8, d.w / 2 + 6, 5, 0, 0, Math.PI); g.stroke();
   if (b.st !== 'sunk' && b.hp < b.max) { const w = Math.min(120, d.w), y = b.y - (b.k === 'ship' ? 175 : 52); ink(2); g.beginPath(); g.rect(b.x - w / 2, y, w, 6); F('rgba(0,0,0,.5)'); g.fillStyle = '#ff5a4a'; g.fillRect(b.x - w / 2 + 1, y + 1, (w - 2) * Math.max(0, b.hp) / b.max, 4); }
 }
-function portraitMini(who) { g.save(); g.scale(0.55, 0.55); portrait(who); g.restore(); }
+function portraitMini(who) { if (FACEIMG[who]) { g.drawImage(FACEIMG[who], -34, -42, 68, 68); return; } g.save(); g.scale(0.55, 0.55); portrait(who); g.restore(); }
 function drawGuy(c, hair, thr, a, spiky) {
   ink(3); g.beginPath(); g.roundRect(-20, -28, 40, 52, 12); F(c);
   g.save(); g.translate(-6, -16); g.rotate(thr ? a : a * 0.3 + Math.PI * 0.6);
