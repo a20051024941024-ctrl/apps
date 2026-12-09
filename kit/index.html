@@ -40,6 +40,7 @@ function closeBag() { 藏起背包; Kit.back.close(closeBag); }  // 按 × 關�
 <p>Android 第一次點畫面就全螢幕＋鎖直；橫的時候蓋一層「請轉直」，有「點我自動轉直的」按鈕；iPhone 會提示關掉螢幕方向鎖定。顏色可以換：</p>
 <pre><code>Kit.portrait({ bg: '#0f1818', fg: '#ece5d3' });</code></pre>
 <p class="muted">manifest 裡的 <code>"orientation": "portrait"</code> 還是要自己寫。</p>
+<p><b>橫的遊戲</b>（1.1 新增）：改用 <code>Kit.landscape({ bg, fg })</code>，直的時候蓋「請轉橫」，Android 第一次點就鎖橫。manifest 寫 <code>"orientation": "landscape"</code>。</p>
 
 <h2>4. 小提示 <code>Kit.toast()</code></h2>
 <pre><code>Kit.toast('存好了');

@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   if (window.Kit) return;
-  const Kit = { version: '1.0.0' };
+  const Kit = { version: '1.1.0' };
   const d = document;
   const onReady = fn => d.body ? fn() : addEventListener('DOMContentLoaded', fn);
   const css = s => onReady(() => { const st = d.createElement('style'); st.textContent = s; d.head.appendChild(st); });
@@ -75,6 +75,26 @@
       r.querySelector('button').onclick = Kit.lockPortrait; d.body.appendChild(r);
     });
     if (o.autoLock !== false) addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); if (isAndroid) Kit.lockPortrait(); }, { once: true });
+  };
+
+  // ================= 橫的畫面（1.1 新增）：Android 第一次點就全螢幕＋鎖橫；直的時候蓋一層「請轉橫」 =================
+  Kit.lockLandscape = async function () {
+    try {
+      if (!d.fullscreenElement && !standalone() && d.documentElement.requestFullscreen) await d.documentElement.requestFullscreen();
+      await screen.orientation.lock('landscape'); return true;
+    } catch (e) { try { if (d.fullscreenElement && !standalone()) await d.exitFullscreen(); } catch (e2) {} return false; }
+  };
+  Kit.landscape = function (o = {}) {
+    const bg = o.bg || '#111', fg = o.fg || '#fff';
+    css(`.kit-rotl{display:none;position:fixed;inset:0;z-index:2147483600;background:${bg};color:${fg};flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;font:16px/1.5 system-ui,sans-serif}
+@media (orientation:portrait) and (max-width:620px){.kit-rotl{display:flex}}
+.kit-rotl b{font-size:22px}.kit-rotl button{font:700 17px system-ui,sans-serif;padding:12px 18px;border-radius:12px;border:0;background:${fg};color:${bg}}.kit-rotl small{opacity:.8}`);
+    onReady(() => {
+      const r = d.createElement('div'); r.className = 'kit-rotl';
+      r.innerHTML = '<b>請把手機轉橫的</b><button type="button">點我自動轉橫的</button><small>iPhone 不能自動轉：請把「螢幕方向鎖定」關掉再轉</small>';
+      r.querySelector('button').onclick = Kit.lockLandscape; d.body.appendChild(r);
+    });
+    if (o.autoLock !== false) addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); if (isAndroid) Kit.lockLandscape(); }, { once: true });
   };
 
   // ================= 聲音：全部用程式合成（撥弦、雜音、鼓、嗶），不用音檔 =================
