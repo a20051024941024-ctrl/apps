@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796831934';
+const VER = '1796833017';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -149,7 +149,7 @@ const ALLY = {
   rifle: { nm: '步槍兵', ic: '🪖', price: 40, hp: 9, range: 270, dmg: 1, cd: 1.0, ds: '站在沙包前面，打得到遠的敵人。' },
   water: { nm: '水砲兵', ic: '🚿', price: 60, lock: 3, unl: 150, hp: 11, range: 190, dmg: 0.35, cd: 0.12, kb: 30, ds: '一直噴水，把敵人沖回海邊、讓他們變慢。' },
   eng: { nm: '工兵', ic: '🔧', price: 55, lock: 8, unl: 200, hp: 7, ds: '躲在沙包後面，每 1.5 秒幫陣地補 1 點。' },
-  med: { nm: '醫護兵', ic: '⛑️', price: 70, lock: 15, unl: 300, hp: 7, ds: '幫受傷的援軍補血，讓大家活久一點。' },
+  med: { nm: '醫護兵', ic: '🩹', price: 70, lock: 15, unl: 300, hp: 7, ds: '幫受傷的援軍補血，讓大家活久一點。' },
   ahui: { nm: '阿灰', ic: '🏳️', price: 0, hp: 22, range: 300, dmg: 3, cd: 0.8, ds: '' },
   gray: { nm: '灰軍盟友', ic: '', price: 0, hp: 8, dmg: 1, cd: 1.0, melee: 1 },
 };
@@ -360,7 +360,7 @@ function explode(x, y, r, dmg) {
 function deploy(k, own) {
   if (S.guest) { if (avail(k) <= 0) return; S.deployed[k] = (S.deployed[k] || 0) + 1; CO.send('deploy', { k }); buildBars(); sfx.deploy(); return; }
   if ((own || 'me') === 'me') { if (k === 'ahui' ? (S.ahuiUsed || !ahuiOk()) : avail(k) <= 0) return; if (k === 'ahui') S.ahuiUsed = 1; else S.deployed[k] = (S.deployed[k] || 0) + 1; }
-  const slots = k === 'eng' ? [[770, 470], [770, 380], [775, 430]] : k === 'med' ? [[720, 420], [715, 470]] : [[690, 360], [690, 450], [640, 405], [640, 490], [600, 355], [600, 455], [560, 410]];
+  const slots = k === 'eng' ? [[782, 392], [786, 436], [780, 352]] : k === 'med' ? [[720, 420], [715, 470]] : [[690, 360], [690, 450], [640, 405], [640, 490], [600, 355], [600, 455], [560, 410]];
   const taken = S.ents.filter(m => m.side === 'a' && m.st !== 'dead');
   const sp = slots.find(([x, y]) => !taken.some(m => Math.hypot(m.tx - x, m.ty - y) < 20)) || slots[taken.length % slots.length];
   const a = mkAlly(k, 820, sp[1], own); a.tx = sp[0]; a.ty = sp[1]; S.ents.push(a); sfx.deploy(); buildBars();
@@ -556,10 +556,12 @@ const FACEIMG = {};
 for (const [k, f] of ['me', 'granny', 'ming', 'ahui', 'gen', 'landlord'].map(k => [k, 'face-' + k + '.png'])) { const im = new Image(); im.onload = () => { FACEIMG[k] = im; }; im.src = f; }
 // 生圖的全身小兵（朝右畫的；我方會翻過來朝左）
 const SPR = {};
-const ESPR = { inf: 'inf', swim: 'inf' };   // 敵人用哪張圖（還沒有圖的就用程式畫）
-for (const k of ['rifle', 'inf']) { const im = new Image(); im.onload = () => { SPR[k] = im; }; im.src = 'u-' + k + '.png'; }
-function drawSpr(m, im, face) {
-  const h = 80, w = h * im.width / im.height, walk = m.st === 'walk' || m.st === 'go';
+const ESPR = { inf: 'inf', swim: 'inf', shoot: 'shoot', bomb: 'bomb', gen: 'gen', blk: 'blk', bsh: 'bsh' };   // 敵人用哪張圖（還沒有圖的就用程式畫）
+const ASPR = { rifle: 'rifle', eng: 'eng', med: 'med', ahui: 'ahui', gray: 'inf' };   // 我方
+const SH = { rifle: 80, inf: 78, eng: 82, shoot: 73, med: 76, swim: 50, bomb: 76, gen: 77, blk: 74, bsh: 76, ahui: 76, granny: 74 };   // 圖的高度（照原圖比例）
+for (const k of Object.keys(SH)) { const im = new Image(); im.onload = () => { SPR[k] = im; }; im.src = 'u-' + k + '.png'; }
+function drawSpr(m, key, face) {
+  const im = SPR[key], h = SH[key] || 80, w = h * im.width / im.height, walk = m.st === 'walk' || m.st === 'go';
   const bob = walk ? -Math.abs(Math.sin(m.t * 9)) * 5 : 0, tilt = walk ? Math.sin(m.t * 9) * 0.06 : 0, kick = m.aim && m.cd > (ALLY[m.k] || {}).cd - 0.1 ? 3 : 0;
   g.save(); g.translate(kick * -face, bob); g.rotate(tilt); g.scale(face, 1);
   if (m.flash) g.filter = 'brightness(2.2)'; else if (m.slow && m.side === 'e') g.filter = 'sepia(1) saturate(3) hue-rotate(170deg)';
@@ -898,23 +900,26 @@ function drawEnt(m) {
     if (m.k === 'spike') { ink(3); for (const a of [-0.7, 0.7]) { g.save(); g.rotate(a); g.beginPath(); g.roundRect(-4, -36, 8, 40, 3); F('#a0703a'); g.restore(); } g.beginPath(); g.roundRect(-28, -18, 56, 6, 3); F('#8a5a2a'); }
     else {
       const gc = m.flash ? '#fff' : m.k === 'gray' ? '#9aa0a8' : m.k === 'ahui' ? '#c8ccd2' : '#6fbf4a', gd = m.k === 'gray' || m.k === 'ahui' ? '#5c626a' : '#3f7a2c';
-      if (SPR[m.k]) drawSpr(m, SPR[m.k], -1);
-      else soldier(m, gc, gd, m.k === 'med' ? '#fff' : m.k === 'eng' ? '#ffc640' : m.k === 'water' ? '#4fc3f7' : gd, m.k === 'rifle' || m.k === 'ahui' || m.k === 'water');
+      if (SPR[ASPR[m.k]]) drawSpr(m, ASPR[m.k], -1);
+      else { soldier(m, gc, gd, m.k === 'med' ? '#fff' : m.k === 'eng' ? '#ffc640' : m.k === 'water' ? '#4fc3f7' : gd, m.k === 'rifle' || m.k === 'ahui' || m.k === 'water');
       if (m.k === 'med') { g.fillStyle = '#e0453a'; g.fillRect(-3, -40, 6, 14); g.fillRect(-7, -36, 14, 6); }
       if (m.k === 'eng') { ink(2.5); g.beginPath(); g.roundRect(-22, -40, 14, 5, 2); F('#888'); }
-      if (m.k === 'ahui') { ink(2); g.beginPath(); g.moveTo(14, -44); g.lineTo(14, -80); g.stroke(); Pl([14, -80, 34, -74, 14, -68]); F('#fff'); }
+      if (m.k === 'ahui') { ink(2); g.beginPath(); g.moveTo(14, -44); g.lineTo(14, -80); g.stroke(); Pl([14, -80, 34, -74, 14, -68]); F('#fff'); } }
       if (m.own === 'g') { g.fillStyle = '#7ab8ff'; C(0, -84, 5); g.fill(); }
     }
   } else {
     const d = m.d, col = m.flash ? '#fff' : m.slow ? '#9fd8ff' : d.col, wet = m.x < SHORE && !dead;
-    if (wet) { g.save(); g.beginPath(); g.rect(-40, -120, 80, 100); g.clip(); }
+    const swimArt = wet && m.k === 'swim' && SPR.swim;
+    if (wet && !swimArt) { g.save(); g.beginPath(); g.rect(-90, -240, 180, 220); g.clip(); }
     g.save(); const s = d.boss ? 1.6 : 1; g.scale(s, s);
-    if (m.k === 'bomb') { soldier(m, col, d.dk, '#6a5a3a', 0); ink(2.5); g.beginPath(); g.roundRect(-20, -42, 12, 18, 3); F('#e0302a'); g.fillStyle = '#ffd35a'; C(-14, -46, 3); g.fill(); }
-    else if (SPR[ESPR[m.k]]) drawSpr(m, SPR[ESPR[m.k]], 1);
+    if (swimArt) { g.translate(0, 18 + Math.sin(m.t * 4) * 2); drawSpr({ ...m, st: 'hold' }, 'swim', 1); }
+    else if (SPR[ESPR[m.k]]) drawSpr(m, ESPR[m.k], 1);
+    else if (m.k === 'bomb') { soldier(m, col, d.dk, '#6a5a3a', 0); ink(2.5); g.beginPath(); g.roundRect(-20, -42, 12, 18, 3); F('#e0302a'); g.fillStyle = '#ffd35a'; C(-14, -46, 3); g.fill(); }
     else soldier(m, col, d.dk, m.k === 'blk' || m.k === 'bsh' ? '#16161c' : d.dk, !!d.range || m.k === 'gen' || m.k === 'blk');
-    if (m.k === 'gen') { ink(2); C(0, -66, 4); F('#ffd35a'); g.beginPath(); g.roundRect(-14, -44, 6, 8, 2); F('#ffd35a'); }
+    if (m.k === 'gen' && !SPR.gen) { ink(2); C(0, -66, 4); F('#ffd35a'); g.beginPath(); g.roundRect(-14, -44, 6, 8, 2); F('#ffd35a'); }
     g.restore();
-    if (wet) { g.restore(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, -20, 18, 4, 0, 0, 7); g.stroke(); }
+    if (wet && !swimArt) g.restore();
+    if (wet) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, -20, 18, 4, 0, 0, 7); g.stroke(); }
     if (m.stun > 0 && !dead) { for (let i = 0; i < 3; i++) { const a = m.t * 5 + i * 2.1; ink(2); C(Math.cos(a) * 14, -86 + Math.sin(a) * 4, 3.5); F('#ffe36a'); } }
   }
   g.restore();
@@ -955,7 +960,10 @@ function drawGuy(c, hair, thr, a, spiky) {
 function drawPlayer() {
   const thr = S && S.throwT > 0, a = S ? Math.atan2(S.aim.y - (PY - 40), S.aim.x - (PX - 30)) : Math.PI;
   g.save(); g.translate(PX, PY); drawGuy('#9aa3b5', '#3a2a22', thr, a, true); g.restore();
-  if (S && S.granny) {
+  if (S && S.granny && SPR.granny) {
+    const r = S.granny; g.save(); g.translate(BX + 44, 498); if (r.sw > 0) { g.translate(-6, 4); g.rotate(-0.25); }
+    drawSpr({ st: 'hold', t: 0 }, 'granny', -1); g.restore();
+  } else if (S && S.granny) {
     const r = S.granny; g.save(); g.translate(BX + 34, 470); ink(3);
     g.beginPath(); g.roundRect(-10, -28, 20, 26, 4); F('#7a4a7a'); g.beginPath(); g.roundRect(-15, -62, 30, 38, 9); F('#ff7aa0');
     g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { C(-7 + (i % 2) * 14, -54 + (i >> 1) * 14, 3); g.fill(); }
