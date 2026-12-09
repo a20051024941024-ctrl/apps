@@ -92,7 +92,7 @@ body.map #mapbar{display:flex}
 </div></div>
 <div class="panel" id="shop"><div class="card">
   <div class="top"><span>🛒 商店</span><span id="shopInfo"></span></div>
-  <div class="tabs"><button data-t="weap">🩴 武器</button><button data-t="boom">🧨 爆炸物</button><button data-t="def">🧱 防禦</button><button data-t="troop">🪖 援軍</button><button data-t="deal">🎁 優惠</button></div>
+  <div class="tabs"><button data-t="weap">🪨 武器</button><button data-t="boom">🧨 爆炸物</button><button data-t="def">🧱 防禦</button><button data-t="troop">🪖 援軍</button><button data-t="deal">🎁 優惠</button></div>
   <div id="rows"></div>
   <button class="big" id="shopBack">回地圖</button>
 </div></div>
@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796833164';
+const VER = '1796833320';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -154,10 +154,10 @@ const ALLY = {
   gray: { nm: '灰軍盟友', ic: '', price: 0, hp: 8, dmg: 1, cd: 1.0, melee: 1 },
 };
 const WEAP = {
-  slipper: { nm: '拖鞋', ic: '🩴', price: 0, cd: 0.3, dmg: 1, spd: 1300, pierce: 1, kb: 60, mag: 6, rl: 1.0, ds: '免費。丟出去打一個。' },
-  hanger: { nm: '衣架', ic: '🪝', price: 150, cd: 0.4, dmg: 1.5, spd: 1700, pierce: 3, kb: 30, mag: 5, rl: 1.2, ds: '飛得快，一次穿過 3 個。' },
-  pot: { nm: '鐵鍋', ic: '🍳', price: 260, cd: 0.9, dmg: 6, spd: 1000, pierce: 1, kb: 220, splash: 70, mag: 3, rl: 1.6, ds: '很痛，砸到會往後彈。打船特別有效。' },
-  hose: { nm: '水管', ic: '💦', price: 380, cd: 0.06, dmg: 0.4, spd: 1100, pierce: 1, kb: 10, slow: 1, mag: 40, rl: 2.2, ds: '按住一直噴（水量 40），噴到的變慢。' },
+  slipper: { nm: '石頭', ic: '🪨', price: 0, cd: 0.3, dmg: 1, spd: 1300, pierce: 1, kb: 60, mag: 6, rl: 1.0, ds: '沙灘上撿的，免費。丟出去打一個。' },
+  hanger: { nm: '貝殼', ic: '🐚', price: 150, cd: 0.4, dmg: 1.5, spd: 1700, pierce: 3, kb: 30, mag: 5, rl: 1.2, ds: '扁扁的會旋轉，飛得快，一次穿過 3 個。' },
+  pot: { nm: '椰子', ic: '🥥', price: 260, cd: 0.9, dmg: 6, spd: 1000, pierce: 1, kb: 220, splash: 70, mag: 3, rl: 1.6, ds: '又硬又重，砸到會往後彈。打船特別有效。' },
+  hose: { nm: '彈弓', ic: '🎯', price: 380, cd: 0.08, dmg: 0.5, spd: 1500, pierce: 1, kb: 12, mag: 30, rl: 2.0, ds: '用樹枝做的，按住一直射小石子（一包 30 顆）。' },
 };
 const BOOM = {
   firecracker: { nm: '鞭炮', ic: '🧨', price: 25, ds: '點按鈕再點目標，範圍爆炸（8 傷害），炸船也行。', aim: 1 },
@@ -338,7 +338,7 @@ function fire(tx, ty) {
 function shoot(id, w, sx, sy, tx, ty) {
   const dx = tx - sx, dy = ty - sy, L = Math.hypot(dx, dy) || 1;
   S.shots.push({ id, x: sx, y: sy, vx: dx / L * w.spd, vy: dy / L * w.spd, life: L / w.spd + 0.06, dmg: w.dmg, pierce: w.pierce, kb: w.kb, slow: w.slow, hit: new Set(), rot: 0 });
-  id === 'hose' ? sfx.water() : sfx.throw();
+  sfx.throw();
 }
 function useBoom(id, x, y) {
   if (!P.boom[id]) return;
@@ -743,7 +743,7 @@ const CO = {
   gFire(tx, ty) {
     const id = P.slots[sel]; if (!id || S.cd > 0 || S.rl[id] > 0) return; const w = wstat(id); S.cd = w.cd;
     this.send('fire', { tx: Math.round(tx), ty: Math.round(ty), w: id, l: P.wlv[id] || 1 });
-    S.g2.throwT = 0.15; S.g2.aim = { x: tx, y: ty }; id === 'hose' ? sfx.water() : sfx.throw();
+    S.g2.throwT = 0.15; S.g2.aim = { x: tx, y: ty }; sfx.throw();
     if (--S.ammo[id] <= 0) S.rl[id] = w.rl; buildBarsLite();
   },
 };
@@ -756,7 +756,7 @@ const DAILY = [
   { ic: '💰', t: '60 元', give() { P.coins += 60; } },
   { ic: '🚿', t: '水砲兵 ×1', give() { P.troops.water = Math.min(6, (P.troops.water || 0) + 1); } },
   { ic: '💰', t: '100 元', give() { P.coins += 100; } },
-  { ic: '🎁', t: '大獎：衣架（有了就 250 元）', give() { if (!P.weap.hanger) { P.weap.hanger = 1; P.wlv.hanger = 1; P.wmag.hanger = 1; if (P.slots.length < 3) P.slots.push('hanger'); } else P.coins += 250; } },
+  { ic: '🎁', t: '大獎：貝殼（有了就 250 元）', give() { if (!P.weap.hanger) { P.weap.hanger = 1; P.wlv.hanger = 1; P.wmag.hanger = 1; if (P.slots.length < 3) P.slots.push('hanger'); } else P.coins += 250; } },
 ];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const canClaim = () => (P.login || {}).last !== today();
@@ -983,11 +983,11 @@ function drawPlayer() {
 function drawShots() {
   for (const s of S.shots) {
     g.save(); g.translate(s.x, s.y); ink(2.5);
-    if (s.id === 'hose') { C(0, 0, 7); F('rgba(140,210,255,.9)'); g.restore(); continue; }
+    if (s.id === 'hose') { C(0, 0, 5); F('#9a9488'); g.restore(); continue; }
     g.rotate(s.rot);
-    if (s.id === 'slipper') { g.beginPath(); g.roundRect(-15, -7, 30, 14, 7); F('#4fc3f7'); }
-    else if (s.id === 'hanger') { g.lineWidth = 5; g.strokeStyle = INK; g.beginPath(); g.moveTo(-16, 8); g.lineTo(16, 8); g.lineTo(0, -8); g.closePath(); g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#eee'; g.stroke(); }
-    else if (s.id === 'pot') { C(0, 0, 14); F('#555'); g.beginPath(); g.roundRect(10, -4, 18, 8, 3); F('#8a5a3a'); }
+    if (s.id === 'slipper') { g.beginPath(); g.ellipse(0, 0, 11, 8, 0.3, 0, 7); F('#a8a29a'); g.fillStyle = 'rgba(255,255,255,.45)'; E(-3, -3, 4, 2); g.fill(); }
+    else if (s.id === 'hanger') { g.beginPath(); g.moveTo(0, 9); for (let a = -2.4; a <= -0.7; a += 0.34) g.lineTo(Math.cos(a) * 15, 9 + Math.sin(a) * 17); g.closePath(); F('#ffc8b0'); g.strokeStyle = '#d88a70'; g.lineWidth = 1.5; for (let a = -2.2; a <= -0.9; a += 0.32) { g.beginPath(); g.moveTo(0, 8); g.lineTo(Math.cos(a) * 12, 9 + Math.sin(a) * 14); g.stroke(); } }
+    else if (s.id === 'pot') { C(0, 0, 14); F('#8a5a32'); g.fillStyle = '#5a3a1e'; C(-4, -3, 2); g.fill(); C(3, -4, 2); g.fill(); C(0, 3, 2); g.fill(); }
     else if (s.boom) { g.beginPath(); g.roundRect(-12, -6, 24, 12, 3); F('#e0302a'); }
     g.restore();
   }
