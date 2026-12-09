@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796830835';
+const VER = '1796831060';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -551,9 +551,13 @@ function playTalk(id, done) {
   };
   show();
 }
+// 生圖的頭像（有圖就用圖，沒有就用程式畫的）
+const FACEIMG = {};
+for (const [k, f] of Object.entries({ me: 'face-me.png' })) { const im = new Image(); im.onload = () => { FACEIMG[k] = im; }; im.src = f; }
 function drawFace(who) {
   const c = $('face'), q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 200, 200);
   q.fillStyle = who === 'landlord' ? '#3a3a50' : who === 'gen' ? '#8a929a' : who === 'narr' ? '#203a5a' : '#cfe8ff'; q.fillRect(0, 0, 200, 200);
+  if (FACEIMG[who]) { q.drawImage(FACEIMG[who], 0, 0, 200, 200); return; }
   if (who === 'narr') { q.font = '90px system-ui'; q.textAlign = 'center'; q.fillText('📜', 100, 130); return; }
   const o = g; g = q; q.translate(100, 150); q.scale(2.2, 2.2); portrait(who); g = o;
 }
