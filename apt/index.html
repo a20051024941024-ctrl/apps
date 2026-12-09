@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796834223';
+const VER = '1796834684';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -156,7 +156,7 @@ const ALLY = {
 const WEAP = {
   slipper: { nm: '石頭', ic: '🪨', price: 0, cd: 0.3, dmg: 1, spd: 1300, pierce: 1, kb: 60, mag: 6, rl: 1.0, ds: '沙灘上撿的，免費。丟出去打一個。' },
   hanger: { nm: '貝殼', ic: '🐚', price: 150, cd: 0.4, dmg: 1.5, spd: 1700, pierce: 3, kb: 30, mag: 5, rl: 1.2, ds: '扁扁的會旋轉，飛得快，一次穿過 3 個。' },
-  pot: { nm: '椰子', ic: '🥥', price: 260, cd: 0.9, dmg: 6, spd: 1000, pierce: 1, kb: 220, splash: 70, mag: 3, rl: 1.6, ds: '又硬又重，砸到會往後彈。打船特別有效。' },
+  pot: { nm: '椰子', ic: '🥥', price: 260, cd: 1.1, dmg: 3.5, spd: 1000, pierce: 1, kb: 140, mag: 3, rl: 2.0, ds: '又硬又重，砸到會往後彈。打船特別有效。' },
   hose: { nm: '彈弓', ic: '🎯', price: 380, cd: 0.08, dmg: 0.5, spd: 1500, pierce: 1, kb: 12, mag: 30, rl: 2.0, ds: '用樹枝做的，按住一直射小石子（一包 30 顆）。' },
 };
 const BOOM = {
@@ -423,7 +423,7 @@ function update(dt) {
       if (m.side !== 'e' || m.st === 'dead' || s.hit.has(m)) continue;
       if (Math.hypot(m.x - s.x, (m.y - 25) - s.y) < m.r + 14) { s.hit.add(m); hurt(m, s.dmg, s.kb); if (s.slow) m.slow = 1.5; sfx.hit(); S.fx.push({ k: 'spark', x: s.x, y: s.y, vx: rnd(-200, 200), vy: rnd(-300, 50), t: 0, c: s.id === 'hose' ? '#8fd0ff' : '#fff3a0' }); if (--s.pierce <= 0) { s.done = 1; break; } }
     }
-    if (!s.done) for (const b of S.boats) { if (b.st === 'sunk' || s.hit.has(b)) continue; if (Math.abs(b.x - s.x) < b.d.w / 2 && s.y > b.y - (b.d.big ? 160 : 60) && s.y < b.y + 10) { s.hit.add(b); hurtBoat(b, s.dmg * (s.id === 'pot' ? 1.6 : 1)); sfx.hit(); S.fx.push({ k: 'spark', x: s.x, y: s.y, vx: rnd(-200, 200), vy: rnd(-300, 50), t: 0, c: '#fff3a0' }); if (--s.pierce <= 0) { s.done = 1; break; } } }
+    if (!s.done) for (const b of S.boats) { if (b.st === 'sunk' || s.hit.has(b)) continue; if (Math.abs(b.x - s.x) < b.d.w / 2 && s.y > b.y - (b.d.big ? 160 : 60) && s.y < b.y + 10) { s.hit.add(b); hurtBoat(b, s.dmg * (s.id === 'pot' ? 1.4 : 1)); sfx.hit(); S.fx.push({ k: 'spark', x: s.x, y: s.y, vx: rnd(-200, 200), vy: rnd(-300, 50), t: 0, c: '#fff3a0' }); if (--s.pierce <= 0) { s.done = 1; break; } } }
     if (s.life <= 0) s.done = 1;
   }
   S.shots = S.shots.filter(s => !s.done);
@@ -1094,7 +1094,7 @@ function drawMap() {
     if (p.endless && ok) { g.font = '900 13px system-ui'; g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 3; const tx = `無盡模式　最高 ${P.best || 0} 波`; g.strokeText(tx, 0, r + 20); g.fillText(tx, 0, r + 20); }
     g.restore();
   }
-  if (cur) { g.save(); g.translate(cur.x + 34, cur.y - 4); g.scale(0.6, 0.6); drawGuy('#9aa3b5', '#3a2a22', false, Math.PI, true); g.restore(); }
+  if (cur) { g.save(); g.translate(cur.x + 40, cur.y + 22 - Math.abs(Math.sin(now() * 4)) * 4); if (SPR.me) { g.scale(0.7, 0.7); drawSpr({ st: 'hold', t: 0 }, 'me', -1); } else { g.scale(0.6, 0.6); drawGuy('#9aa3b5', '#3a2a22', false, Math.PI, true); } g.restore(); }
   g.restore();
 }
 function openMap() {
