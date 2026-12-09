@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796833017';
+const VER = '1796833164';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -557,8 +557,8 @@ for (const [k, f] of ['me', 'granny', 'ming', 'ahui', 'gen', 'landlord'].map(k =
 // 生圖的全身小兵（朝右畫的；我方會翻過來朝左）
 const SPR = {};
 const ESPR = { inf: 'inf', swim: 'inf', shoot: 'shoot', bomb: 'bomb', gen: 'gen', blk: 'blk', bsh: 'bsh' };   // 敵人用哪張圖（還沒有圖的就用程式畫）
-const ASPR = { rifle: 'rifle', eng: 'eng', med: 'med', ahui: 'ahui', gray: 'inf' };   // 我方
-const SH = { rifle: 80, inf: 78, eng: 82, shoot: 73, med: 76, swim: 50, bomb: 76, gen: 77, blk: 74, bsh: 76, ahui: 76, granny: 74 };   // 圖的高度（照原圖比例）
+const ASPR = { rifle: 'rifle', water: 'water', eng: 'eng', med: 'med', ahui: 'ahui', gray: 'inf' };   // 我方
+const SH = { rifle: 80, water: 76, inf: 78, eng: 82, shoot: 73, med: 76, swim: 50, bomb: 76, gen: 77, blk: 74, bsh: 76, ahui: 76, granny: 74 };   // 圖的高度（照原圖比例）
 for (const k of Object.keys(SH)) { const im = new Image(); im.onload = () => { SPR[k] = im; }; im.src = 'u-' + k + '.png'; }
 function drawSpr(m, key, face) {
   const im = SPR[key], h = SH[key] || 80, w = h * im.width / im.height, walk = m.st === 'walk' || m.st === 'go';
