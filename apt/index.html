@@ -28,7 +28,7 @@ body.play .bar{display:flex}
 .big{display:block;width:100%;margin-top:8px;padding:11px;font-size:18px;background:#e8642a;color:#fff}
 .sub{display:flex;gap:8px;margin-top:8px}.sub button{flex:1;border:0;border-radius:10px;padding:9px;font:800 14px system-ui,sans-serif;background:#eadfcd;color:#4a3a2a}
 .lv{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0}
-.lv button{border:0;border-radius:14px;padding:8px 0 6px;font:900 20px system-ui,sans-serif;background:#ffc640;color:#4a2a00;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lv button{border:0;border-radius:14px;padding:5px 0 4px;font:900 20px system-ui,sans-serif;background:#ffc640;color:#4a2a00;display:flex;flex-direction:column;align-items:center;gap:2px}
 .lv button small{font-size:12px;letter-spacing:1px;color:#b06a00}
 .lv button:disabled{background:#d8cfc0;color:#9a8f80}
 .lv button.boss{background:#e0533a;color:#fff}.lv button.boss small{color:#ffe0a0}
@@ -51,9 +51,7 @@ body.play #pause{display:block}
 <div class="panel" id="map"><div class="card">
   <div class="top"><span>選關卡</span><span id="mapInfo"></span></div>
   <div class="lv" id="lvGrid"></div>
-  <button class="big" id="toShop">🛒 商店（武器、道具、家）</button>
-  <button class="big" id="toCoop" style="background:#3a7bd5">👥 跟朋友一起打</button>
-  <div class="sub"><button id="toDaily">📅 七天簽到</button></div>
+  <div class="sub" style="margin-top:4px"><button class="big" id="toShop" style="margin:0;font-size:16px;background:#e8642a;color:#fff">🛒 商店</button><button class="big" id="toCoop" style="margin:0;font-size:16px;background:#3a7bd5;color:#fff">👥 一起打</button><button class="big" id="toDaily" style="margin:0;font-size:16px;background:#5bb36b;color:#fff">📅 簽到</button></div>
   <div class="sub"><button id="mapHome">回首頁</button></div>
 </div></div>
 <div class="panel" id="nickP"><div class="card">
@@ -93,7 +91,7 @@ body.play #pause{display:block}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796809549';
+const VER = '1796826386';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -756,6 +754,7 @@ function draw() {
 function loop(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
   if (hitstop > 0) hitstop -= dt; else update(dt);
+  if (mode !== 'play') { shake = 0; hitstop = 0; }
   draw(); requestAnimationFrame(loop);
 }
 
