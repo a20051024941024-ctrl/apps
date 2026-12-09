@@ -55,13 +55,16 @@ body.play #pause{display:block}
   <div class="top"><span>選關卡</span><span id="mapInfo"></span></div>
   <div class="lv" id="lvGrid"></div>
   <div class="sub" style="margin-top:4px"><button class="big" id="toShop" style="margin:0;font-size:16px;background:#e8642a;color:#fff">🛒 商店</button><button class="big" id="toCoop" style="margin:0;font-size:16px;background:#3a7bd5;color:#fff">👥 一起打</button><button class="big" id="toDaily" style="margin:0;font-size:16px;background:#5bb36b;color:#fff">📅 簽到</button></div>
-  <div class="sub"><button id="mapHome">回首頁</button></div>
+  <div class="sub"><button id="mapHome">回首頁</button><button id="toAcc">👤 帳號</button></div>
 </div></div>
 <div class="panel" id="nickP"><div class="card">
-  <h2>你叫什麼名字？</h2>
-  <p>取一個暱稱就好（1～12 個字）。進度會存在這支手機，也會存一份到雲端；跟朋友一起打的時候，對方會看到這個名字。</p>
-  <input id="nickIn" maxlength="12" placeholder="例如：拖鞋大師" style="width:100%;font:800 18px system-ui;padding:10px 12px;border-radius:12px;border:2px solid #e4d8c4;touch-action:auto">
-  <button class="big" id="nickOk">好了</button>
+  <h2 id="acT">登入</h2>
+  <p id="acP">用<b>名稱＋密碼</b>登入，換手機也找得回進度。名稱也是跟朋友一起打時對方看到的名字。不用 Email。</p>
+  <div class="tabs"><button data-ac="login">我有帳號，登入</button><button data-ac="new">第一次玩，註冊</button></div>
+  <input id="acName" maxlength="12" autocomplete="username" placeholder="名稱（2～12 個字）" style="width:100%;font:800 17px system-ui;padding:9px 12px;border-radius:12px;border:2px solid #e4d8c4;touch-action:auto;margin-bottom:6px">
+  <input id="acPw" type="password" autocomplete="current-password" placeholder="密碼（至少 6 個字）" style="width:100%;font:800 17px system-ui;padding:9px 12px;border-radius:12px;border:2px solid #e4d8c4;touch-action:auto">
+  <button class="big" id="acGo">登入</button>
+  <div class="sub"><button id="acSkip">先不登入（進度只存這支手機）</button></div>
 </div></div>
 <div class="panel" id="coop"><div class="card">
   <div class="top"><span>跟朋友一起打</span><span id="coopMe"></span></div>
@@ -94,7 +97,7 @@ body.play #pause{display:block}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796826468';
+const VER = '1796827916';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -321,7 +324,7 @@ function finish(win, net) {
 // ===== 雲端：暱稱登入（匿名帳號）＋進度存一份 =====
 const SB_URL = 'https://mfaskrjcxofwkusrzkhb.supabase.co', SB_KEY = 'sb_publishable_XfsYJu9TUcctWxQX57P2Vw_JPoD1EfK';
 const NET = {
-  sb: null, uid: null, ok: false, pushT: 0, busy: null,
+  sb: null, uid: null, ok: false, pushT: 0, busy: null, user: null,
   async init() {
     if (this.sb) return this.sb;
     const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
@@ -334,8 +337,8 @@ const NET = {
       try {
         const sb = await this.init();
         let { data } = await sb.auth.getSession();
-        if (!data.session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; data = { session: r.data.session }; }
-        this.uid = data.session.user.id;
+        if (!data.session) { this.busy = null; return; }   // 沒登入就只存手機
+        this.uid = data.session.user.id; this.user = data.session.user; if (this.user.user_metadata && this.user.user_metadata.login && !P.nick) P.nick = this.user.user_metadata.login;
         const r = await sb.from('apt_saves').select('data,updated_at').maybeSingle();
         if (r.error) { if (/42P01|does not exist|schema cache|PGRST20/i.test((r.error.code || '') + r.error.message)) { this.noSql = true; return; } throw r.error; }
         this.ok = true;
@@ -344,6 +347,16 @@ const NET = {
       } catch (e) { this.busy = null; }
     })();
   },
+  async mail(name) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('apt:' + String(name).trim().toLowerCase())); return 'a' + [...new Uint8Array(b)].slice(0, 20).map(x => x.toString(16).padStart(2, '0')).join('') + '@player.tide-village.app'; },
+  async account(isLogin, name, pw) {
+    const sb = await this.init(), email = await this.mail(name);
+    await sb.auth.signOut().catch(() => {});
+    const r = isLogin ? await sb.auth.signInWithPassword({ email, password: pw }) : await sb.auth.signUp({ email, password: pw, options: { data: { login: name } } });
+    if (r.error) throw r.error; if (!r.data.session) throw new Error('noconfirm');
+    this.busy = null; this.ok = false; P.nick = name; if (!isLogin) P._t = Date.now();
+    await this.login();
+  },
+  async logout() { try { await (await this.init()).auth.signOut(); } catch (e) { } this.ok = false; this.uid = null; this.user = null; this.busy = null; },
   push(now) {
     if (!this.ok) return; clearTimeout(this.pushT);
     this.pushT = setTimeout(async () => {
@@ -358,7 +371,7 @@ const GX = 880, GY = 250;   // 朋友在 2 樓窗戶
 const CO = {
   role: null, code: '', ch: null, ready: false, mate: '', snapT: 0, lastSnap: 0, cd: 0,
   open() {
-    if (!P.nick) { setMode('nickP'); return; }
+    if (!P.nick) { acMode = 'new'; openAcc(); return; }
     setMode('coop'); $('coopMe').textContent = `我是 ${P.nick}`; this.draw();
   },
   draw() {
@@ -776,8 +789,33 @@ cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', pt
 addEventListener('keydown', e => { if (mode !== 'play') return; const k = '1234'.indexOf(e.key); const ids = Object.keys(WEAP).filter(id => P.weap[id]); if (k >= 0 && ids[k]) { P.sel = ids[k]; buildBars(); } });
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { tab = b.dataset.t; drawShop(); };
 
-$('go').onclick = () => P.nick ? (NET.login(), openMap()) : (setMode('nickP'), setTimeout(() => $('nickIn').focus(), 50));
-$('nickOk').onclick = () => { const v = $('nickIn').value.trim().slice(0, 12); if (!v) return say('先取個名字', 1200); P.nick = v; save(); NET.login(); openMap(); };
+let acMode = 'new';
+function openAcc() {
+  setMode('nickP');
+  if (NET.ok && NET.user) {
+    $('acT').textContent = '帳號'; $('acP').innerHTML = `目前登入：<b>${esc(P.nick || '')}</b>。進度會自動存到雲端，換手機用同一組名稱和密碼登入就找得回來。`;
+    for (const id of ['acName', 'acPw', 'acGo']) $(id).style.display = 'none'; document.querySelector('#nickP .tabs').style.display = 'none';
+    $('acSkip').textContent = '登出'; $('acSkip').onclick = async () => { await NET.logout(); say('登出了，進度還留在這支手機', 1800); openAcc(); };
+    return;
+  }
+  $('acT').textContent = '登入'; $('acP').innerHTML = '用<b>名稱＋密碼</b>登入，換手機也找得回進度。名稱也是跟朋友一起打時對方看到的名字。不用 Email。';
+  for (const id of ['acName', 'acPw', 'acGo']) $(id).style.display = ''; document.querySelector('#nickP .tabs').style.display = '';
+  for (const b of document.querySelectorAll('[data-ac]')) b.classList.toggle('on', b.dataset.ac === acMode);
+  $('acGo').textContent = acMode === 'login' ? '登入' : '註冊並開始';
+  if (!$('acName').value && P.nick) $('acName').value = P.nick;
+  $('acSkip').textContent = '先不登入（進度只存這支手機）'; $('acSkip').onclick = () => { if (!P.nick) { const v = $('acName').value.trim(); P.nick = v || '玩家'; save(); } openMap(); };
+}
+for (const b of document.querySelectorAll('[data-ac]')) b.onclick = () => { acMode = b.dataset.ac; openAcc(); };
+$('acGo').onclick = async () => {
+  const name = $('acName').value.trim(), pw = $('acPw').value;
+  if (name.length < 2) return say('名稱至少 2 個字', 1500); if (pw.length < 6) return say('密碼至少 6 個字', 1500);
+  $('acGo').disabled = true; $('acGo').textContent = '處理中…';
+  try { await NET.account(acMode === 'login', name, pw); if (!NET.ok && NET.noSql) say('登入了（雲端存檔還沒開，先存手機）', 2400); else say(acMode === 'login' ? `歡迎回來，${name}` : `帳號建好了，${name}`, 2000); $('acPw').value = ''; openMap(); }
+  catch (e) { const m = String(e && (e.message || e)); say(/Invalid login/i.test(m) ? '名稱或密碼不對' : /already registered|already been registered|exists/i.test(m) ? '這個名稱有人用了，換一個，或改按「登入」' : /noconfirm/.test(m) ? '帳號建好了但還不能登入，請跟作者說' : /fetch|network/i.test(m) ? '連不上，檢查一下網路' : '出了點問題：' + m.slice(0, 40), 3000); }
+  finally { $('acGo').disabled = false; $('acGo').textContent = acMode === 'login' ? '登入' : '註冊並開始'; }
+};
+$('go').onclick = () => { if (P.nick) { NET.login(); openMap(); } else { acMode = 'new'; openAcc(); } };
+$('toAcc').onclick = openAcc;
 $('toCoop').onclick = () => CO.open(); $('toDaily').onclick = openDaily; $('dlBack').onclick = openMap; $('coopBack').onclick = () => { CO.leave(); openMap(); };
 $('toShop').onclick = openShop; $('mapHome').onclick = () => setMode('home');
 $('shopBack').onclick = openMap;
