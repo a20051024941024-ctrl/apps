@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796831772';
+const VER = '1796831934';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -556,12 +556,13 @@ const FACEIMG = {};
 for (const [k, f] of ['me', 'granny', 'ming', 'ahui', 'gen', 'landlord'].map(k => [k, 'face-' + k + '.png'])) { const im = new Image(); im.onload = () => { FACEIMG[k] = im; }; im.src = f; }
 // 生圖的全身小兵（朝右畫的；我方會翻過來朝左）
 const SPR = {};
-for (const k of ['rifle']) { const im = new Image(); im.onload = () => { SPR[k] = im; }; im.src = 'u-' + k + '.png'; }
+const ESPR = { inf: 'inf', swim: 'inf' };   // 敵人用哪張圖（還沒有圖的就用程式畫）
+for (const k of ['rifle', 'inf']) { const im = new Image(); im.onload = () => { SPR[k] = im; }; im.src = 'u-' + k + '.png'; }
 function drawSpr(m, im, face) {
   const h = 80, w = h * im.width / im.height, walk = m.st === 'walk' || m.st === 'go';
   const bob = walk ? -Math.abs(Math.sin(m.t * 9)) * 5 : 0, tilt = walk ? Math.sin(m.t * 9) * 0.06 : 0, kick = m.aim && m.cd > (ALLY[m.k] || {}).cd - 0.1 ? 3 : 0;
   g.save(); g.translate(kick * -face, bob); g.rotate(tilt); g.scale(face, 1);
-  if (m.flash) g.filter = 'brightness(2.2)';
+  if (m.flash) g.filter = 'brightness(2.2)'; else if (m.slow && m.side === 'e') g.filter = 'sepia(1) saturate(3) hue-rotate(170deg)';
   g.drawImage(im, -w / 2, -h + 6, w, h); g.filter = 'none'; g.restore();
 }
 function drawFace(who) {
@@ -909,6 +910,7 @@ function drawEnt(m) {
     if (wet) { g.save(); g.beginPath(); g.rect(-40, -120, 80, 100); g.clip(); }
     g.save(); const s = d.boss ? 1.6 : 1; g.scale(s, s);
     if (m.k === 'bomb') { soldier(m, col, d.dk, '#6a5a3a', 0); ink(2.5); g.beginPath(); g.roundRect(-20, -42, 12, 18, 3); F('#e0302a'); g.fillStyle = '#ffd35a'; C(-14, -46, 3); g.fill(); }
+    else if (SPR[ESPR[m.k]]) drawSpr(m, SPR[ESPR[m.k]], 1);
     else soldier(m, col, d.dk, m.k === 'blk' || m.k === 'bsh' ? '#16161c' : d.dk, !!d.range || m.k === 'gen' || m.k === 'blk');
     if (m.k === 'gen') { ink(2); C(0, -66, 4); F('#ffd35a'); g.beginPath(); g.roundRect(-14, -44, 6, 8, 2); F('#ffd35a'); }
     g.restore();
