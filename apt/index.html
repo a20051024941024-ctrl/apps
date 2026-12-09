@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796830238';
+const VER = '1796830835';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -148,8 +148,8 @@ const BOAT = {
 const ALLY = {
   rifle: { nm: '步槍兵', ic: '🪖', price: 40, hp: 9, range: 270, dmg: 1, cd: 1.0, ds: '站在沙包前面，打得到遠的敵人。' },
   water: { nm: '水砲兵', ic: '🚿', price: 60, lock: 3, unl: 150, hp: 11, range: 190, dmg: 0.35, cd: 0.12, kb: 30, ds: '一直噴水，把敵人沖回海邊、讓他們變慢。' },
-  eng: { nm: '工兵', ic: '🔧', price: 55, lock: 5, unl: 200, hp: 7, ds: '躲在沙包後面，每 1.5 秒幫陣地補 1 點。' },
-  med: { nm: '醫護兵', ic: '⛑️', price: 70, lock: 9, unl: 300, hp: 7, ds: '幫受傷的援軍補血，讓大家活久一點。' },
+  eng: { nm: '工兵', ic: '🔧', price: 55, lock: 8, unl: 200, hp: 7, ds: '躲在沙包後面，每 1.5 秒幫陣地補 1 點。' },
+  med: { nm: '醫護兵', ic: '⛑️', price: 70, lock: 15, unl: 300, hp: 7, ds: '幫受傷的援軍補血，讓大家活久一點。' },
   ahui: { nm: '阿灰', ic: '🏳️', price: 0, hp: 22, range: 300, dmg: 3, cd: 0.8, ds: '' },
   gray: { nm: '灰軍盟友', ic: '', price: 0, hp: 8, dmg: 1, cd: 1.0, melee: 1 },
 };
@@ -176,25 +176,28 @@ const DEF = [
 
 // ===== 故事：一部 6 關，一直接下去 =====
 const PARTS = [
-  { nm: '第一部　一塊錢的島', cx: 380 },
-  { nm: '第二部　投降的小兵', cx: 1080 },
-  { nm: '第三部　房東的秘密', cx: 1780 },
+  { nm: '第一部　一塊錢的島', cx: 480 },
+  { nm: '第二部　投降的小兵', cx: 1400 },
+  { nm: '第三部　房東的秘密', cx: 2320 },
 ];
-const NLV = PARTS.length * 6;
-const partOf = n => Math.ceil(n / 6);
+const PER = 12, NLV = PARTS.length * PER;
+const partOf = n => Math.ceil(n / PER);
 const STORY = {
-  pre1: [['landlord', '禁區公寓要拆了。不過我還有一座小島，房租一個月一塊錢，要不要？'], ['me', '……一塊錢？'], ['granny', '便宜的東西都有原因。'], ['narr', '島中間有一座舊陣地，陣地裡鎖著一個鐵箱，上面寫著「不准打開」。'], ['ming', '欸，海上那一排燈是什麼？'], ['gen', '島上的人聽著！那個鐵箱是我們的，天亮前交出來！'], ['me', '房租都繳了。'], ['ming', '我上瞭望台幫你看！'], ['narr', '點敵人丟東西，按住一直丟。小艇還在海上就能先打沉，上面的兵會一起掉進海裡。']],
+  pre1: [['landlord', '禁區公寓要拆了。不過我還有一座小島，房租一個月一塊錢，要不要？'], ['me', '……一塊錢？'], ['granny', '便宜的東西都有原因。'], ['narr', '島中間有一座舊陣地，陣地裡鎖著一個鐵箱，上面寫著「不准打開」。鎖孔有三個。'], ['ming', '欸，海上那一排燈是什麼？'], ['gen', '島上的人聽著！那個鐵箱是我們的，天亮前交出來！'], ['me', '房租都繳了。'], ['ming', '我上瞭望台幫你看！'], ['narr', '點敵人丟東西，按住一直丟。小艇還在海上就能先打沉，上面的兵會一起掉進海裡。']],
   post3: [['granny', '我去陣地門口顧著，誰靠近我就用電鍋敲。'], ['narr', '阿嬤加入了！從第 4 關開始，她會在陣地前面幫忙。']],
-  post6: [['gen', '可惡……撤退！我還會回來的！'], ['me', '回去記得關門。'], ['narr', '那天晚上，一個灰色小兵舉著白旗，自己游上了沙灘……']],
-  pre7: [['ahui', '我、我不想打了！讓我加入你們！'], ['ahui', '我知道那個鐵箱要三把鑰匙才打得開。'], ['granny', '看起來是個好孩子。'], ['ming', '……我覺得怪怪的。'], ['narr', '阿灰加入了！第二部每一關都可以免費派出阿灰（下面中間的 🏳️）。']],
-  pre12: [['ahui', '今天我來守後門吧。'], ['me', '好啊，謝了。']],
-  mid12: [['ahui', '……對不起。'], ['narr', '後門被打開了！灰軍從陣地後面衝進來！'], ['ming', '我就說吧！']],
-  post12: [['gen', '沒用的東西，連個箱子都拿不到。'], ['narr', '阿灰被丟在沙灘上。浪一直打過來。'], ['ahui', '……'], ['choice', '要救阿灰嗎？', [['救他', 'save'], ['不救', 'leave']]]],
-  save12: [['ahui', '你、你為什麼要救我……'], ['me', '你泡的茶還不錯。'], ['narr', '阿灰留下來了。第三部他會再次幫你。']],
-  leave12: [['narr', '阿灰一個人坐在沙灘上，看著海。']],
-  pre13: [['ming', '欸……海上那一排黑色的船是誰的？'], ['landlord', '辛苦了！你們打得兩敗俱傷，剛剛好。鐵箱我收下了。'], ['me', '……房東？'], ['landlord', '不然你以為島為什麼只要一塊錢？'], ['gen', '原來我們都被他騙了。……島上的人，這次我們一起打！'], ['narr', '灰軍變成盟友！第三部會有灰軍自己上場幫忙。']],
-  pre18: [['landlord', '黑色艦隊，全速前進！'], ['granny', '這個人我認識……他小時候偷過我家的芭樂。']],
-  post18: [['narr', '鐵箱終於打開了。裡面是一張很舊的地契。'], ['ming', '地主是……'], ['granny', '……是我爸爸。'], ['landlord', '怎、怎麼可能！'], ['gen', '那就請你離開這座島。'], ['narr', '房東被趕走了。灰軍留在島上，開了一間冰店。'], ['narr', '幾天後，海上漂來第二個一模一樣的鐵箱……'], ['narr', '【第四部　待續】先去玩「無盡模式」，等下一部吧！']],
+  post6: [['ming', '我在沙灘撿到一把生鏽的鑰匙！'], ['granny', '跟鐵箱的鎖孔一樣大。先收好，別讓灰軍知道。'], ['narr', '拿到第一把鑰匙。']],
+  post12: [['gen', '可惡……撤退！我還會回來的！'], ['me', '回去記得關門。'], ['narr', '那天晚上，一個灰色小兵舉著白旗，自己游上了沙灘……']],
+  pre13: [['ahui', '我、我不想打了！讓我加入你們！'], ['ahui', '那個鐵箱要三把鑰匙……你們已經有一把了？'], ['granny', '看起來是個好孩子。'], ['ming', '……我覺得怪怪的。'], ['narr', '阿灰加入了！第二部每一關都可以免費派出阿灰（下面中間的 🏳️）。']],
+  post18: [['ahui', '第二把鑰匙在灰軍的船上，我半夜游過去偷回來了。'], ['ming', '……好吧，你好像真的是好人。'], ['narr', '拿到第二把鑰匙。']],
+  pre24: [['ahui', '今天我來守後門吧。'], ['me', '好啊，謝了。']],
+  mid24: [['ahui', '……對不起。'], ['narr', '後門被打開了！灰軍從陣地後面衝進來！兩把鑰匙也不見了。'], ['ming', '我就說吧！']],
+  post24: [['gen', '沒用的東西，拿到兩把有什麼用？第三把呢？'], ['narr', '阿灰被丟在沙灘上，鑰匙被灰將軍拿走了。浪一直打過來。'], ['ahui', '……'], ['choice', '要救阿灰嗎？', [['救他', 'save'], ['不救', 'leave']]]],
+  save24: [['ahui', '你、你為什麼要救我……'], ['me', '你泡的茶還不錯。'], ['narr', '阿灰留下來了。第三部他會再次幫你。']],
+  leave24: [['narr', '阿灰一個人坐在沙灘上，看著海。']],
+  pre25: [['ming', '欸……海上那一排黑色的船是誰的？'], ['landlord', '辛苦了！你們打得兩敗俱傷，剛剛好。'], ['me', '……房東？'], ['landlord', '不然你以為島為什麼只要一塊錢？第三把鑰匙一直都在我身上。'], ['gen', '原來我們都被他騙了。……鑰匙還你們。這次我們一起打！'], ['narr', '灰軍變成盟友！拿回兩把鑰匙。第三部會有灰軍自己上場幫忙。']],
+  post30: [['gen', '他的大船一直停在外海，鑰匙就掛在他脖子上。'], ['granny', '那就把他叫過來。'], ['narr', '黑色艦隊越來越多了……']],
+  pre36: [['landlord', '黑色艦隊，全速前進！'], ['granny', '這個人我認識……他小時候偷過我家的芭樂。']],
+  post36: [['narr', '第三把鑰匙掉在沙灘上。鐵箱終於打開了，裡面是一張很舊的地契。'], ['ming', '地主是……'], ['granny', '……是我爸爸。'], ['landlord', '怎、怎麼可能！'], ['gen', '那就請你離開這座島。'], ['narr', '房東被趕走了。灰軍留在島上，開了一間冰店。'], ['narr', '幾天後，海上漂來第二個一模一樣的鐵箱……'], ['narr', '【第四部　待續】先去玩「無盡模式」，等下一部吧！']],
 };
 const WHO = { me: '我', granny: '阿嬤', ming: '小明', gen: '灰將軍', ahui: '阿灰', landlord: '房東', narr: '' };
 
@@ -202,27 +205,28 @@ const WHO = { me: '我', granny: '阿嬤', ming: '小明', gen: '灰將軍', ahu
 function levelDef(n) {
   if (n === 0) return { ev: [], hpAdd: 0, black: false, part: 0, endless: 1 };
   let seed = n * 9301 + 49297; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  const part = partOf(n), k = (n - 1) % 6 + 1, black = part >= 3;
+  const part = partOf(n), k = (n - 1) % PER + 1, black = part >= 3;
   const ev = []; let t = 1.5;
   const INF = black ? 'blk' : 'inf', SH = black ? 'bsh' : 'shoot';
-  const cnt = 5 + k + part * 2;
+  const cnt = 5 + Math.ceil(k * 0.6) + part * 2;
   for (let i = 0; i < cnt; i++) {
     const x = r(), y = TOPY + 10 + r() * (BOTY - TOPY - 10);
     if (n >= 2 && x < 0.18) ev.push({ t, k: 'swim', y, n: 2 });
     else {
-      const bt = black && x > 0.6 ? 'black' : part >= 2 && x > 0.75 ? 'hover' : 'raft';
+      const bt = black && x > 0.6 ? 'black' : n >= 15 && x > 0.75 ? 'hover' : 'raft';
       const cargo = []; const m = bt === 'hover' ? 3 : 3 + (r() < 0.4 ? 1 : 0);
-      for (let j = 0; j < m; j++) { const z = r(); cargo.push(n >= 3 && z < 0.3 ? SH : n >= 5 && z > 0.85 ? 'bomb' : INF); }
+      for (let j = 0; j < m; j++) { const z = r(); cargo.push(n >= 3 && z < 0.3 ? SH : n >= 8 && z > 0.85 ? 'bomb' : INF); }
       ev.push({ t, boat: bt, y, cargo });
     }
-    t += Math.max(1.6, 3.6 - n * 0.09) * (0.6 + r() * 0.8);
+    t += Math.max(1.6, 3.6 - n * 0.05) * (0.6 + r() * 0.8);
     if (i % 4 === 3) t += 4;   // 一波一波
   }
-  if (k === 6) {
-    if (n === 18) ev.push({ t: t + 2, boat: 'ship', y: 380, cargo: [] });
+  if (k === 6) ev.push({ t: t + 2, boat: 'lcu', y: 410, cargo: [INF, INF, SH, INF, INF, SH] });   // 中途的大船
+  if (k === PER) {
+    if (n === NLV) ev.push({ t: t + 2, boat: 'ship', y: 380, cargo: [] });
     else ev.push({ t: t + 2, boat: 'lcu', y: 410, cargo: ['gen', INF, INF, SH, INF, INF, SH, INF] });
   }
-  return { ev, hpAdd: Math.floor((n - 1) / 4), black, part, back: n === 12 };
+  return { ev, hpAdd: Math.floor((n - 1) / 6), black, part, back: n === 24 };
 }
 
 // ===== 存檔 =====
@@ -363,7 +367,7 @@ function deploy(k, own) {
 }
 const troopOpen = k => !ALLY[k].lock || !!P.stars[ALLY[k].lock] || !!P.unl[k];
 const avail = k => (P.troops[k] || 0) - (S.deployed[k] || 0);
-const ahuiOk = () => !!S && ((S.n >= 7 && S.n <= 11) || ((S.n >= 13 || S.n === 0) && P.flags.ahui === 'save'));
+const ahuiOk = () => !!S && ((S.n >= 13 && S.n <= 23) || ((S.n >= 25 || S.n === 0) && P.flags.ahui === 'save'));
 
 // ===== 每一格 =====
 function update(dt) {
@@ -379,7 +383,7 @@ function update(dt) {
   if (S.d.back && !S.backDone && S.done >= S.total * 0.45) {
     S.backDone = 1;
     for (let i = 0; i < 6; i++) { const e = mkEnemy(i % 3 ? 'inf' : 'shoot', W + 30 + i * 30, TOPY + 20 + i * 25); e.back = 1; S.ents.push(e); S.total++; }
-    playTalk('mid12');
+    playTalk('mid24');
   }
   // 灰軍盟友（第三部）
   if (S.grayT !== undefined) { S.grayT -= dt; if (S.grayT <= 0) { S.grayT = 9; for (let i = 0; i < 2; i++) { const a = mkAlly('gray', 800, rnd(TOPY + 10, BOTY)); a.st = 'go'; S.ents.push(a); } } }
@@ -514,13 +518,13 @@ function finish(win, net) {
   $('rsNext').onclick = S.guest ? null : () => next ? goLevel(n + 1) : openMap();
   $('rsRetry').style.display = S.guest ? 'none' : '';
   win ? sfx.win() : sfx.lose();
-  const after = win && !S.coop && !S.guest ? ({ 3: 'post3', 6: 'post6', 12: 'post12', 18: 'post18' })[n] : null;
+  const after = win && !S.coop && !S.guest ? ({ 3: 'post3', 6: 'post6', 12: 'post12', 18: 'post18', 24: 'post24', 30: 'post30', 36: 'post36' })[n] : null;
   setMode('result');
   if (after && !P.seen[after]) playTalk(after);
 }
 function goLevel(n) {
   if (CO.role === 'host' && CO.ready) return startLevel(n);
-  const pre = ({ 1: 'pre1', 7: 'pre7', 12: 'pre12', 13: 'pre13', 18: 'pre18' })[n];
+  const pre = ({ 1: 'pre1', 13: 'pre13', 24: 'pre24', 25: 'pre25', 36: 'pre36' })[n];
   if (pre && !P.seen[pre]) playTalk(pre, () => startLevel(n)); else startLevel(n);
 }
 
@@ -538,7 +542,7 @@ function playTalk(id, done) {
     $('tkText').textContent = text; drawFace(who === 'choice' ? 'ahui' : who);
     const b = $('tkBtns'); b.innerHTML = '';
     if (who === 'choice') {
-      for (const [lab, val] of opts) { const x = document.createElement('button'); x.textContent = lab; x.onclick = () => { P.flags.ahui = val; save(); lines.splice(i + 1, 0, ...STORY[val === 'save' ? 'save12' : 'leave12']); i++; show(); }; b.appendChild(x); }
+      for (const [lab, val] of opts) { const x = document.createElement('button'); x.textContent = lab; x.onclick = () => { P.flags.ahui = val; save(); lines.splice(i + 1, 0, ...STORY[val === 'save' ? 'save24' : 'leave24']); i++; show(); }; b.appendChild(x); }
     } else {
       const sk = document.createElement('button'); sk.className = 'skip'; sk.textContent = '跳過'; sk.onclick = () => { const c = lines.findIndex((l, j) => j > i && l[0] === 'choice'); if (c > 0) { i = c; show(); } else end(); };
       const nx = document.createElement('button'); nx.textContent = i === lines.length - 1 ? '好' : '下一句 ▶'; nx.onclick = () => { i++; show(); };
@@ -771,7 +775,7 @@ function drawShop() {
     h = DEF.map(it => { const ok = it.ok(), pr = it.price(); return `<div class="row"><span class="ic">${it.ic}</span><div class="mid">${it.nm}${pips(it.lvl(), it.max)}<div class="ds">${it.ds()}</div></div><button data-bd="${it.id}" ${!ok || P.coins < pr ? 'disabled' : ''}>${ok ? '$' + pr : it.id === 'tv' && !P.stars[3] ? '還不行' : '有了'}</button></div>`; }).join('') + `<p>每關開始陣地都是全新的。</p>`;
   } else if (tab === 'troop') {
     h = `<p>招募綠色阿兵哥，戰鬥中按下面中間的按鈕派出去。<b>被打倒就沒了</b>，活下來的會回來。每種最多 6 個。</p>` + Object.entries(ALLY).filter(([, a]) => a.price).map(([id, a]) => `<div class="row"><span class="ic">${a.ic}</span><div class="mid">${a.nm} <small>現在 ${P.troops[id] || 0} 個</small><div class="ds">${a.ds}</div></div>${troopOpen(id) ? `<button data-bt="${id}" ${(P.troops[id] || 0) >= 6 || P.coins < a.price ? 'disabled' : ''}>招募 $${a.price}</button>` : `<button disabled>過第 ${a.lock} 關解鎖</button><button data-ul="${id}" ${P.coins < a.unl ? 'disabled' : ''}>立即解鎖 $${a.unl}</button>`}</div>`).join('')
-      + `<div class="row"><span class="ic">🏳️</span><div class="mid">阿灰<div class="ds">${P.stars[6] ? (P.flags.ahui === 'leave' ? '他一個人留在沙灘上了。' : P.flags.ahui === 'save' ? '你救了他。第三部和無盡模式都會來幫忙。' : '第二部會自己來幫忙（免費，每關一次）。') : '打過第 6 關之後就知道了。'}</div></div></div>`;
+      + `<div class="row"><span class="ic">🏳️</span><div class="mid">阿灰<div class="ds">${P.stars[12] ? (P.flags.ahui === 'leave' ? '他一個人留在沙灘上了。' : P.flags.ahui === 'save' ? '你救了他。第三部和無盡模式都會來幫忙。' : '第二部會自己來幫忙（免費，每關一次）。') : '打過第 12 關之後就知道了。'}</div></div></div>`;
   } else {
     const dk = dayKey(), pick = Object.keys(BOOM)[dk % 3], opT = ['rifle', 'water', 'eng', 'med'].filter(troopOpen), dTroop = opT[dk % opT.length];
     deals = [
@@ -832,7 +836,7 @@ function drawSea(x0, x1, y0, y1, night) {
   for (let y = y0 + 20; y < y1; y += 34) for (let x = x0 + ((y * 7) % 80) - 80; x < x1; x += 110) { const o = Math.sin(tt * 1.5 + x * 0.02 + y) * 8; g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + 15 + o, y - 6, x + 30 + o, y); g.stroke(); }
 }
 function drawBg() {
-  const night = S && S.n >= 13 && S.n <= 18;
+  const night = S && S.n >= 25;
   const sky = g.createLinearGradient(0, -100, 0, 260);
   sky.addColorStop(0, night ? '#1a1a3a' : '#5ab0f0'); sky.addColorStop(1, night ? '#5a3a6a' : '#bfe6ff');
   g.fillStyle = sky; g.fillRect(-600, -400, W + 1200, 700);
@@ -997,7 +1001,7 @@ function drawProgress(done) {
   if (done > 0) { g.fillStyle = '#7fe05a'; g.beginPath(); g.roundRect(x0 + 2, y - 7, Math.max(10, (w - 4) * done), 14, 7); g.fill(); }
   for (const f of S.waveIdx || []) { const fx = x0 + w * f, past = done >= f; ink(2.5); g.beginPath(); g.moveTo(fx, y + 9); g.lineTo(fx, y - 20); g.stroke(); Pl(past ? [fx, y - 20, fx + 14, y - 14, fx, y - 9] : [fx, y - 20, fx + 14, y - 16, fx, y - 12]); F(past ? '#9a9a9a' : '#ff5a4a'); }
   const ex = x0 + w + 6; g.save(); g.translate(ex + 12, y + 12);
-  if (S.n % 6 === 0) portraitMini(S.n === 18 ? 'landlord' : 'gen');
+  if (S.n % PER === 0) portraitMini(S.n === NLV ? 'landlord' : 'gen');
   else { ink(2.5); g.beginPath(); g.moveTo(-6, 0); g.lineTo(-6, -30); g.stroke(); g.fillStyle = '#fff'; g.fillRect(-6, -30, 14, 10); g.fillStyle = INK; g.fillRect(-6, -30, 7, 5); g.fillRect(1, -25, 7, 5); g.strokeRect(-6, -30, 14, 10); }
   g.restore();
   const hx = x0 + w * done; g.save(); g.translate(hx, y); ink(2.5); C(0, 0, 11); F('#9aa0a8'); g.beginPath(); g.ellipse(0, -3, 13, 7, 0, Math.PI, 0); g.closePath(); F('#5c626a'); g.restore();
@@ -1007,27 +1011,27 @@ function drawProgress(done) {
 }
 
 // ===== 地圖（關卡一路接下去）=====
-const MAPW = 2500;
+const MAPW = 3400;
 let mapX = 0, mapV = 0, mapDrag = null;
 let nodeCache = null;
 function nodes() {
   if (nodeCache) return nodeCache;
   const L = [];
-  PARTS.forEach((p, pi) => { for (let i = 0; i < 6; i++) { const n = pi * 6 + i + 1; L.push({ n, x: p.cx - 230 + i * 92, y: 300 + (i % 2 ? -70 : 50) + (i === 5 ? -20 : 0), boss: i === 5, part: pi }); } });
-  L.push({ n: 0, x: 730, y: 110, endless: 1 });
+  PARTS.forEach((p, pi) => { for (let i = 0; i < PER; i++) { const n = pi * PER + i + 1; L.push({ n, x: p.cx - 340 + i * 62, y: 290 + Math.sin(i * 1.1) * 85 + (i === PER - 1 ? -10 : 0), boss: i === PER - 1, part: pi }); } });
+  L.push({ n: 0, x: 940, y: 90, endless: 1 });
   return nodeCache = L;
 }
-const unlocked = n => n === 0 ? !!P.stars[6] : n === 1 || !!P.stars[n - 1];
+const unlocked = n => n === 0 ? !!P.stars[PER] : n === 1 || !!P.stars[n - 1];
 function drawMap() {
   g.save(); g.translate(-mapX, 0);
   drawSea(-200, MAPW + 400, -200, H + 300, false);
   PARTS.forEach((p, pi) => {
-    ink(4); E(p.cx, 320, 300, 190); F('#f0d898'); E(p.cx + 10, 310, 250, 150); F(['#7fc84a', '#9ab86a', '#5a7a5a'][pi]);
-    for (let i = 0; i < 6; i++) { const x = p.cx - 200 + (i * 87) % 400, y = 200 + (i * 53) % 60; g.save(); g.translate(x, y); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -26); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); ink(2.5); for (let j = 0; j < 4; j++) { g.save(); g.translate(0, -26); g.rotate(-2.4 + j * 1.3); E(12, 0, 14, 5); F('#3a9a3a'); g.restore(); } g.restore(); }
+    ink(4); E(p.cx, 310, 420, 200); F('#f0d898'); E(p.cx + 10, 300, 370, 160); F(['#7fc84a', '#9ab86a', '#5a7a5a'][pi]);
+    for (let i = 0; i < 7; i++) { const x = p.cx - 330 + i * 105, y = i % 2 ? 170 : 410; g.save(); g.translate(x, y); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -26); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); ink(2.5); for (let j = 0; j < 4; j++) { g.save(); g.translate(0, -26); g.rotate(-2.4 + j * 1.3); E(12, 0, 14, 5); F('#3a9a3a'); g.restore(); } g.restore(); }
     ink(3); g.beginPath(); g.moveTo(p.cx, 470); g.lineTo(p.cx, 500); g.stroke(); g.beginPath(); g.roundRect(p.cx - 110, 440, 220, 40, 8); F('#c08a4a');
     g.fillStyle = '#fff'; g.font = '900 17px system-ui'; g.textAlign = 'center'; g.fillText(p.nm, p.cx, 466);
   });
-  const fx = 2350; g.fillStyle = 'rgba(230,240,255,.85)'; for (let i = 0; i < 9; i++) { C(fx + (i % 3) * 80 - 80, 200 + Math.floor(i / 3) * 90, 70); g.fill(); }
+  const fx = 3150; g.fillStyle = 'rgba(230,240,255,.85)'; for (let i = 0; i < 9; i++) { C(fx + (i % 3) * 80 - 80, 200 + Math.floor(i / 3) * 90, 70); g.fill(); }
   g.fillStyle = '#3a4a6a'; g.font = '900 24px system-ui'; g.textAlign = 'center'; g.fillText('第四部　待續…', fx, 300); g.font = '800 15px system-ui'; g.fillText('第二個鐵箱漂過來了', fx, 330);
   const N = nodes().filter(x => !x.endless);
   g.strokeStyle = '#fff6d8'; g.lineWidth = 10; g.setLineDash([16, 12]); g.beginPath(); N.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.lineTo(fx - 130, 300); g.stroke(); g.setLineDash([]);
@@ -1036,7 +1040,7 @@ function drawMap() {
     const ok = unlocked(p.n), st = P.stars[p.n] || 0, r = p.boss || p.endless ? 36 : 28, pulse = cur && cur.n === p.n ? 1 + Math.sin(now() * 5) * 0.08 : 1;
     g.save(); g.translate(p.x, p.y); g.scale(pulse, pulse);
     ink(4); C(0, 0, r); F(!ok ? '#b8b0a0' : p.endless ? '#7ab8ff' : p.boss ? '#e0533a' : st ? '#ffc640' : '#ffe08a');
-    if (p.boss && ok) { g.save(); g.translate(0, 18); portraitMini(p.n === 18 ? 'landlord' : 'gen'); g.restore(); }
+    if (p.boss && ok) { g.save(); g.translate(0, 18); portraitMini(p.n === NLV ? 'landlord' : 'gen'); g.restore(); }
     g.fillStyle = INK; g.font = `900 ${p.endless ? 30 : 22}px system-ui`; g.textAlign = 'center';
     if (!ok) g.fillText('🔒', 0, 8); else if (p.endless) g.fillText('∞', 0, 10); else if (!p.boss) g.fillText(p.n, 0, 8);
     if (st) { g.font = '900 16px system-ui'; g.fillStyle = '#ffd23a'; g.strokeStyle = INK; g.lineWidth = 3; const s = '★'.repeat(st) + '☆'.repeat(3 - st); g.strokeText(s, 0, r + 18); g.fillText(s, 0, r + 18); }
@@ -1057,7 +1061,7 @@ function openMap() {
   mapX = clamp(cur.x - W / 2, 0, MAPW - W + 200);
 }
 function mapTap(wx, wy) {
-  for (const p of nodes()) if (Math.hypot(p.x - wx, p.y - wy) < 42) { if (!unlocked(p.n)) return say(p.endless ? '打過第 6 關就會開' : '先打過前一關', 1200); return goLevel(p.n); }
+  for (const p of nodes()) if (Math.hypot(p.x - wx, p.y - wy) < 42) { if (!unlocked(p.n)) return say(p.endless ? '打過第 12 關就會開' : '先打過前一關', 1200); return goLevel(p.n); }
 }
 
 function setMode(m) {
