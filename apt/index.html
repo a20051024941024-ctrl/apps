@@ -53,6 +53,7 @@ body.play #pause{display:block}
   <div class="lv" id="lvGrid"></div>
   <button class="big" id="toShop">🛒 商店（武器、道具、家）</button>
   <button class="big" id="toCoop" style="background:#3a7bd5">👥 跟朋友一起打</button>
+  <div class="sub"><button id="toDaily">📅 七天簽到</button></div>
   <div class="sub"><button id="mapHome">回首頁</button></div>
 </div></div>
 <div class="panel" id="nickP"><div class="card">
@@ -65,6 +66,13 @@ body.play #pause{display:block}
   <div class="top"><span>跟朋友一起打</span><span id="coopMe"></span></div>
   <div id="coopBody"></div>
   <div class="sub"><button id="coopBack">離開房間，回選關卡</button></div>
+</div></div>
+<div class="panel" id="daily"><div class="card">
+  <div class="top"><span>📅 七天簽到</span><span id="dlInfo"></span></div>
+  <p>每天打開遊戲可以領一次，領滿 7 天再從第 1 天開始（第 7 天大獎）。不用連續，漏掉的天數不會歸零。</p>
+  <div class="lv" id="dlGrid" style="grid-template-columns:repeat(7,1fr)"></div>
+  <button class="big" id="dlGet"></button>
+  <div class="sub"><button id="dlBack">回選關卡</button></div>
 </div></div>
 <div class="panel" id="shop"><div class="card">
   <div class="top"><span>商店</span><span id="shopInfo"></span></div>
@@ -85,7 +93,7 @@ body.play #pause{display:block}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796809008';
+const VER = '1796809549';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -132,6 +140,7 @@ const HOME = [
 
 // ===== 關卡：每關固定的怪物清單（獨立關卡，打過有星星）=====
 const NLV = 18;
+function wavesOf(list) { const w = []; for (let i = 1; i < list.length; i++) if (list[i].t - list[i - 1].t >= 2.4) w.push(i); return w; }
 function levelDef(n) {
   // 用關卡號當種子，每次玩同一關都一樣
   let seed = n * 9301 + 49297; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -160,7 +169,7 @@ let S = null, mode = 'home', last = 0, hitstop = 0, shake = 0, tab = 'weap', aim
 const ptr = { down: false, x: 0, y: 0 };
 function startLevel(n) {
   const d = levelDef(n), dm = DOORS[P.door].max;
-  S = { n, spawns: d.list.slice(), hpAdd: d.hpAdd, t: 0, door: { hp: dm, max: dm }, mons: [], shots: [], traps: [], fx: [], cd: 0, earned: 0, kills: 0, total: d.list.length, nailed: 0, granny: P.stars[3] ? { cd: 0, sw: 0 } : null, zapT: 0, aim: { x: 500, y: 400 }, throwT: 0, mid: 0, coop: CO.role === 'host' && CO.ready, g2: { throwT: 0, aim: { x: 500, y: 300 } } };
+  S = { n, spawns: d.list.slice(), hpAdd: d.hpAdd, t: 0, door: { hp: dm, max: dm }, mons: [], shots: [], traps: [], fx: [], cd: 0, earned: 0, kills: 0, total: d.list.length, waves: wavesOf(d.list), boss: d.boss, nailed: 0, granny: P.stars[3] ? { cd: 0, sw: 0 } : null, zapT: 0, aim: { x: 500, y: 400 }, throwT: 0, mid: 0, coop: CO.role === 'host' && CO.ready, g2: { throwT: 0, aim: { x: 500, y: 300 } } };
   if (S.coop) CO.send('start', { n });
   aimItem = null; buildBars(); setMode('play');
   say(n === 4 && !P.seenGranny ? '阿嬤搬來了！她會在門口用電鍋敲怪。' : `第 ${n} 關` + (d.boss ? '　……今晚有三角龍。' : ''), 2400);
@@ -424,7 +433,8 @@ const CO = {
   hItem({ id, x, y }) { if (S && S.coop && ITEM[id]) itemFx(id, x, y, GX - 20, GY); },
   // ---- 朋友：收到開始、收到畫面、丟東西
   gStart(n) {
-    S = { n, guest: 1, mons: [], shots: [], traps: [], fx: [], door: { hp: 1, max: 1 }, spawns: [], total: 1, left: 1, earned: 0, kills: 0, granny: null, aim: { x: 500, y: 400 }, throwT: 0, g2: { throwT: 0, aim: { x: 500, y: 300 } }, map: new Map(), cd: 0, dl: 0 };
+    const ld = levelDef(n);
+    S = { n, guest: 1, waves: wavesOf(ld.list), boss: ld.boss, mons: [], shots: [], traps: [], fx: [], door: { hp: 1, max: 1 }, spawns: [], total: 1, left: 1, earned: 0, kills: 0, granny: null, aim: { x: 500, y: 400 }, throwT: 0, g2: { throwT: 0, aim: { x: 500, y: 300 } }, map: new Map(), cd: 0, dl: 0 };
     aimItem = null; buildBars(); setMode('play'); say(`第 ${n} 關，跟 ${this.mate} 一起守門！`, 2200);
   },
   gSnap(o) {
@@ -464,11 +474,33 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // ===== 畫面切換 =====
 function setMode(m) {
-  mode = m; for (const id of ['home', 'map', 'shop', 'result', 'paused', 'nickP', 'coop']) $(id).style.display = m === id ? 'flex' : 'none';
+  mode = m; for (const id of ['home', 'map', 'shop', 'result', 'paused', 'nickP', 'coop', 'daily']) $(id).style.display = m === id ? 'flex' : 'none';
   document.body.classList.toggle('play', m === 'play' || m === 'paused');
   if (m === 'home') $('snd').textContent = SND.on ? '🔊 聲音開' : '🔇 聲音關';
 }
+const DAILY = [
+  { ic: '💰', t: '30 元', give() { P.coins += 30; } },
+  { ic: '🍌', t: '香蕉皮 ×3', give() { P.items.banana = (P.items.banana || 0) + 3; } },
+  { ic: '🧨', t: '鞭炮 ×2', give() { P.items.boom = (P.items.boom || 0) + 2; } },
+  { ic: '💰', t: '60 元', give() { P.coins += 60; } },
+  { ic: '📢', t: '大聲公 ×2', give() { P.items.horn = (P.items.horn || 0) + 2; } },
+  { ic: '💰', t: '100 元', give() { P.coins += 100; } },
+  { ic: '🎁', t: '大獎：衣架（有了就 250 元）', give() { if (!P.weap.hanger) { P.weap.hanger = 1; P.wlv.hanger = 1; } else P.coins += 250; } },
+];
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const canClaim = () => (P.login || {}).last !== today();
+let dailyShown = false;
+function openDaily() {
+  const L = P.login || { last: '', n: 0 }, idx = L.n % 7, can = canClaim();
+  $('dlInfo').textContent = `累計 ${L.n} 天`;
+  $('dlGrid').innerHTML = DAILY.map((r, i) => { const got = i < idx || (!can && i === idx - 1), now = can && i === idx; return `<button disabled style="${now ? 'background:#ffc640;color:#4a2a00;outline:3px solid #e8642a' : got ? 'background:#cfe8c0;color:#3a6a2a' : 'background:#eadfcd;color:#6b5c50'};font-size:22px;opacity:1">${got ? '✅' : r.ic}<small style="font-size:11px;letter-spacing:0;color:inherit">第${i + 1}天</small></button>`; }).join('');
+  $('dlGet').textContent = can ? `領取第 ${idx + 1} 天：${DAILY[idx].t}` : '今天領過了，明天再來';
+  $('dlGet').disabled = !can; $('dlGet').style.opacity = can ? 1 : 0.5;
+  $('dlGet').onclick = () => { if (!canClaim()) return; const L2 = P.login || { last: '', n: 0 }, r = DAILY[L2.n % 7]; r.give(); P.login = { last: today(), n: L2.n + 1 }; save(); sfx.win(); say(`領到了：${r.ic} ${r.t}`, 1800); openDaily(); };
+  setMode('daily');
+}
 function openMap() {
+  if (!dailyShown && canClaim()) { dailyShown = true; return openDaily(); }
   const unlocked = n => n === 1 || P.stars[n - 1];
   let total = 0; for (const k in P.stars) total += P.stars[k];
   $('mapInfo').textContent = `⭐${total}　💰${P.coins}`;
@@ -651,6 +683,22 @@ function drawMon(m) {
   if (!dead && m.hp < m.max) { const w = m.r * 1.6, y = m.y - m.r * 2.6 - 16; ink(2); g.beginPath(); g.rect(m.x - w / 2, y, w, 6); F('rgba(0,0,0,.5)'); g.fillStyle = '#ff5a4a'; g.fillRect(m.x - w / 2 + 1, y + 1, (w - 2) * m.hp / m.max, 4); }
 }
 function eyes() {}
+function drawProgress(done) {
+  const x0 = 330, w = 300, y = 26, n = S.total;
+  ink(3); g.beginPath(); g.roundRect(x0, y - 9, w, 18, 9); F('rgba(40,25,15,.55)');
+  if (done > 0) { g.fillStyle = '#7fe05a'; g.beginPath(); g.roundRect(x0 + 2, y - 7, Math.max(10, (w - 4) * done), 14, 7); g.fill(); }
+  // 每一小波插一支旗子，打過的旗子倒下來
+  for (const i of S.waves || []) { const f = i / n, fx = x0 + w * f, past = done >= f; ink(2.5); g.beginPath(); g.moveTo(fx, y + 9); g.lineTo(fx, y - 20); g.stroke(); Pl(past ? [fx, y - 20, fx + 14, y - 14, fx, y - 9] : [fx, y - 20, fx + 14, y - 16, fx, y - 12]); F(past ? '#9a9a9a' : '#ff5a4a'); }
+  // 終點：王關畫三角龍頭、一般關畫終點旗
+  const ex = x0 + w + 4; ink(2.5);
+  if (S.boss) { C(ex + 6, y, 11); F('#9a7ad8'); Pl([ex + 4, y - 8, ex + 16, y - 20, ex + 10, y - 6]); F('#fff4d0'); }
+  else { g.beginPath(); g.moveTo(ex, y + 9); g.lineTo(ex, y - 20); g.stroke(); g.fillStyle = '#fff'; g.fillRect(ex, y - 20, 14, 10); g.fillStyle = INK; g.fillRect(ex, y - 20, 7, 5); g.fillRect(ex + 7, y - 15, 7, 5); g.strokeRect(ex, y - 20, 14, 10); }
+  // 跑在進度上的小暴龍頭
+  const hx = x0 + w * done; g.save(); g.translate(hx, y); ink(2.5); g.beginPath(); g.roundRect(-12, -11, 24, 20, 8); F('#6fcf5a'); g.fillStyle = '#fff'; C(3, -3, 4); g.fill(); g.stroke(); g.fillStyle = INK; C(4, -3, 1.8); g.fill(); g.restore();
+  g.font = '900 13px system-ui'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.6)'; g.fillStyle = '#fff';
+  const wv = 1 + (S.waves || []).filter(i => done >= i / n).length, tw = (S.waves || []).length + 1, tx = `第 ${Math.min(wv, tw)}/${tw} 波`;
+  g.strokeText(tx, x0 + w / 2, y + 26); g.fillText(tx, x0 + w / 2, y + 26);
+}
 function drawShots() {
   for (const s of S.shots) {
     g.save(); g.translate(s.x, s.y); ink(2.5);
@@ -689,7 +737,7 @@ function drawHud() {
   g.fillStyle = k < 0.33 ? '#e0533a' : k < 0.66 ? '#ffc640' : '#5bb36b'; rr(18, 44, 256 * k, 12, 6); g.fill();
   g.font = '800 12px system-ui'; g.fillStyle = '#fff'; g.fillText(`${DOORS[S.guest ? S.dl : P.door].nm} ${S.door.hp}/${S.door.max}`, 24, 54);
   // 進度
-  const done = 1 - left / S.total; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(16, 64, 260, 5); g.fillStyle = '#7fe0ff'; g.fillRect(16, 64, 260 * clamp(done, 0, 1), 5);
+  drawProgress(clamp(1 - left / S.total, 0, 1));
   if (aimItem) { g.strokeStyle = 'rgba(255,220,80,.8)'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.arc(ptr.x, ptr.y, aimItem === 'boom' ? 90 : 20, 0, 7); g.stroke(); g.setLineDash([]); }
 }
 function draw() {
@@ -727,7 +775,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { t
 
 $('go').onclick = () => P.nick ? (NET.login(), openMap()) : (setMode('nickP'), setTimeout(() => $('nickIn').focus(), 50));
 $('nickOk').onclick = () => { const v = $('nickIn').value.trim().slice(0, 12); if (!v) return say('先取個名字', 1200); P.nick = v; save(); NET.login(); openMap(); };
-$('toCoop').onclick = () => CO.open(); $('coopBack').onclick = () => { CO.leave(); openMap(); };
+$('toCoop').onclick = () => CO.open(); $('toDaily').onclick = openDaily; $('dlBack').onclick = openMap; $('coopBack').onclick = () => { CO.leave(); openMap(); };
 $('toShop').onclick = openShop; $('mapHome').onclick = () => setMode('home');
 $('shopBack').onclick = openMap;
 $('rsRetry').onclick = () => startLevel(S.n); $('rsShop').onclick = openShop; $('rsMap').onclick = () => CO.role ? CO.open() : openMap();
@@ -737,12 +785,12 @@ $('quit').onclick = () => { const c = CO.role; CO.leave(); S = null; c ? CO.open
 $('snd').onclick = () => { SND.toggle(); setMode('home'); };
 Kit.back.init({
   isHome: () => mode === 'home',
-  goHome: () => { if (mode === 'play') { ptr.down = false; setMode('paused'); } else if (mode === 'paused') setMode('play'); else if (mode === 'shop' || mode === 'result' || mode === 'nickP') openMap(); else if (mode === 'coop') { CO.leave(); openMap(); } else setMode('home'); },
+  goHome: () => { if (mode === 'play') { ptr.down = false; setMode('paused'); } else if (mode === 'paused') setMode('play'); else if (mode === 'shop' || mode === 'result' || mode === 'nickP' || mode === 'daily') openMap(); else if (mode === 'coop') { CO.leave(); openMap(); } else setMode('home'); },
 });
 Kit.landscape({ bg: '#23202b', fg: '#fff8ec' });
 setMode('home'); requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (P.nick) NET.login();
-window.__apt = { CO, NET, get S() { return S; }, get P() { return P; }, get mode() { return mode; }, startLevel, fire, useItem, levelDef, save, reset() { P = DEF(); save(); } };
+window.__apt = { CO, NET, openDaily, get S() { return S; }, get P() { return P; }, get mode() { return mode; }, startLevel, fire, useItem, levelDef, save, reset() { P = DEF(); save(); } };
 </script>
 </body></html>
