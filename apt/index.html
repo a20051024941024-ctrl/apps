@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796833320';
+const VER = '1796833736';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -558,7 +558,7 @@ for (const [k, f] of ['me', 'granny', 'ming', 'ahui', 'gen', 'landlord'].map(k =
 const SPR = {};
 const ESPR = { inf: 'inf', swim: 'inf', shoot: 'shoot', bomb: 'bomb', gen: 'gen', blk: 'blk', bsh: 'bsh' };   // 敵人用哪張圖（還沒有圖的就用程式畫）
 const ASPR = { rifle: 'rifle', water: 'water', eng: 'eng', med: 'med', ahui: 'ahui', gray: 'inf' };   // 我方
-const SH = { rifle: 80, water: 76, inf: 78, eng: 82, shoot: 73, med: 76, swim: 50, bomb: 76, gen: 77, blk: 74, bsh: 76, ahui: 76, granny: 74 };   // 圖的高度（照原圖比例）
+const SH = { me: 94, ming: 86, rifle: 80, water: 76, inf: 78, eng: 82, shoot: 73, med: 76, swim: 50, bomb: 76, gen: 77, blk: 74, bsh: 76, ahui: 76, granny: 74 };   // 圖的高度（照原圖比例）
 for (const k of Object.keys(SH)) { const im = new Image(); im.onload = () => { SPR[k] = im; }; im.src = 'u-' + k + '.png'; }
 function drawSpr(m, key, face) {
   const im = SPR[key], h = SH[key] || 80, w = h * im.width / im.height, walk = m.st === 'walk' || m.st === 'go';
@@ -872,6 +872,7 @@ function drawBg() {
   ink(4); g.beginPath(); g.rect(800, 190, 200, 400); F(fl === 0 ? '#c9b48a' : fl === 1 ? '#b8bcc0' : '#8a949e');
   g.beginPath(); g.rect(790, 180, 220, 18); F(fl === 0 ? '#8a6a3a' : '#6a7076');
   ink(3); g.beginPath(); g.roundRect(830, 230, 90, 26, 6); F('#2a2a32');
+  ink(3); g.beginPath(); g.rect(PX - 52, PY + 30, 104, 10); F('#a0703a'); for (const x of [PX - 42, PX + 42]) { g.beginPath(); g.moveTo(x, PY + 40); g.lineTo(x + (x < PX ? 8 : -8), PY + 70); g.stroke(); }
   ink(4); for (const x of [GX - 34, GX + 34]) { g.beginPath(); g.moveTo(x, GY + 30); g.lineTo(x + (x < GX ? -10 : 10), 190); g.stroke(); }
   g.beginPath(); g.rect(GX - 44, GY + 24, 88, 10); F('#a0703a');
   ink(3); g.beginPath(); g.moveTo(985, 180); g.lineTo(985, 80); g.stroke(); const fw = Math.sin(now() * 4) * 4; Pl([985, 82, 1030, 90 + fw, 985, 112]); F('#5bb36b'); g.save(); g.translate(1002, 96); g.rotate(0.3); g.beginPath(); g.roundRect(-8, -4, 16, 8, 4); F('#4fc3f7'); g.restore();
@@ -959,7 +960,8 @@ function drawGuy(c, hair, thr, a, spiky) {
 }
 function drawPlayer() {
   const thr = S && S.throwT > 0, a = S ? Math.atan2(S.aim.y - (PY - 40), S.aim.x - (PX - 30)) : Math.PI;
-  g.save(); g.translate(PX, PY); drawGuy('#9aa3b5', '#3a2a22', thr, a, true); g.restore();
+  if (SPR.me) { g.save(); g.translate(PX + 6, PY + 32); if (thr) { g.translate(-5, 0); g.rotate(-0.12); } drawSpr({ st: 'hold', t: 0 }, 'me', -1); g.restore(); }
+  else { g.save(); g.translate(PX, PY); drawGuy('#9aa3b5', '#3a2a22', thr, a, true); g.restore(); }
   if (S && S.granny && SPR.granny) {
     const r = S.granny; g.save(); g.translate(BX + 44, 498); if (r.sw > 0) { g.translate(-6, 4); g.rotate(-0.25); }
     drawSpr({ st: 'hold', t: 0 }, 'granny', -1); g.restore();
@@ -974,10 +976,11 @@ function drawPlayer() {
   }
   if (S && (S.coop || S.guest)) {
     const g2 = S.g2, thr2 = g2.throwT > 0, a2 = Math.atan2(g2.aim.y - GY, g2.aim.x - GX);
-    g.save(); g.translate(GX, GY); drawGuy('#ff7a4a', '#7a4a2a', thr2, a2, false); g.restore();
+    if (SPR.ming) { g.save(); g.translate(GX, GY + 26); if (thr2) { g.translate(-5, 0); g.rotate(-0.12); } drawSpr({ st: 'hold', t: 0 }, 'ming', -1); g.restore(); }
+    else { g.save(); g.translate(GX, GY); drawGuy('#ff7a4a', '#7a4a2a', thr2, a2, false); g.restore(); }
     const nm = (t, x, y) => { g.font = '900 14px system-ui'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.75)'; g.fillStyle = '#fff'; g.strokeText(t, x, y); g.fillText(t, x, y); };
     const me = P.nick || '我', mate = CO.mate || '朋友';
-    nm(S.guest ? me : mate, GX, GY - 84); nm(S.guest ? mate : me, PX, PY - 88);
+    nm(S.guest ? me : mate, GX, GY - 66); nm(S.guest ? mate : me, PX, PY - 68);
   }
 }
 function drawShots() {
