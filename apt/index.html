@@ -109,7 +109,7 @@ body.map #mapbar{display:flex}
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796831517';
+const VER = '1796831772';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -554,6 +554,16 @@ function playTalk(id, done) {
 // 生圖的頭像（有圖就用圖，沒有就用程式畫的）
 const FACEIMG = {};
 for (const [k, f] of ['me', 'granny', 'ming', 'ahui', 'gen', 'landlord'].map(k => [k, 'face-' + k + '.png'])) { const im = new Image(); im.onload = () => { FACEIMG[k] = im; }; im.src = f; }
+// 生圖的全身小兵（朝右畫的；我方會翻過來朝左）
+const SPR = {};
+for (const k of ['rifle']) { const im = new Image(); im.onload = () => { SPR[k] = im; }; im.src = 'u-' + k + '.png'; }
+function drawSpr(m, im, face) {
+  const h = 80, w = h * im.width / im.height, walk = m.st === 'walk' || m.st === 'go';
+  const bob = walk ? -Math.abs(Math.sin(m.t * 9)) * 5 : 0, tilt = walk ? Math.sin(m.t * 9) * 0.06 : 0, kick = m.aim && m.cd > (ALLY[m.k] || {}).cd - 0.1 ? 3 : 0;
+  g.save(); g.translate(kick * -face, bob); g.rotate(tilt); g.scale(face, 1);
+  if (m.flash) g.filter = 'brightness(2.2)';
+  g.drawImage(im, -w / 2, -h + 6, w, h); g.filter = 'none'; g.restore();
+}
 function drawFace(who) {
   const c = $('face'), q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 200, 200);
   q.fillStyle = who === 'landlord' ? '#3a3a50' : who === 'gen' ? '#8a929a' : who === 'narr' ? '#203a5a' : '#cfe8ff'; q.fillRect(0, 0, 200, 200);
@@ -887,11 +897,12 @@ function drawEnt(m) {
     if (m.k === 'spike') { ink(3); for (const a of [-0.7, 0.7]) { g.save(); g.rotate(a); g.beginPath(); g.roundRect(-4, -36, 8, 40, 3); F('#a0703a'); g.restore(); } g.beginPath(); g.roundRect(-28, -18, 56, 6, 3); F('#8a5a2a'); }
     else {
       const gc = m.flash ? '#fff' : m.k === 'gray' ? '#9aa0a8' : m.k === 'ahui' ? '#c8ccd2' : '#6fbf4a', gd = m.k === 'gray' || m.k === 'ahui' ? '#5c626a' : '#3f7a2c';
-      soldier(m, gc, gd, m.k === 'med' ? '#fff' : m.k === 'eng' ? '#ffc640' : m.k === 'water' ? '#4fc3f7' : gd, m.k === 'rifle' || m.k === 'ahui' || m.k === 'water');
+      if (SPR[m.k]) drawSpr(m, SPR[m.k], -1);
+      else soldier(m, gc, gd, m.k === 'med' ? '#fff' : m.k === 'eng' ? '#ffc640' : m.k === 'water' ? '#4fc3f7' : gd, m.k === 'rifle' || m.k === 'ahui' || m.k === 'water');
       if (m.k === 'med') { g.fillStyle = '#e0453a'; g.fillRect(-3, -40, 6, 14); g.fillRect(-7, -36, 14, 6); }
       if (m.k === 'eng') { ink(2.5); g.beginPath(); g.roundRect(-22, -40, 14, 5, 2); F('#888'); }
       if (m.k === 'ahui') { ink(2); g.beginPath(); g.moveTo(14, -44); g.lineTo(14, -80); g.stroke(); Pl([14, -80, 34, -74, 14, -68]); F('#fff'); }
-      if (m.own === 'g') { g.fillStyle = '#7ab8ff'; C(0, -78, 4); g.fill(); }
+      if (m.own === 'g') { g.fillStyle = '#7ab8ff'; C(0, -84, 5); g.fill(); }
     }
   } else {
     const d = m.d, col = m.flash ? '#fff' : m.slow ? '#9fd8ff' : d.col, wet = m.x < SHORE && !dead;
