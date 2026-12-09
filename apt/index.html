@@ -7,72 +7,82 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#23202b;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;color:#2b2420;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{display:block;position:fixed;inset:0}
-.btn{position:fixed;z-index:5;border:0;border-radius:50%;background:rgba(255,250,240,.28);color:#fff;font:900 22px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
-.btn.on{background:rgba(255,250,240,.55)}
-#bL{left:calc(env(safe-area-inset-left) + 14px);bottom:18px;width:70px;height:70px}
-#bR{left:calc(env(safe-area-inset-left) + 96px);bottom:18px;width:70px;height:70px}
-#bU,#bD{width:74px;height:46px;border-radius:14px;font-size:14px;white-space:nowrap;display:none}
-#bU{left:calc(env(safe-area-inset-left) + 14px);bottom:100px}
-#bD{left:calc(env(safe-area-inset-left) + 96px);bottom:100px}
-body.play.ladder #bU.ok,body.play.ladder #bD.ok{display:flex;background:rgba(120,200,255,.5)}
-#bJ{right:calc(env(safe-area-inset-right) + 118px);bottom:22px;width:66px;height:66px;font-size:17px}
-#bP{right:calc(env(safe-area-inset-right) + 16px);bottom:14px;width:92px;height:92px;font-size:24px;background:rgba(255,120,80,.45)}
-#bP.charge{background:rgba(255,210,60,.75)}
-.ctl{display:none}
-body.play .ctl{display:flex}
+.bar{position:fixed;z-index:5;bottom:10px;display:none;gap:8px}
+body.play .bar{display:flex}
+#weap{left:calc(env(safe-area-inset-left) + 10px)}
+#items{right:calc(env(safe-area-inset-right) + 10px)}
+.wb{position:relative;width:64px;height:64px;border:0;border-radius:16px;background:rgba(255,250,240,.25);color:#fff;font:900 14px system-ui,sans-serif;box-shadow:inset 0 0 0 3px rgba(255,255,255,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
+.wb i{font-style:normal;font-size:22px;line-height:1}
+.wb.on{background:rgba(255,198,64,.75);color:#3a2000;box-shadow:inset 0 0 0 3px #fff}
+.wb b{position:absolute;right:4px;top:2px;font-size:12px}
+.wb:disabled{opacity:.35}
 .panel{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(20,16,28,.72)}
-.card{touch-action:pan-y;-webkit-overflow-scrolling:touch;background:#fff8ec;border-radius:18px;padding:12px 16px;width:min(94vw,620px);max-height:94vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.card{touch-action:pan-y;background:#fff8ec;border-radius:18px;padding:12px 16px;width:min(94vw,640px);max-height:94vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .card h1{margin:0 0 4px;font-size:26px}.card h2{margin:0 0 4px;font-size:19px}
 .card p{margin:4px 0 8px;color:#6b5c50;font-size:14px;line-height:1.45}
 .tabs{display:flex;gap:6px;margin:4px 0 6px}.tabs button{flex:1;border:0;border-radius:10px;padding:7px;font:900 15px system-ui,sans-serif;background:#eadfcd;color:#4a3a2a}.tabs button.on{background:#2b2420;color:#fff8ec}
-.row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed #e4d8c4;font-weight:800;font-size:14px}
-.row .nm{width:72px}.row .bar{flex:1;height:11px;background:#eadfcd;border-radius:6px;overflow:hidden}.row .bar b{display:block;height:100%;border-radius:6px}
-.row .ds{flex:1;font-weight:600;color:#6b5c50;font-size:13px}
-.row button,.big{border:0;border-radius:12px;font:900 14px system-ui,sans-serif;padding:6px 11px;background:#ffc640;color:#4a2a00;white-space:nowrap}
+.row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #e4d8c4;font-weight:800;font-size:14px}
+.row .nm{width:78px}.row .ds{flex:1;font-weight:600;color:#6b5c50;font-size:13px}
+.row button,.big{border:0;border-radius:12px;font:900 14px system-ui,sans-serif;padding:7px 11px;background:#ffc640;color:#4a2a00;white-space:nowrap}
 .row button:disabled{opacity:.4}
 .big{display:block;width:100%;margin-top:8px;padding:11px;font-size:18px;background:#e8642a;color:#fff}
 .sub{display:flex;gap:8px;margin-top:8px}.sub button{flex:1;border:0;border-radius:10px;padding:9px;font:800 14px system-ui,sans-serif;background:#eadfcd;color:#4a3a2a}
+.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0}
+.lv button{border:0;border-radius:14px;padding:8px 0 6px;font:900 20px system-ui,sans-serif;background:#ffc640;color:#4a2a00;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lv button small{font-size:12px;letter-spacing:1px;color:#b06a00}
+.lv button:disabled{background:#d8cfc0;color:#9a8f80}
+.lv button.boss{background:#e0533a;color:#fff}.lv button.boss small{color:#ffe0a0}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:15px}
 #say{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 46px);transform:translateX(-50%);z-index:6;background:rgba(255,248,236,.95);border-radius:14px;padding:8px 14px;font-weight:800;font-size:15px;display:none;max-width:80vw;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+#pause{position:fixed;z-index:6;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px);width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,250,240,.3);color:#fff;font:900 18px system-ui;display:none}
+body.play #pause{display:block}
 </style></head><body>
 <canvas id="cv"></canvas>
-<button class="btn ctl" id="bL">◀</button><button class="btn ctl" id="bR">▶</button>
-<button class="btn" id="bU">▲上樓</button><button class="btn" id="bD">▼下樓</button>
-<button class="btn ctl" id="bJ">跳</button><button class="btn ctl" id="bP">拳</button>
+<div class="bar" id="weap"></div><div class="bar" id="items"></div>
+<button id="pause">❚❚</button>
 <div id="say"></div>
 <div class="panel" id="home"><div class="card">
   <h1>禁區公寓</h1>
-  <p>房租一個月一千，水電全免。<br>房東只說了一句：「晚上記得關窗。」</p>
-  <p>怪物會從窗戶和屋頂進來，目標是你的<b>冰箱</b>。左右走、點「拳」打，<b>按住「拳」再放開</b>可以把怪物整隻打飛。打怪會升級；白天可以修東西、買家具、往上蓋樓。</p>
-  <p id="best"></p>
-  <button class="big" id="go">搬進去</button>
+  <p>房租一個月一千，水電全免。<br>房東只說了一句：「晚上記得把門顧好。」</p>
+  <p>你坐在門口，怪物從左邊一路衝過來。<b>點怪物就丟東西打牠</b>，按住不放會一直丟。門被打爛就輸了。打怪賺錢，買新武器、道具、把門換成鐵門。</p>
+  <button class="big" id="go">開始</button>
   <div class="sub"><button id="snd"></button></div>
 </div></div>
-<div class="panel" id="day"><div class="card">
-  <h2 id="dayT">天亮了</h2><p id="dayP"></p>
-  <div class="tabs"><button data-t="fix">修理</button><button data-t="shop">家具</button><button data-t="build">蓋樓</button></div>
-  <div id="rows"></div>
-  <button class="big" id="next">天黑了，下一波</button>
+<div class="panel" id="map"><div class="card">
+  <div class="top"><span>選關卡</span><span id="mapInfo"></span></div>
+  <div class="lv" id="lvGrid"></div>
+  <button class="big" id="toShop">🛒 商店（武器、道具、家）</button>
+  <div class="sub"><button id="mapHome">回首頁</button></div>
 </div></div>
-<div class="panel" id="over"><div class="card">
-  <h2 id="ovT"></h2><p id="ovP"></p>
-  <button class="big" id="again">再住一次</button>
-  <div class="sub"><button id="toHome">回首頁</button></div>
+<div class="panel" id="shop"><div class="card">
+  <div class="top"><span>商店</span><span id="shopInfo"></span></div>
+  <div class="tabs"><button data-t="weap">武器</button><button data-t="item">道具</button><button data-t="home">家</button></div>
+  <div id="rows"></div>
+  <button class="big" id="shopBack">回關卡</button>
+</div></div>
+<div class="panel" id="result"><div class="card">
+  <h2 id="rsT"></h2><p id="rsP"></p>
+  <button class="big" id="rsNext"></button>
+  <div class="sub"><button id="rsRetry">再打一次</button><button id="rsShop">商店</button><button id="rsMap">選關卡</button></div>
+</div></div>
+<div class="panel" id="paused"><div class="card">
+  <h2>暫停</h2>
+  <button class="big" id="resume">繼續</button>
+  <div class="sub"><button id="quit">放棄這關</button></div>
 </div></div>
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796795057';
+const VER = '1796804363';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('apt_reload_' + v)) { sessionStorage.setItem('apt_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
-const store = Kit.store('apt'), SND = Kit.sound.init({ key: 'apt' });
+const store = Kit.store('apt3'), SND = Kit.sound.init({ key: 'apt' });
 
-// ===== 場景（邏輯座標寬 960、高 540；蓋樓之後鏡頭會跟著你上下）=====
-const W = 960, H = 540, GY = 440, FH = 240, WL = 250, WR = 710, FX = 480, LX = 300, HX = 560, MAXF = 3;
-const fy = f => GY - f * FH;            // 第 f 層的地板
-const cy = f => fy(f) - FH;             // 第 f 層的天花板
+// ===== 場景（邏輯座標 960x540）：怪物從左邊來，你坐在右邊公寓門口 =====
+const W = 960, H = 540, DOOR = 790, PX = 850, PY = 420, TOPY = 320, BOTY = 480;
 const cv = $('cv'), g = cv.getContext('2d');
-let sc = 1, ox = 0, oy = 0, dpr = 1, camY = 0;
+let sc = 1, ox = 0, oy = 0, dpr = 1;
 function resize() {
   dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
@@ -80,284 +90,248 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-// ===== 怪物 =====
+// ===== 資料 =====
 const KIND = {
-  blob: { hp: 2, sp: 42, dmg: 1, cd: 1.4, coin: 3, col: '#7cc35a', dk: '#3f7a2c' },
-  crab: { hp: 3, sp: 75, dmg: 1, cd: 1.0, coin: 4, col: '#9b6fd1', dk: '#5a3a8a' },
-  bat: { hp: 2, sp: 90, dmg: 1, cd: 1.5, coin: 4, col: '#f0924a', dk: '#a5521c' },
-  tank: { hp: 9, sp: 28, dmg: 2, cd: 1.8, coin: 12, col: '#c0504a', dk: '#7a2a26' },
+  blob: { nm: '綠團', hp: 3, sp: 46, dmg: 1, cd: 1.2, coin: 3, r: 28, col: '#7cc35a', dk: '#3f7a2c' },
+  crab: { nm: '爬牆蟲', hp: 3, sp: 95, dmg: 1, cd: 0.8, coin: 4, r: 26, col: '#9b6fd1', dk: '#5a3a8a' },
+  bat: { nm: '屋頂鳥', hp: 2, sp: 75, dmg: 1, cd: 1.2, coin: 4, r: 22, col: '#f0924a', dk: '#a5521c', fly: 1 },
+  frog: { nm: '跳跳怪', hp: 4, sp: 70, dmg: 2, cd: 1.0, coin: 5, r: 26, col: '#4ab0c0', dk: '#1f6a78', hop: 1 },
+  tank: { nm: '大隻佬', hp: 30, sp: 26, dmg: 4, cd: 1.6, coin: 25, r: 46, col: '#c0504a', dk: '#7a2a26', big: 1 },
 };
-const LINES = ['房租一千……原來是這個原因。', '冰箱裡還有特價買的布丁，不能讓。', '鄰居？這棟只有我。', '今天也是很普通的一天。', '窗戶又要修了……', '水電全免，值得。', '牠們好像很喜歡我家冰箱。', '房東說「晚上記得關窗」，原來是認真的。', '樓蓋越高，屋頂的鳥就越晚吃到冰箱。'];
-
-// ===== 等級：打怪拿經驗，每升一級變強一點 =====
-const LV = [0, 12, 32, 60, 100, 150, 215, 300, 400];
-const PERK = ['', '', '拳頭變重：普通拳打 2 下的怪，現在 1 下', '蓄力變快', '手變長：打得到更遠', '腳變快、跳更高', '拳頭更重：普通拳傷害 3', '蓄力拳打到兩倍範圍', '什麼都再強一點'];
-function stats() {
-  const lv = S.lv, F = S.furn;
-  return {
-    dmg: lv >= 8 ? 4 : lv >= 6 ? 3 : lv >= 2 ? 2 : 1,
-    chg: (lv >= 3 ? 0.33 : 0.45) * (F.chair ? 0.75 : 1),
-    reach: 86 + (lv >= 4 ? 24 : 0) + (lv >= 8 ? 10 : 0),
-    spd: 300 * (lv >= 5 ? 1.15 : 1) * (F.run ? 1.2 : 1),
-    jump: lv >= 5 ? 700 : 640,
-    wide: lv >= 7 ? 2 : 1,
-  };
-}
-
-// ===== 家具：白天買，買了就一直有 =====
-const FURN = [
-  { id: 'bars', nm: '鐵窗', price: 60, ds: '每扇窗耐久上限 +6' },
-  { id: 'fridge2', nm: '雙門冰箱', price: 80, ds: '冰箱上限 20 → 35，順便補滿' },
-  { id: 'steel', nm: '鋼板屋頂', price: 70, ds: '屋頂耐久上限 +8' },
-  { id: 'zap', nm: '捕蚊燈', price: 90, ds: '每扇窗都會自己電窗外的怪' },
-  { id: 'tv', nm: '大電視', price: 60, ds: '阿嬤看連續劇心情好，敲怪變快（要有阿嬤）', need: () => S.room.length },
-  { id: 'run', nm: '跑步機', price: 80, ds: '移動變快 20%（放 2 樓）', floor: 1 },
-  { id: 'chair', nm: '按摩椅', price: 100, ds: '蓄力時間少 25%（放 2 樓）', floor: 1 },
-  { id: 'bbq', nm: '頂樓烤肉架', price: 120, ds: '每天早上多 15 元（放 3 樓）', floor: 2 },
-  { id: 'nail', nm: '自動釘槍', price: 110, ds: '每晚開始時，所有窗戶自己補 3 點', floor: 1 },
+const WEAP = {
+  slipper: { nm: '拖鞋', ic: '🩴', price: 0, cd: 0.32, dmg: 1, spd: 1300, pierce: 1, kb: 70, ds: '免費。丟出去打一隻。' },
+  hanger: { nm: '衣架', ic: '🪝', price: 150, cd: 0.42, dmg: 1.5, spd: 1700, pierce: 3, kb: 30, ds: '飛得快，一次可以穿過 3 隻。' },
+  pot: { nm: '鐵鍋', ic: '🍳', price: 260, cd: 0.95, dmg: 6, spd: 1000, pierce: 1, kb: 260, splash: 70, ds: '很慢但很痛，砸到會把旁邊的也打到、往後彈。' },
+  hose: { nm: '水管', ic: '💦', price: 380, cd: 0.06, dmg: 0.4, spd: 1100, pierce: 1, kb: 8, slow: 1, ds: '按住一直噴，被噴到的怪會變慢。' },
+};
+const ITEM = {
+  banana: { nm: '香蕉皮', ic: '🍌', price: 12, ds: '點按鈕再點地上，放一片。踩到的怪滑倒 2.5 秒。', aim: 1 },
+  boom: { nm: '鞭炮', ic: '🧨', price: 25, ds: '點按鈕再點目標，範圍爆炸（8 傷害）。', aim: 1 },
+  horn: { nm: '大聲公', ic: '📢', price: 30, ds: '一按，全場的怪嚇呆 2.5 秒。' },
+};
+const DOORS = [{ nm: '木門', max: 20 }, { nm: '鐵門', max: 35, price: 180 }, { nm: '防爆門', max: 55, price: 420 }];
+const HOME = [
+  { id: 'door', nm: '換門', ds: () => { const d = DOORS[P.door + 1]; return d ? `${DOORS[P.door].nm} → ${d.nm}（門耐久 ${d.max}）` : `已經是${DOORS[P.door].nm}`; }, price: () => (DOORS[P.door + 1] || {}).price, ok: () => !!DOORS[P.door + 1] },
+  { id: 'zap', nm: '捕蚊燈', ds: () => '門口掛一盞，自己電靠近門的怪（每 1.5 秒 2 傷害）', price: () => 140, ok: () => !P.home.zap },
+  { id: 'tv', nm: '大電視', ds: () => '阿嬤看連續劇心情好，敲怪變快（第 3 關後阿嬤才會來）', price: () => 80, ok: () => !P.home.tv && P.stars[3] },
+  { id: 'nail', nm: '自動釘槍', ds: () => '每關打到一半，門自己補 5 點', price: () => 160, ok: () => !P.home.nail },
+  { id: 'bbq', nm: '頂樓烤肉架', ds: () => '每過一關多 10 元', price: () => 120, ok: () => !P.home.bbq },
 ];
-const BUILD = [0, 120, 280];   // 蓋 2 樓、3 樓的錢
+const LV = [0, 15, 40, 80, 130, 200, 290, 400, 540, 720];  // 經驗門檻；每升一級所有武器 +10% 傷害
 
-// ===== 狀態 =====
-let S = null, mode = 'home', last = 0, hitstop = 0, shake = 0, tab = 'fix';
-const keys = { L: 0, R: 0, J: 0 };
-const mkWin = () => [{ hp: 14, max: 14 }, { hp: 14, max: 14 }];
-function newGame() {
-  S = {
-    wave: 0, coins: 0, t: 0, lv: 1, xp: 0, floors: 1, furn: {},
-    win: [mkWin()], roof: { hp: 10, max: 10 }, fridge: { hp: 20, max: 20 },
-    pl: { x: FX - 90, y: GY, f: 0, vy: 0, face: 1, pT: 0, hold: 0, holding: false, air: false, walk: 0, lad: 0 },
-    mons: [], fx: [], spawns: [], room: [], kills: 0,
-  };
-  camY = 0;
-}
-function startWave() {
-  S.wave++; const n = S.wave, list = [], cnt = 4 + n * 2;
-  let t = 1.2; const gap = Math.max(0.6, 2.0 - n * 0.12);
+// ===== 關卡：每關固定的怪物清單（獨立關卡，打過有星星）=====
+const NLV = 18;
+function levelDef(n) {
+  // 用關卡號當種子，每次玩同一關都一樣
+  let seed = n * 9301 + 49297; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const list = []; const cnt = 6 + n * 2, boss = n % 6 === 0;
+  let t = 1.5; const gap = Math.max(0.5, 1.9 - n * 0.07);
   for (let i = 0; i < cnt; i++) {
-    let k = 'blob'; const r = Math.random();
-    if (n >= 2 && r < 0.3) k = 'crab';
-    if (n >= 3 && r > 0.78) k = 'bat';
-    if (n === 2 && i === cnt - 1) k = 'bat';
-    list.push({ t, k, side: Math.random() < 0.5 ? 0 : 1 }); t += gap * rnd(0.6, 1.3);
+    let k = 'blob'; const x = r();
+    if (n >= 2 && x < 0.28) k = 'crab';
+    if (n >= 3 && x > 0.8) k = 'bat';
+    if (n >= 5 && x > 0.55 && x <= 0.8) k = 'frog';
+    if (n >= 4 && n % 4 === 0 && i === cnt - 3) k = 'tank';
+    list.push({ t, k }); t += gap * (0.5 + r());
+    if (i % 6 === 5) t += 2.5;   // 一小波一小波
   }
-  if (n % 4 === 0) list.push({ t: t + 1, k: 'tank', side: Math.random() < 0.5 ? 0 : 1 });  // 每 4 晚來一隻大隻的
-  S.spawns = list; S.t = 0;
-  if (S.furn.nail) for (const fl of S.win) for (const w of fl) w.hp = Math.min(w.max, w.hp + 3);
-  for (const m of S.room) { const a = S.win[0]; m.side = a[0].hp / a[0].max <= a[1].hp / a[1].max ? 0 : 1; }
-  setMode('play'); say(`第 ${n} 晚　` + (n % 4 === 0 ? '……今晚好像有大隻的。' : LINES[(n - 1) % LINES.length]), 2600);
+  if (boss) { list.push({ t: t + 2, k: 'tank', boss: 1 }); list.push({ t: t + 3, k: 'tank' }); }
+  return { list, hpAdd: Math.floor((n - 1) / 3), boss };
 }
-function spawn(k, side) {
-  const d = KIND[k], hp = d.hp + Math.floor((S.wave - 1) / 3) * (k === 'tank' ? 3 : 1);
-  const m = { k, d, hp, side, cd: 0, t: rnd(0, 6), face: side ? -1 : 1, rot: 0, vx: 0, vy: 0, f: 0, tf: 0 };
-  m.x = side ? W + 30 : -30;
-  if (k === 'bat') { m.y = cy(S.floors - 1) - rnd(120, 200); m.st = 'flyin'; m.tx = HX + rnd(-40, 40); }
-  else { m.y = GY; m.st = 'walk'; if (k === 'crab' && S.floors > 1) m.tf = Math.floor(Math.random() * S.floors); }
-  S.mons.push(m);
+
+// ===== 存檔（進度、錢、武器、道具、家）=====
+const DEF = () => ({ coins: 0, xp: 0, lv: 1, stars: {}, weap: { slipper: 1 }, wlv: { slipper: 1 }, items: { banana: 2, boom: 1, horn: 0 }, door: 0, home: {}, sel: 'slipper' });
+let P = Object.assign(DEF(), store.get('save', {}));
+const save = () => store.set('save', P);
+
+// ===== 戰鬥狀態 =====
+let S = null, mode = 'home', last = 0, hitstop = 0, shake = 0, tab = 'weap', aimItem = null;
+const ptr = { down: false, x: 0, y: 0 };
+function startLevel(n) {
+  const d = levelDef(n), dm = DOORS[P.door].max;
+  S = { n, spawns: d.list.slice(), hpAdd: d.hpAdd, t: 0, door: { hp: dm, max: dm }, mons: [], shots: [], traps: [], fx: [], cd: 0, earned: 0, kills: 0, total: d.list.length, nailed: 0, granny: P.stars[3] ? { cd: 0, sw: 0 } : null, zapT: 0, aim: { x: 500, y: 400 }, throwT: 0 };
+  aimItem = null; buildBars(); setMode('play');
+  say(n === 4 && !P.seenGranny ? '阿嬤搬來了！她會在門口用電鍋敲怪。' : `第 ${n} 關` + (d.boss ? '　……今晚有大隻的。' : ''), 2400);
+  if (n === 4) { P.seenGranny = 1; save(); }
+}
+function spawn(s) {
+  const d = KIND[s.k], hp = (d.hp + S.hpAdd * (d.big ? 6 : 1)) * (s.boss ? 1.6 : 1);
+  const m = { k: s.k, d, hp, max: hp, x: -40, y: d.fly ? rnd(150, 260) : rnd(TOPY + 10, BOTY), t: rnd(0, 6), cd: 0, st: 'walk', slow: 0, stun: 0, kb: 0, boss: s.boss, r: d.r * (s.boss ? 1.3 : 1), hopT: 0 };
+  m.by = m.y; S.mons.push(m);
 }
 
 // ===== 聲音 =====
 const sfx = {
-  punch() { SND.noise(0.06, 0.35, 900, 300, 1); SND.drum(0.5, 140); },
-  big() { SND.drum(0.9, 70); SND.noise(0.25, 0.4, 2400, 200, 0.7); },
-  thud() { SND.drum(0.4, 60); },
-  coin() { SND.beep(1320, 0.05, 0.12, 'square'); SND.beep(1760, 0.07, 0.1, 'square', 0.05); },
-  crack() { SND.noise(0.08, 0.2, 3000, 1200, 2); },
-  door() { SND.beep(660, 0.12, 0.15, 'triangle'); SND.beep(520, 0.16, 0.15, 'triangle', 0.14); },
+  throw() { SND.noise(0.05, 0.12, 2200, 900, 1); },
+  hit() { SND.drum(0.45, 160); SND.noise(0.05, 0.2, 1500, 400, 1); },
+  bonk() { SND.drum(0.9, 70); SND.noise(0.18, 0.35, 900, 120, 0.7); },
+  coin() { SND.beep(1320, 0.05, 0.1, 'square'); SND.beep(1760, 0.07, 0.08, 'square', 0.05); },
+  door() { SND.drum(0.6, 90); SND.noise(0.08, 0.2, 600, 200, 2); },
   lvup() { [523, 659, 784, 1046].forEach((f, i) => SND.beep(f, 0.1, 0.14, 'square', i * 0.08)); },
+  win() { [523, 659, 784, 1046, 1318].forEach((f, i) => SND.beep(f, 0.14, 0.16, 'triangle', i * 0.1)); },
+  lose() { [392, 330, 262].forEach((f, i) => SND.beep(f, 0.22, 0.16, 'sawtooth', i * 0.18)); },
+  boom() { SND.drum(1, 50); SND.noise(0.4, 0.5, 1800, 80, 0.6); },
+  horn() { SND.beep(330, 0.5, 0.2, 'sawtooth'); SND.beep(440, 0.5, 0.15, 'square'); },
   zap() { SND.noise(0.1, 0.18, 6000, 3000, 4); },
+  water() { SND.noise(0.04, 0.05, 3500, 2500, 1); },
 };
 
 // ===== 打擊 =====
-const inRoom = x => x > WL + 6 && x < WR - 6;
-function hitMon(m, dmg, kx, ky) {
-  m.hp -= dmg; m.flash = 0.12;
+const dmgMul = () => 1 + (P.lv - 1) * 0.1;
+function wstat(id) { const w = WEAP[id], l = P.wlv[id] || 1; return { ...w, dmg: w.dmg * (1 + 0.45 * (l - 1)) * dmgMul(), cd: w.cd * (1 - 0.13 * (l - 1)) }; }
+function hurt(m, dmg, kb) {
+  if (m.st === 'dead') return;
+  m.hp -= dmg; m.flash = 0.1; m.kb += kb;
+  S.fx.push({ k: 'num', x: m.x + rnd(-8, 8), y: m.y - m.r * 2 - 10, t: 0, txt: Math.round(dmg * 10) / 10 });
   if (m.hp <= 0) {
-    m.st = 'fly'; m.vx = kx; m.vy = ky; m.spin = (kx > 0 ? 1 : -1) * rnd(10, 18);
-    S.coins += m.d.coin; S.kills++; gainXp(m.d.coin);
-    S.fx.push({ k: 'coin', x: m.x, y: m.y - 40, t: 0, txt: '+' + m.d.coin }); sfx.coin();
-  } else { m.knock = kx * 0.25; if (m.st === 'atk' || m.st === 'walk' || m.st === 'in') m.st = m.st === 'atk' ? 'atk' : m.st; }
+    m.st = 'dead'; m.vx = -rnd(250, 450) - kb; m.vy = -rnd(350, 550); m.spin = -rnd(8, 16); m.rot = 0;
+    const c = m.d.coin * (m.boss ? 3 : 1); S.earned += c; S.kills++; gainXp(c);
+    S.fx.push({ k: 'coin', x: m.x, y: m.y - 50, t: 0, txt: '+' + c }); sfx.coin();
+    if (m.d.big) { shake = 12; hitstop = 0.12; }
+  }
 }
 function gainXp(n) {
-  S.xp += n;
-  while (S.lv < LV.length - 1 && S.xp >= LV[S.lv]) { S.lv++; sfx.lvup(); say(`升到 Lv${S.lv}！${PERK[S.lv] || ''}`, 2400); S.fx.push({ k: 'lv', x: S.pl.x, y: S.pl.y - 140, t: 0 }); }
+  P.xp += n;
+  while (P.lv < LV.length && P.xp >= LV[P.lv]) { P.lv++; sfx.lvup(); say(`升到 Lv${P.lv}！所有武器更痛了`, 2000); }
 }
-function punch(charged) {
-  const p = S.pl, st = stats(); let hit = 0;
-  const reach = charged ? (130 + (st.wide > 1 ? 90 : 0)) : st.reach, dmg = charged ? 99 : st.dmg;
-  const kx = p.face * (charged ? rnd(900, 1100) : rnd(380, 480)), ky = charged ? -rnd(450, 600) : -rnd(240, 320);
-  for (const m of S.mons) {
-    if (m.st === 'fly' || m.st === 'flyin' || m.st === 'fall' || m.st === 'down') continue;
-    if (m.st === 'roof') {
-      // 頂樓跳起來往上打，隔著屋頂把鳥打飛
-      if (p.f === S.floors - 1 && p.air && Math.abs(p.x - m.x) < 70 && p.y < fy(p.f) - 50) { hitMon(m, dmg, kx * 0.5, -700); hit++; }
-      continue;
-    }
-    const dx = (m.x - p.x) * p.face, back = charged && st.wide > 1 ? -60 : -18;
-    if (dx > back && dx < reach && Math.abs(m.y - p.y) < 70) { hitMon(m, dmg, kx, ky); hit++; }
-  }
-  S.fx.push({ k: 'swing', x: p.x + p.face * 40, y: p.y - 48, f: p.face, t: 0, big: charged });
-  if (hit) { hitstop = charged ? 0.13 : 0.05; shake = charged ? 14 : 5; charged ? sfx.big() : sfx.punch(); for (let i = 0; i < (charged ? 14 : 6); i++) S.fx.push({ k: 'spark', x: p.x + p.face * 60, y: p.y - 50, vx: p.face * rnd(100, 500), vy: rnd(-300, 200), t: 0 }); }
-  else SND.noise(0.05, 0.12, 1800, 600, 1);
+function fire(tx, ty) {
+  const id = P.sel, w = wstat(id);
+  if (S.cd > 0) return; S.cd = w.cd;
+  const sx = PX - 30, sy = PY - 60, dx = tx - sx, dy = ty - sy, L = Math.hypot(dx, dy) || 1;
+  S.shots.push({ id, x: sx, y: sy, vx: dx / L * w.spd, vy: dy / L * w.spd, tx, ty, life: L / w.spd + 0.05, dmg: w.dmg, pierce: w.pierce, kb: w.kb, hitSet: new Set(), rot: 0, w });
+  S.throwT = 0.15; S.aim = { x: tx, y: ty };
+  if (id === 'hose') sfx.water(); else sfx.throw();
 }
-const onLadder = p => Math.abs(p.x - LX) < 30 && !p.air;
-function climb(dir) {
-  const p = S.pl; if (mode !== 'play' || !onLadder(p) || p.lad) return;
-  const nf = p.f + dir; if (nf < 0 || nf >= S.floors) return;
-  p.lad = { from: fy(p.f), to: fy(nf), t: 0, nf }; SND.beep(dir > 0 ? 700 : 500, 0.05, 0.08, 'triangle');
+function useItem(id, x, y) {
+  if (!P.items[id]) return;
+  P.items[id]--; save(); buildBars();
+  if (id === 'horn') { sfx.horn(); for (const m of S.mons) if (m.st !== 'dead') m.stun = Math.max(m.stun, 2.5); S.fx.push({ k: 'horn', x: PX, y: PY - 90, t: 0 }); shake = 6; }
+  if (id === 'banana') { S.traps.push({ x, y: clamp(y, TOPY, BOTY), t: 0 }); SND.beep(700, 0.06, 0.1, 'triangle'); }
+  if (id === 'boom') { const sx = PX - 30, sy = PY - 60, L = Math.hypot(x - sx, y - sy); S.shots.push({ id: 'boom', x: sx, y: sy, vx: (x - sx) / L * 900, vy: (y - sy) / L * 900, tx: x, ty: y, life: L / 900, rot: 0, boom: 1, hitSet: new Set() }); sfx.throw(); }
+}
+function explode(x, y, r, dmg) {
+  sfx.boom(); shake = 10; hitstop = 0.08;
+  for (const m of S.mons) if (m.st !== 'dead' && Math.hypot(m.x - x, (m.y - m.r) - y) < r + m.r) hurt(m, dmg, 200);
+  S.fx.push({ k: 'boom', x, y, t: 0, r });
 }
 
 // ===== 每一格 =====
 function update(dt) {
   if (mode !== 'play') return;
-  S.t += dt;
-  while (S.spawns.length && S.spawns[0].t <= S.t) { const s = S.spawns.shift(); spawn(s.k, s.side); }
-  const p = S.pl, st = stats();
-  // 玩家
-  if (p.lad) { p.lad.t += dt / 0.35; p.y = p.lad.from + (p.lad.to - p.lad.from) * Math.min(1, p.lad.t); p.x += (LX - p.x) * Math.min(1, dt * 12); if (p.lad.t >= 1) { p.f = p.lad.nf; p.y = fy(p.f); p.lad = 0; } }
-  else {
-    const mv = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
-    if (mv) { p.face = mv; p.walk += dt * 10; }
-    p.x = clamp(p.x + mv * st.spd * dt, p.f ? WL + 24 : 24, p.f ? WR - 24 : W - 24);
-    if (keys.J && !p.air) { p.vy = -st.jump; p.air = true; keys.J = 0; SND.beep(500, 0.06, 0.08, 'triangle'); }
-    if (p.air) { p.vy += 1500 * dt; p.y += p.vy * dt; if (p.y >= fy(p.f)) { p.y = fy(p.f); p.vy = 0; p.air = false; } }
-  }
-  p.pT = Math.max(0, p.pT - dt);
-  if (p.holding) { p.hold += dt; $('bP').classList.toggle('charge', p.hold >= st.chg); }
-  const ld = onLadder(p) && !p.lad;
-  document.body.classList.toggle('ladder', ld);
-  $('bU').classList.toggle('ok', ld && p.f < S.floors - 1); $('bD').classList.toggle('ok', ld && p.f > 0);
-  // 鏡頭跟著玩家那一層
-  camY += (-(p.f * FH) - camY) * Math.min(1, dt * 6);
-  // 怪物
-  for (const m of S.mons) {
-    m.t += dt; m.flash = Math.max(0, (m.flash || 0) - dt); m.cd -= dt;
-    if (m.knock) { m.x += m.knock * dt * 4; m.knock *= Math.pow(0.02, dt); if (Math.abs(m.knock) < 5) m.knock = 0; }
-    const d = m.d;
-    if (m.st === 'fly') { m.vy += 1300 * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.rot += m.spin * dt; if (m.y > GY + 400 || m.x < -140 || m.x > W + 140) m.dead = 1; continue; }
-    if (m.st === 'flyin') { const tx = m.tx, ty = cy(S.floors - 1) - 18; m.x += Math.sign(tx - m.x) * Math.min(Math.abs(tx - m.x), d.sp * 1.6 * dt); m.y += (ty - m.y) * Math.min(1, dt * 1.5); m.face = tx > m.x ? 1 : -1; if (Math.abs(tx - m.x) < 4 && Math.abs(ty - m.y) < 6) { m.st = 'roof'; m.y = ty; } continue; }
-    if (m.st === 'roof') {
-      const top = S.floors - 1; m.y = cy(top) - 18;
-      if (S.roof.hp <= 0) { m.st = 'fall'; m.vy = 0; m.f = top; continue; }
-      if (m.cd <= 0) { m.cd = d.cd; S.roof.hp = Math.max(0, S.roof.hp - d.dmg); sfx.crack(); S.fx.push({ k: 'dust', x: m.x, y: cy(top) + 4, t: 0 }); }
-      continue;
-    }
-    if (m.st === 'fall') { m.vy += 1400 * dt; m.y += m.vy * dt; if (m.y >= fy(m.f)) { m.y = fy(m.f); m.st = 'in'; sfx.thud(); shake = 4; } continue; }
-    if (m.st === 'down') { m.y += 260 * dt; m.x += (LX - m.x) * Math.min(1, dt * 8); if (m.y >= fy(m.f - 1)) { m.f--; m.y = fy(m.f); m.st = 'in'; } continue; }
-    const side = m.side, wx = side ? WR + 24 : WL - 24;
-    if (m.st === 'walk') {                                  // 外面走到牆邊
-      if (Math.abs(m.x - wx) > 4 && (side ? m.x > wx : m.x < wx)) { m.x += (side ? -1 : 1) * d.sp * dt; m.face = side ? -1 : 1; }
-      else { m.x = wx; m.st = m.tf > 0 ? 'climb' : 'atk'; m.f = 0; }
-    } else if (m.st === 'climb') {                          // 爬牆到樓上那扇窗
-      m.y -= d.sp * 0.9 * dt; if (m.y <= fy(m.tf)) { m.y = fy(m.tf); m.f = m.tf; m.st = 'atk'; }
-    } else if (m.st === 'atk') {                            // 敲窗
-      const w = S.win[m.f][side];
-      if (w.hp > 0) { if (m.cd <= 0) { m.cd = d.cd; w.hp = Math.max(0, w.hp - d.dmg); sfx.crack(); S.fx.push({ k: 'dust', x: side ? WR : WL, y: fy(m.f) - 90, t: 0 }); } }
-      else { m.x += (side ? -1 : 1) * d.sp * dt; if (inRoom(m.x)) m.st = 'in'; }
-    } else if (m.st === 'in') {                             // 屋裡：樓上的先走樓梯下去，一樓的去咬冰箱
-      if (m.f > 0) { if (Math.abs(m.x - LX) > 4) { const dir = Math.sign(LX - m.x); m.x += dir * d.sp * dt; m.face = dir; } else m.st = 'down'; }
-      else {
-        const tx = FX + (m.x < FX ? -40 : 40);
-        if (Math.abs(m.x - tx) > 4) { const dir = Math.sign(tx - m.x); m.x += dir * d.sp * dt; m.face = dir; }
-        else { m.face = m.x < FX ? 1 : -1; if (m.cd <= 0) { m.cd = d.cd; S.fridge.hp = Math.max(0, S.fridge.hp - d.dmg); SND.beep(220, 0.08, 0.12, 'sawtooth'); S.fx.push({ k: 'bite', x: FX, y: GY - 70, t: 0 }); } }
+  S.t += dt; S.cd -= dt; S.throwT = Math.max(0, S.throwT - dt);
+  while (S.spawns.length && S.spawns[0].t <= S.t) spawn(S.spawns.shift());
+  if (ptr.down && !aimItem) fire(ptr.x, ptr.y);   // 按住一直丟
+  // 子彈
+  for (const s of S.shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.rot += dt * 18;
+    if (s.boom) { if (s.life <= 0) { explode(s.x, s.y, 90, 8); s.done = 1; } continue; }
+    for (const m of S.mons) {
+      if (m.st === 'dead' || s.hitSet.has(m)) continue;
+      if (Math.hypot(m.x - s.x, (m.y - m.r) - s.y) < m.r + 14) {
+        s.hitSet.add(m); hurt(m, s.dmg, s.kb);
+        if (s.w.slow) m.slow = 1.2;
+        if (s.w.splash) { for (const o of S.mons) if (o !== m && o.st !== 'dead' && Math.hypot(o.x - m.x, o.y - m.y) < s.w.splash) hurt(o, s.dmg * 0.5, s.kb * 0.6); sfx.bonk(); shake = 6; hitstop = 0.05; }
+        else if (s.id !== 'hose') { sfx.hit(); hitstop = Math.max(hitstop, 0.03); }
+        for (let i = 0; i < (s.id === 'hose' ? 1 : 5); i++) S.fx.push({ k: 'spark', x: s.x, y: s.y, vx: rnd(-200, 200), vy: rnd(-300, 50), t: 0, c: s.id === 'hose' ? '#8fd0ff' : '#fff3a0' });
+        if (--s.pierce <= 0) { s.done = 1; break; }
       }
     }
+    if (s.life <= 0) s.done = 1;
   }
-  // 室友（阿嬤）：一樓窗邊用電鍋敲
-  for (const r of S.room) {
-    const wx = r.side ? WR - 40 : WL + 40; r.x += clamp(wx - r.x, -160 * dt, 160 * dt); r.face = r.side ? 1 : -1; r.cd -= dt; r.sw = Math.max(0, (r.sw || 0) - dt);
-    if (r.cd <= 0) {
-      const tg = S.mons.find(m => (m.st === 'atk' || m.st === 'in') && m.f === 0 && Math.abs(m.x - r.x) < 80);
-      if (tg) { r.cd = S.furn.tv ? 0.6 : 1.0; r.sw = 0.25; hitMon(tg, 1, r.face * 300, -220); SND.beep(880, 0.05, 0.12, 'square'); SND.drum(0.3, 200); }
+  S.shots = S.shots.filter(s => !s.done);
+  // 陷阱
+  for (const tr of S.traps) for (const m of S.mons) if (!tr.used && m.st === 'walk' && !m.d.fly && Math.abs(m.x - tr.x) < 22 && Math.abs(m.y - tr.y) < 26) { tr.used = 1; m.stun = 2.5; m.slip = 0.6; SND.beep(300, 0.2, 0.12, 'sine'); SND.beep(900, 0.15, 0.08, 'sine', 0.1); }
+  S.traps = S.traps.filter(t => !t.used);
+  // 怪物
+  for (const m of S.mons) {
+    m.t += dt; m.flash = Math.max(0, (m.flash || 0) - dt); m.slow = Math.max(0, m.slow - dt); m.slip = Math.max(0, (m.slip || 0) - dt);
+    if (m.st === 'dead') { m.vy += 1400 * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.rot += m.spin * dt; if (m.y > H + 100 || m.x < -150) m.gone = 1; continue; }
+    if (m.kb) { m.x -= m.kb * dt * 3; m.kb *= Math.pow(0.01, dt); if (m.kb < 4) m.kb = 0; }
+    if (m.stun > 0) { m.stun -= dt; continue; }
+    const sp = m.d.sp * (m.slow ? 0.45 : 1), stopX = DOOR - m.r - (m.d.fly ? 10 : 0);
+    if (m.x < stopX) {
+      m.x += sp * dt; m.st = 'walk';
+      if (m.d.hop) { m.hopT += dt; m.y = m.by - Math.abs(Math.sin(m.hopT * 4)) * 50; }
+      if (m.d.fly) m.y = m.by + Math.sin(m.t * 3) * 14;
+    } else {
+      m.st = 'atk'; m.x = stopX; if (m.d.hop) m.y = m.by;
+      m.cd -= dt;
+      if (m.cd <= 0) { m.cd = m.d.cd; S.door.hp = Math.max(0, S.door.hp - m.d.dmg * (m.boss ? 2 : 1)); sfx.door(); shake = Math.max(shake, m.d.big ? 8 : 3); S.fx.push({ k: 'dust', x: DOOR, y: m.y - 40, t: 0 }); }
     }
   }
-  // 捕蚊燈：每扇窗外的怪會被電
-  if (S.furn.zap) {
-    S.zapT = (S.zapT || 0) - dt;
-    if (S.zapT <= 0) { S.zapT = 1.6; for (const m of S.mons) if (m.st === 'atk' && S.win[m.f][m.side].hp > 0) { hitMon(m, 1, (m.side ? 1 : -1) * 200, -150); S.fx.push({ k: 'zap', x: m.x, y: m.y - 30, t: 0 }); sfx.zap(); } }
-  }
-  S.mons = S.mons.filter(m => !m.dead);
+  S.mons = S.mons.filter(m => !m.gone);
+  // 阿嬤：門口用電鍋敲
+  const gr = S.granny;
+  if (gr) { gr.cd -= dt; gr.sw = Math.max(0, gr.sw - dt); if (gr.cd <= 0) { const tg = S.mons.find(m => m.st !== 'dead' && m.x > DOOR - 140 && !m.d.fly); if (tg) { gr.cd = P.home.tv ? 0.6 : 1.0; gr.sw = 0.25; hurt(tg, 2 * dmgMul(), 120); SND.beep(880, 0.05, 0.12, 'square'); SND.drum(0.3, 200); } } }
+  // 捕蚊燈
+  if (P.home.zap) { S.zapT -= dt; if (S.zapT <= 0) { const tg = S.mons.find(m => m.st !== 'dead' && m.x > DOOR - 170); if (tg) { S.zapT = 1.5; hurt(tg, 2, 60); sfx.zap(); S.fx.push({ k: 'zap', x: tg.x, y: tg.y - tg.r, t: 0 }); } } }
+  // 自動釘槍
+  if (P.home.nail && !S.nailed && S.spawns.length < S.total / 2) { S.nailed = 1; S.door.hp = Math.min(S.door.max, S.door.hp + 5); say('自動釘槍：門補了 5 點', 1200); }
   for (const f of S.fx) { f.t += dt; if (f.vx !== undefined) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 900 * dt; } }
-  S.fx = S.fx.filter(f => f.t < (f.k === 'coin' ? 0.9 : f.k === 'lv' ? 1.4 : 0.5));
+  S.fx = S.fx.filter(f => f.t < (f.k === 'coin' ? 0.9 : f.k === 'boom' ? 0.45 : f.k === 'horn' ? 0.8 : 0.5));
   shake = Math.max(0, shake - dt * 40);
-  if (S.fridge.hp <= 0) return gameOver();
-  if (!S.spawns.length && !S.mons.some(m => m.st !== 'fly')) waveDone();
+  if (S.door.hp <= 0) return finish(false);
+  if (!S.spawns.length && !S.mons.some(m => m.st !== 'dead')) finish(true);
+}
+function finish(win) {
+  ptr.down = false;
+  const n = S.n, k = S.door.hp / S.door.max, stars = win ? (k >= 0.75 ? 3 : k >= 0.4 ? 2 : 1) : 0;
+  let earned = S.earned; if (win && P.home.bbq) earned += 10;
+  if (!win) earned = Math.floor(earned * 0.5);
+  P.coins += earned;
+  if (win) { P.stars[n] = Math.max(P.stars[n] || 0, stars); }
+  save();
+  $('rsT').textContent = win ? `第 ${n} 關過關！${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}` : '門被打爛了……';
+  $('rsP').innerHTML = (win ? `門還剩 ${S.door.hp}/${S.door.max}。` : '怪物衝進去把冰箱吃光了。房東：「我不是說要顧好門嗎。」<br>') + `打飛 ${S.kills} 隻，${win ? '賺到' : '撿回一半，'} <b>${earned}</b> 元（現在 ${P.coins} 元）。Lv${P.lv}` + (win && n === 3 && !P.home.tv ? '<br><b>下一關開始，電鍋阿嬤會住進來幫你顧門！</b>' : '');
+  const next = win && n < NLV;
+  $('rsNext').textContent = next ? `下一關（第 ${n + 1} 關）` : (win ? '全部過關了！回選關卡' : '再打一次');
+  $('rsNext').onclick = () => next ? startLevel(n + 1) : win ? openMap() : startLevel(n);
+  win ? sfx.win() : sfx.lose();
+  setMode('result');
 }
 
-// ===== 白天：修理、家具、蓋樓 =====
-function waveDone() {
-  const best = store.get('best', 0); if (S.wave > best) store.set('best', S.wave);
-  S.mons = [];
-  let msg = S.wave === 10 ? '撐過 10 晚了！這間公寓已經是全城最強的據點。' : `撐過第 ${S.wave} 晚。打飛 ${S.kills} 隻。`;
-  if (S.furn.bbq) { S.coins += 15; msg += '　頂樓烤肉 +15 元。'; }
-  if (S.wave === 3 && !S.room.length) {
-    sfx.door(); S.room.push({ x: WL + 40, side: 0, cd: 0, face: -1 });
-    msg = '有人敲門。一個抱著電鍋的阿嬤站在門口：「少年欸，聽說這裡是全城最安全的地方？」<b>阿嬤住進來了</b>，她會站在一樓比較爛的那扇窗邊，用電鍋敲怪。';
-  }
-  $('dayP').innerHTML = msg;
-  $('dayT').textContent = (S.wave === 10 ? '🎉 撐過 10 晚　' : '天亮了　') + `Lv${S.lv}`;
-  // 天亮時鏡頭回一樓、玩家回一樓
-  const p = S.pl; p.f = 0; p.y = GY; p.lad = 0; p.air = false; p.holding = false;
-  tab = 'fix'; setMode('day'); drawDay();
+// ===== 畫面切換 =====
+function setMode(m) {
+  mode = m; for (const id of ['home', 'map', 'shop', 'result', 'paused']) $(id).style.display = m === id ? 'flex' : 'none';
+  document.body.classList.toggle('play', m === 'play' || m === 'paused');
+  if (m === 'home') $('snd').textContent = SND.on ? '🔊 聲音開' : '🔇 聲音關';
 }
-function parts() {
-  const L = [];
-  S.win.forEach((fl, f) => { L.push([`${f + 1}F 左窗`, fl[0], 1]); L.push([`${f + 1}F 右窗`, fl[1], 1]); });
-  L.push(['屋頂', S.roof, 2]); L.push(['冰箱', S.fridge, 1]);
-  return L;
+function openMap() {
+  const unlocked = n => n === 1 || P.stars[n - 1];
+  let total = 0; for (const k in P.stars) total += P.stars[k];
+  $('mapInfo').textContent = `⭐${total}　💰${P.coins}　Lv${P.lv}`;
+  $('lvGrid').innerHTML = Array.from({ length: NLV }, (_, i) => { const n = i + 1, s = P.stars[n] || 0; return `<button data-n="${n}" class="${n % 6 === 0 ? 'boss' : ''}" ${unlocked(n) ? '' : 'disabled'}>${unlocked(n) ? n : '🔒'}<small>${unlocked(n) ? ('★'.repeat(s) + '☆'.repeat(3 - s)) : ''}</small></button>`; }).join('');
+  for (const b of $('lvGrid').querySelectorAll('button')) b.onclick = () => startLevel(+b.dataset.n);
+  setMode('map');
 }
-function drawDay() {
+function openShop() { setMode('shop'); drawShop(); }
+function drawShop() {
+  $('shopInfo').textContent = `💰${P.coins}　Lv${P.lv}`;
   for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
   let h = '';
-  if (tab === 'fix') {
-    const P = parts(); let all = 0;
-    h = P.map(([nm, o, per], i) => {
-      const miss = o.max - o.hp, cost = miss * per; all += cost; const k = o.hp / o.max;
-      return `<div class="row"><span class="nm">${nm}</span><span class="bar"><b style="width:${k * 100}%;background:${k < 0.35 ? '#e0533a' : '#5bb36b'}"></b></span><span>${o.hp}/${o.max}</span><button data-fix="${i}" ${!miss || S.coins < cost ? 'disabled' : ''}>${miss ? (nm === '冰箱' ? '補貨' : '修') + ' $' + cost : '好的'}</button></div>`;
-    }).join('');
-    h += `<div class="row"><span class="ds">錢：<b>${S.coins}</b> 元</span><button data-fixall ${!all || S.coins < all ? 'disabled' : ''}>全部修好 $${all}</button></div>`;
-  } else if (tab === 'shop') {
-    h = FURN.map((it, i) => {
-      const has = S.furn[it.id], noFloor = it.floor && S.floors <= it.floor, noNeed = it.need && !it.need();
-      const lab = has ? '買了' : noFloor ? `要先蓋 ${it.floor + 1} 樓` : noNeed ? '還不行' : '$' + it.price;
-      return `<div class="row"><span class="nm">${it.nm}</span><span class="ds">${it.ds}</span><button data-buy="${i}" ${has || noFloor || noNeed || S.coins < it.price ? 'disabled' : ''}>${lab}</button></div>`;
-    }).join('') + `<p style="margin:6px 0 0">錢：<b>${S.coins}</b> 元</p>`;
+  if (tab === 'weap') {
+    h = Object.entries(WEAP).map(([id, w]) => {
+      const has = P.weap[id], l = P.wlv[id] || 1, up = 60 + l * 70 + w.price * 0.3 | 0;
+      const btn = !has ? `<button data-bw="${id}" ${P.coins < w.price ? 'disabled' : ''}>買 $${w.price}</button>` : l < 4 ? `<button data-uw="${id}" ${P.coins < up ? 'disabled' : ''}>升到 ${l + 1} 級 $${up}</button>` : '<button disabled>滿級</button>';
+      return `<div class="row"><span class="nm">${w.ic} ${w.nm}${has ? ` <small>${l}級</small>` : ''}</span><span class="ds">${w.ds}</span>${btn}</div>`;
+    }).join('') + '<p style="margin:6px 0 0">升級：每級傷害 +45%、丟得更快。戰鬥中按左下角換武器。</p>';
+  } else if (tab === 'item') {
+    h = Object.entries(ITEM).map(([id, it]) => `<div class="row"><span class="nm">${it.ic} ${it.nm} <small>×${P.items[id] || 0}</small></span><span class="ds">${it.ds}</span><button data-bi="${id}" ${P.coins < it.price ? 'disabled' : ''}>買 $${it.price}</button></div>`).join('') + '<p style="margin:6px 0 0">道具用完就沒了，戰鬥中按右下角使用。</p>';
   } else {
-    const nf = S.floors;
-    h = `<p>樓蓋越高，屋頂的鳥要走更遠的樓梯才吃得到冰箱；但爬牆蟲也會爬到樓上的窗。樓上可以放家具。</p>`;
-    for (let f = 1; f < MAXF; f++) h += `<div class="row"><span class="nm">${f + 1} 樓</span><span class="ds">${f === 1 ? '可以放跑步機、按摩椅、自動釘槍' : '可以放頂樓烤肉架'}</span><button data-build="${f}" ${nf !== f || S.coins < BUILD[f] ? 'disabled' : ''}>${nf > f ? '蓋好了' : nf < f ? '先蓋下面' : '$' + BUILD[f]}</button></div>`;
-    h += `<p style="margin:6px 0 0">錢：<b>${S.coins}</b> 元　·　Lv${S.lv}（經驗 ${S.xp}${S.lv < LV.length - 1 ? ' / ' + LV[S.lv] : ''}）</p>`;
+    h = HOME.map(it => { const ok = it.ok(), pr = it.price(); return `<div class="row"><span class="nm">${it.nm}</span><span class="ds">${it.ds()}</span><button data-bh="${it.id}" ${!ok || P.coins < pr ? 'disabled' : ''}>${ok ? '$' + pr : (it.id === 'tv' && !P.stars[3] ? '還不行' : '有了')}</button></div>`; }).join('') + `<p style="margin:6px 0 0">現在的門：<b>${DOORS[P.door].nm}</b>（耐久 ${DOORS[P.door].max}）。每關開始門都會是全新的。</p>`;
   }
   $('rows').innerHTML = h;
-  for (const b of $('rows').querySelectorAll('[data-fix]')) b.onclick = () => { const [, o, per] = parts()[+b.dataset.fix], c = (o.max - o.hp) * per; if (S.coins >= c) { S.coins -= c; o.hp = o.max; sfx.coin(); drawDay(); } };
-  const fa = $('rows').querySelector('[data-fixall]'); if (fa) fa.onclick = () => { for (const [, o, per] of parts()) { const c = (o.max - o.hp) * per; if (S.coins >= c) { S.coins -= c; o.hp = o.max; } } sfx.coin(); drawDay(); };
-  for (const b of $('rows').querySelectorAll('[data-buy]')) b.onclick = () => buy(FURN[+b.dataset.buy]);
-  for (const b of $('rows').querySelectorAll('[data-build]')) b.onclick = () => build(+b.dataset.build);
+  const pay = c => { if (P.coins < c) return false; P.coins -= c; sfx.coin(); return true; };
+  for (const b of $('rows').querySelectorAll('[data-bw]')) b.onclick = () => { const id = b.dataset.bw; if (pay(WEAP[id].price)) { P.weap[id] = 1; P.wlv[id] = 1; P.sel = id; save(); drawShop(); } };
+  for (const b of $('rows').querySelectorAll('[data-uw]')) b.onclick = () => { const id = b.dataset.uw, l = P.wlv[id] || 1; if (pay(60 + l * 70 + WEAP[id].price * 0.3 | 0)) { P.wlv[id] = l + 1; save(); drawShop(); } };
+  for (const b of $('rows').querySelectorAll('[data-bi]')) b.onclick = () => { const id = b.dataset.bi; if (pay(ITEM[id].price)) { P.items[id] = (P.items[id] || 0) + 1; save(); drawShop(); } };
+  for (const b of $('rows').querySelectorAll('[data-bh]')) b.onclick = () => { const it = HOME.find(x => x.id === b.dataset.bh); if (it.ok() && pay(it.price())) { if (it.id === 'door') P.door++; else P.home[it.id] = 1; save(); drawShop(); } };
 }
-function buy(it) {
-  if (S.furn[it.id] || S.coins < it.price) return;
-  S.coins -= it.price; S.furn[it.id] = 1; sfx.coin();
-  if (it.id === 'bars') for (const fl of S.win) for (const w of fl) { w.max += 6; w.hp += 6; }
-  if (it.id === 'fridge2') { S.fridge.max = 35; S.fridge.hp = 35; }
-  if (it.id === 'steel') { S.roof.max += 8; S.roof.hp += 8; }
-  drawDay();
-}
-function build(f) {
-  if (S.floors !== f || S.coins < BUILD[f]) return;
-  S.coins -= BUILD[f]; S.floors++;
-  const w = mkWin(); if (S.furn.bars) for (const x of w) { x.max += 6; x.hp += 6; }
-  S.win.push(w); S.roof.hp = S.roof.max; sfx.door(); drawDay();
-}
-function gameOver() {
-  const best = Math.max(store.get('best', 0), S.wave - 1); store.set('best', best);
-  $('ovT').textContent = '冰箱被吃光了……';
-  $('ovP').innerHTML = `撐了 ${S.wave - 1} 晚，打飛 ${S.kills} 隻怪，Lv${S.lv}，蓋到 ${S.floors} 樓。<br>最高紀錄：${best} 晚。<br>房東：「我不是說晚上要關窗嗎。」`;
-  setMode('over');
-}
-function setMode(m) {
-  mode = m; for (const id of ['home', 'day', 'over']) $(id).style.display = m === id ? 'flex' : 'none';
-  document.body.classList.toggle('play', m === 'play');
-  if (m === 'home') { const b = store.get('best', 0); $('best').textContent = b ? `最高紀錄：撐過 ${b} 晚` : ''; $('snd').textContent = SND.on ? '🔊 聲音開' : '🔇 聲音關'; }
+function buildBars() {
+  $('weap').innerHTML = Object.keys(WEAP).filter(id => P.weap[id]).map(id => `<button class="wb ${P.sel === id ? 'on' : ''}" data-w="${id}"><i>${WEAP[id].ic}</i>${WEAP[id].nm}</button>`).join('');
+  $('items').innerHTML = Object.keys(ITEM).map(id => `<button class="wb ${aimItem === id ? 'on' : ''}" data-i="${id}" ${P.items[id] ? '' : 'disabled'}><b>${P.items[id] || 0}</b><i>${ITEM[id].ic}</i>${ITEM[id].nm}</button>`).join('');
+  for (const b of $('weap').querySelectorAll('button')) b.onpointerdown = e => { e.stopPropagation(); P.sel = b.dataset.w; aimItem = null; save(); buildBars(); SND.beep(600, 0.04, 0.08, 'triangle'); };
+  for (const b of $('items').querySelectorAll('button')) b.onpointerdown = e => { e.stopPropagation(); const id = b.dataset.i; if (!P.items[id]) return; if (ITEM[id].aim) { aimItem = aimItem === id ? null : id; buildBars(); if (aimItem) say(`點畫面，${ITEM[id].nm}丟到那裡`, 1400); } else useItem(id); };
 }
 let sayT = 0;
 function say(t, ms = 2000) { const e = $('say'); e.textContent = t; e.style.display = 'block'; clearTimeout(sayT); sayT = setTimeout(() => e.style.display = 'none', ms); }
@@ -365,188 +339,156 @@ function say(t, ms = 2000) { const e = $('say'); e.textContent = t; e.style.disp
 // ===== 畫圖 =====
 function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 function drawBg() {
-  const night = mode === 'play', top = S.floors - 1;
-  const sky = g.createLinearGradient(0, cy(top) - 300, 0, GY);
-  sky.addColorStop(0, night ? '#14122b' : '#7fbbe6'); sky.addColorStop(1, night ? '#4a3560' : '#f3dcae');
-  g.fillStyle = sky; g.fillRect(-600, cy(top) - 900, W + 1200, GY - cy(top) + 900);
-  g.fillStyle = night ? '#2b2645' : '#b9b3c4';
-  for (let i = 0; i < 14; i++) { const x = -200 + i * 100, h = 120 + (i * 53 % 140); g.fillRect(x, GY - h - 40, 70, h + 40); }
-  g.fillStyle = '#5a5560'; g.fillRect(-600, GY, W + 1200, 600);
-  g.fillStyle = '#6b6672'; for (let x = -600; x < W + 600; x += 80) g.fillRect(x, GY + 26, 44, 6);
-  // 大樓外牆
-  g.fillStyle = '#a89070'; g.fillRect(WL - 18, cy(top) - 26, WR - WL + 36, GY - cy(top) + 26);
-  for (let f = 0; f <= top; f++) drawFloor(f, night);
-  // 屋頂
-  const rc = 1 - S.roof.hp / S.roof.max, ry = cy(top);
-  g.fillStyle = S.furn.steel ? '#7f8a94' : '#7a6040'; g.fillRect(WL - 18, ry - 14, WR - WL + 36, 14);
-  if (rc > 0) { g.strokeStyle = '#3a2a1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(HX - 40 * rc, ry); g.lineTo(HX - 10, ry - 10); g.lineTo(HX + 6, ry); g.lineTo(HX + 30 * rc, ry - 12); g.stroke(); }
-  if (S.roof.hp <= 0) { g.fillStyle = '#14122b'; g.beginPath(); g.ellipse(HX, ry - 7, 44, 9, 0, 0, 7); g.fill(); }
-  g.fillStyle = '#6a4a3a'; g.beginPath(); g.moveTo(WL - 34, ry - 26); g.lineTo(WR + 34, ry - 26); g.lineTo(WR + 10, ry - 44); g.lineTo(WL - 10, ry - 44); g.fill();
-  if (S.furn.bbq) { g.fillStyle = '#333'; g.fillRect(WR - 90, ry - 70, 40, 24); g.fillStyle = '#e8642a'; g.fillRect(WR - 86, ry - 74, 32, 5); g.fillStyle = 'rgba(200,200,200,.5)'; g.beginPath(); g.arc(WR - 70, ry - 90 - Math.sin(performance.now() / 300) * 4, 8, 0, 7); g.fill(); }
+  const sky = g.createLinearGradient(0, -100, 0, TOPY);
+  sky.addColorStop(0, '#1b1838'); sky.addColorStop(1, '#5a3d6a');
+  g.fillStyle = sky; g.fillRect(-600, -400, W + 1200, TOPY + 400);
+  g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(160, 80, 30, 0, 7); g.fill();
+  g.fillStyle = '#2b2645';
+  for (let i = 0; i < 12; i++) { const x = -200 + i * 90, h = 90 + (i * 53 % 120); g.fillRect(x, TOPY - h, 64, h); g.fillStyle = '#3a3358'; for (let j = 0; j < 3; j++) if ((i + j) % 3) g.fillRect(x + 10 + j * 18, TOPY - h + 16, 8, 10); g.fillStyle = '#2b2645'; }
+  // 地面（有一點透視）
+  const gr = g.createLinearGradient(0, TOPY, 0, H);
+  gr.addColorStop(0, '#4a4552'); gr.addColorStop(1, '#2e2a35');
+  g.fillStyle = gr; g.fillRect(-600, TOPY, W + 1200, H - TOPY + 300);
+  g.fillStyle = 'rgba(255,255,255,.08)'; for (let x = -600; x < W; x += 90) g.fillRect(x, 400, 50, 5);
+  // 公寓
+  g.fillStyle = '#a89070'; g.fillRect(DOOR - 6, 40, 400, 500);
+  g.fillStyle = '#7a6040'; g.fillRect(DOOR - 20, 30, 420, 18);
+  for (let y = 70; y < 300; y += 80) for (let x = DOOR + 40; x < W + 60; x += 70) { g.fillStyle = '#2b2645'; g.fillRect(x, y, 36, 44); g.fillStyle = (x + y) % 3 ? '#ffe9a0' : '#3a3358'; g.fillRect(x + 4, y + 4, 28, 36); }
+  // 門
+  const k = S ? S.door.hp / S.door.max : 1, dt = P.door;
+  g.fillStyle = '#2b2645'; g.fillRect(DOOR - 6, 250, 50, 210);
+  g.fillStyle = dt === 0 ? '#9a6a3a' : dt === 1 ? '#7f8a94' : '#4f5a64'; g.fillRect(DOOR, 256, 40, 200);
+  if (dt >= 1) { g.fillStyle = 'rgba(255,255,255,.15)'; for (let y = 270; y < 450; y += 30) g.fillRect(DOOR + 4, y, 32, 4); }
+  if (k < 0.66) { g.strokeStyle = '#2a1a0a'; g.lineWidth = 3; g.beginPath(); g.moveTo(DOOR + 6, 300); g.lineTo(DOOR + 22, 330); g.lineTo(DOOR + 10, 360); g.stroke(); }
+  if (k < 0.33) { g.beginPath(); g.moveTo(DOOR + 34, 380); g.lineTo(DOOR + 18, 410); g.lineTo(DOOR + 30, 440); g.stroke(); }
+  // 門口台階
+  g.fillStyle = '#8a7a6a'; g.fillRect(DOOR - 10, 455, 170, 18); g.fillStyle = '#6a5a4a'; g.fillRect(DOOR - 10, 470, 180, 14);
+  if (P.home.zap) { g.fillStyle = '#4a3aa0'; g.fillRect(DOOR - 30, 220, 16, 22); g.fillStyle = '#c070ff'; g.fillRect(DOOR - 28, 222, 12, 14); g.fillStyle = 'rgba(190,120,255,.12)'; g.beginPath(); g.arc(DOOR - 22, 230, 40, 0, 7); g.fill(); }
+  if (P.home.bbq) { g.fillStyle = '#333'; g.fillRect(W - 90, 14, 40, 18); g.fillStyle = '#e8642a'; g.fillRect(W - 86, 10, 32, 5); }
 }
-function drawFloor(f, night) {
-  const F = fy(f), C = cy(f), wallIn = ['#efe2c8', '#e6ecd8', '#e2e2ef'][f];
-  g.fillStyle = wallIn; g.fillRect(WL, C, WR - WL, FH);
-  g.fillStyle = '#c9a77a'; g.fillRect(WL, F - 14, WR - WL, 14);
-  if (f > 0) { g.fillStyle = '#8a6a4a'; g.fillRect(WL - 18, F - 2, WR - WL + 36, 12); }
-  // 樓梯（梯子）往上
-  if (f < S.floors - 1) {
-    g.fillStyle = '#2b2645'; g.fillRect(LX - 26, C - 10, 52, 12);
-    g.strokeStyle = '#8a5a2a'; g.lineWidth = 5; g.beginPath(); g.moveTo(LX - 16, F - 14); g.lineTo(LX - 16, C - 6); g.moveTo(LX + 16, F - 14); g.lineTo(LX + 16, C - 6); g.stroke();
-    g.lineWidth = 4; for (let y = F - 34; y > C; y -= 28) { g.beginPath(); g.moveTo(LX - 16, y); g.lineTo(LX + 16, y); g.stroke(); }
-  }
-  // 窗戶
-  for (let s = 0; s < 2; s++) {
-    const x = s ? WR - 9 : WL - 9, y = F - 150, w = S.win[f][s], k = w.hp / w.max;
-    g.fillStyle = '#2b2645'; g.fillRect(x - 9, y, 36, 136); g.fillStyle = 'rgba(160,200,255,.25)'; g.fillRect(x - 9, y, 36, 136);
-    if (S.furn.bars) { g.strokeStyle = '#555c66'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x - 3 + i * 8, y); g.lineTo(x - 3 + i * 8, y + 136); g.stroke(); } }
-    if (w.hp > 0) {
-      const n = Math.ceil(k * 5);
-      for (let i = 0; i < n; i++) { g.save(); g.translate(x + 9, y + 18 + i * 25); g.rotate((i % 2 ? 0.12 : -0.12) * (1 + (1 - k))); g.fillStyle = '#9a6a3a'; g.fillRect(-24, -6, 48, 12); g.fillStyle = '#6a4220'; g.fillRect(-20, -2, 3, 3); g.fillRect(17, -2, 3, 3); g.restore(); }
-    }
-    if (S.furn.zap) { const zx = s ? WR - 34 : WL + 22; g.fillStyle = '#4a3aa0'; g.fillRect(zx, y - 8, 14, 18); g.fillStyle = night ? '#a0f' : '#86c'; g.fillRect(zx + 2, y - 6, 10, 10); }
-  }
-  // 燈
-  g.strokeStyle = '#555'; g.lineWidth = 2; g.beginPath(); g.moveTo(FX - 60, C); g.lineTo(FX - 60, C + 30); g.stroke();
-  g.fillStyle = night ? '#ffe9a0' : '#ddd'; g.beginPath(); g.arc(FX - 60, C + 36, 9, 0, 7); g.fill();
-  if (f === 0) {
-    // 冰箱
-    const big = S.furn.fridge2, fw = big ? 84 : 60, fk = S.fridge.hp / S.fridge.max;
-    g.fillStyle = '#f4f6f8'; rr(FX - fw / 2, F - 118, fw, 104, 8); g.fill(); g.strokeStyle = '#9aa4ae'; g.lineWidth = 3; g.stroke();
-    g.beginPath(); if (big) { g.moveTo(FX, F - 118); g.lineTo(FX, F - 14); } else { g.moveTo(FX - 30, F - 78); g.lineTo(FX + 30, F - 78); } g.stroke();
-    g.fillStyle = '#9aa4ae'; if (big) { g.fillRect(FX - 8, F - 90, 4, 30); g.fillRect(FX + 4, F - 90, 4, 30); } else { g.fillRect(FX + 18, F - 108, 4, 20); g.fillRect(FX + 18, F - 70, 4, 30); }
-    g.fillStyle = fk < 0.35 ? '#e0533a' : '#5bb36b'; g.fillRect(FX - 26, F - 130, 52 * fk, 6); g.strokeStyle = '#333'; g.lineWidth = 1; g.strokeRect(FX - 26, F - 130, 52, 6);
-    // 沙發、電視
-    g.fillStyle = '#8b5a6a'; rr(WL + 100, F - 52, 80, 38, 10); g.fill();
-    const tvw = S.furn.tv ? 100 : 70;
-    g.fillStyle = '#333'; g.fillRect(WR - 160, F - 80, tvw, 50); g.fillStyle = night ? '#6ad0ff' : '#557'; g.fillRect(WR - 155, F - 75, tvw - 10, 40); g.fillStyle = '#555'; g.fillRect(WR - 160 + tvw / 2 - 7, F - 30, 14, 16);
-  } else if (f === 1) {
-    if (S.furn.run) { g.fillStyle = '#444'; g.fillRect(WL + 110, F - 30, 90, 16); g.fillRect(WL + 190, F - 80, 8, 52); g.fillStyle = '#e8642a'; g.fillRect(WL + 182, F - 86, 24, 8); }
-    if (S.furn.chair) { g.fillStyle = '#5a3a2a'; rr(WR - 150, F - 90, 50, 76, 12); g.fill(); g.fillStyle = '#7a5a4a'; rr(WR - 160, F - 46, 70, 32, 10); g.fill(); }
-    if (S.furn.nail) { g.fillStyle = '#e0b030'; g.fillRect(FX + 40, F - 40, 34, 22); g.fillStyle = '#333'; g.fillRect(FX + 70, F - 34, 14, 8); }
-    if (!S.furn.run && !S.furn.chair && !S.furn.nail) { g.fillStyle = 'rgba(0,0,0,.12)'; g.font = '800 18px system-ui'; g.textAlign = 'center'; g.fillText('空房間（白天可以買家具）', FX + 40, F - 80); }
-  } else {
-    g.fillStyle = '#7a6a9a'; rr(WR - 200, F - 44, 120, 30, 8); g.fill(); g.fillStyle = '#fff'; rr(WR - 196, F - 54, 36, 14, 6); g.fill();
-  }
-}
-function drawPlayer(p) {
-  const x = p.x, y = p.y, f = p.face, bob = p.air || p.lad ? 0 : Math.sin(p.walk) * 3, sw = S.fx.find(e => e.k === 'swing' && e.t < 0.12), st = stats();
+function drawPlayer() {
+  const x = PX, y = PY, thr = S && S.throwT > 0, a = S ? Math.atan2(S.aim.y - (y - 60), S.aim.x - (x - 30)) : Math.PI;
   g.save(); g.translate(x, y);
-  if (!p.lad) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0, 22, 5, 0, 0, 7); g.fill(); }
-  g.fillStyle = '#3a4a6a'; g.fillRect(-12, -34 + bob * 0.3, 9, 30); g.fillRect(3, -34 - bob * 0.3, 9, 30);
-  g.fillStyle = '#4fa3d9'; g.fillRect(-15, -5, 14, 5); g.fillRect(1, -5, 14, 5);
-  g.fillStyle = '#8a8f99'; rr(-17, -78, 34, 46, 10); g.fill(); g.fillStyle = '#767b85'; g.fillRect(-8, -56, 16, 10);
-  const charge = p.holding && p.hold > 0.1, ext = sw ? 30 : 0, full = p.holding && p.hold >= st.chg;
-  g.fillStyle = '#8a8f99'; g.fillRect(f > 0 ? 6 : -6 - 18 - ext, -70, 18 + ext, 11);
-  g.fillStyle = charge ? (full ? '#ffcf3a' : '#ffb08a') : '#f2c9a0';
-  g.beginPath(); g.arc(f * (26 + ext), -64, charge ? 10 + Math.min(4, p.hold * 8) : 8, 0, 7); g.fill();
-  if (full) { g.strokeStyle = 'rgba(255,220,80,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(f * 26, -64, 18 + Math.sin(performance.now() / 50) * 3, 0, 7); g.stroke(); }
-  g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(0, -96, 19, 0, 7); g.fill();
-  g.fillStyle = '#3a2a22'; g.beginPath(); g.arc(0, -102, 20, Math.PI, 0); g.fill();
-  for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 8 - 4, -110); g.lineTo(i * 8 + 2, -124 + Math.abs(i) * 2); g.lineTo(i * 8 + 6, -110); g.fill(); }
-  g.fillStyle = '#222'; g.fillRect(f * 5 - 2, -97, 4, 2); g.fillRect(f * 13 - 2, -97, 4, 2); g.fillRect(f * 9 - 4, -86, 7, 2);
+  // 坐在台階上
+  g.fillStyle = '#3a4a6a'; g.fillRect(-28, 20, 34, 12); g.fillRect(-30, 20, 10, 34); g.fillRect(-12, 20, 10, 34);
+  g.fillStyle = '#4fa3d9'; g.fillRect(-36, 50, 16, 6); g.fillRect(-16, 50, 16, 6);
+  g.fillStyle = '#8a8f99'; rr(-20, -28, 40, 52, 12); g.fill();
+  // 丟東西的手
+  g.save(); g.translate(-6, -16); g.rotate(thr ? a : a * 0.3 + Math.PI * 0.6);
+  g.fillStyle = '#8a8f99'; g.fillRect(0, -6, thr ? 40 : 26, 12); g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(thr ? 42 : 28, 0, 8, 0, 7); g.fill(); g.restore();
+  // 頭
+  g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(0, -48, 20, 0, 7); g.fill();
+  g.fillStyle = '#3a2a22'; g.beginPath(); g.arc(0, -54, 21, Math.PI, 0); g.fill();
+  for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 8 - 4, -62); g.lineTo(i * 8 + 2, -77 + Math.abs(i) * 2); g.lineTo(i * 8 + 6, -62); g.fill(); }
+  g.fillStyle = '#222'; g.fillRect(-14, -49, 5, 2); g.fillRect(-4, -49, 5, 2); g.fillRect(-10, -38, 8, 2);
   g.restore();
-}
-function drawGranny(r) {
-  g.save(); g.translate(r.x, GY);
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0, 18, 4, 0, 0, 7); g.fill();
-  g.fillStyle = '#5a3a5a'; g.fillRect(-10, -28, 20, 26);
-  g.fillStyle = '#e86a8a'; rr(-15, -62, 30, 38, 8); g.fill();
-  g.fillStyle = '#ffd6e0'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-8 + (i % 3) * 8, -54 + Math.floor(i / 3) * 14, 3, 0, 7); g.fill(); }
-  g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(0, -76, 14, 0, 7); g.fill();
-  g.fillStyle = '#ccc'; g.beginPath(); g.arc(0, -82, 14, Math.PI, 0); g.fill(); g.beginPath(); g.arc(0, -94, 7, 0, 7); g.fill();
-  g.fillStyle = '#222'; g.fillRect(r.face * 4 - 2, -77, 3, 2); g.fillRect(r.face * 10 - 2, -77, 3, 2);
-  const a = r.sw > 0 ? -1.2 : 0.2;
-  g.save(); g.translate(r.face * 14, -56); g.rotate(a * r.face); g.fillStyle = '#e9eef0'; rr(r.face > 0 ? 2 : -26, -10, 24, 20, 6); g.fill(); g.fillStyle = '#c0392b'; g.fillRect(r.face > 0 ? 8 : -20, -14, 12, 4); g.restore();
-  g.restore();
+  // 阿嬤
+  if (S && S.granny) {
+    const r = S.granny; g.save(); g.translate(DOOR - 40, 455);
+    g.fillStyle = '#5a3a5a'; g.fillRect(-10, -28, 20, 26); g.fillStyle = '#e86a8a'; rr(-15, -62, 30, 38, 8); g.fill();
+    g.fillStyle = '#ffd6e0'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(-7 + (i % 2) * 14, -54 + (i >> 1) * 14, 3, 0, 7); g.fill(); }
+    g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(0, -76, 14, 0, 7); g.fill();
+    g.fillStyle = '#ccc'; g.beginPath(); g.arc(0, -82, 14, Math.PI, 0); g.fill(); g.beginPath(); g.arc(0, -94, 7, 0, 7); g.fill();
+    g.fillStyle = '#222'; g.fillRect(-10, -77, 3, 2); g.fillRect(-4, -77, 3, 2);
+    g.save(); g.translate(-14, -56); g.rotate(r.sw > 0 ? 1.1 : -0.2); g.fillStyle = '#e9eef0'; rr(-26, -10, 24, 20, 6); g.fill(); g.fillStyle = '#c0392b'; g.fillRect(-20, -14, 12, 4); g.restore();
+    g.restore();
+  }
 }
 function drawMon(m) {
-  const d = m.d; g.save(); g.translate(m.x, m.y); g.rotate(m.rot || 0);
-  const wob = Math.sin(m.t * 8) * 3, col = m.flash > 0 ? '#fff' : d.col;
+  const d = m.d, s = m.r / d.r * (d.big ? 1.7 : 1);
+  g.save(); g.translate(m.x, m.y);
+  if (!d.fly && m.st !== 'dead') { g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, (m.by - m.y) + 2, m.r * 0.9, 6, 0, 0, 7); g.fill(); }
+  g.rotate(m.rot || 0); if (m.slip > 0) g.rotate(-1.2 * m.slip / 0.6);
+  g.scale(s, s);
+  const wob = Math.sin(m.t * 8) * 3, col = m.flash > 0 ? '#fff' : m.slow > 0 ? '#8fd0ff' : d.col;
   if (m.k === 'blob' || m.k === 'tank') {
-    const s = m.k === 'tank' ? 1.7 : 1; g.scale(s, s);
     g.fillStyle = col; g.beginPath(); g.ellipse(0, -24 - wob * 0.4, 26 + wob * 0.4, 24 - wob * 0.3, 0, 0, 7); g.fill();
     g.fillStyle = d.dk; g.fillRect(-14, -6, 8, 6); g.fillRect(6, -6, 8, 6);
     if (m.k === 'tank') { g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(-14, -44); g.lineTo(-8, -58); g.lineTo(-2, -44); g.moveTo(2, -44); g.lineTo(8, -58); g.lineTo(14, -44); g.fill(); }
     eyes(m, -30);
   } else if (m.k === 'crab') {
-    if (m.st === 'climb') g.rotate((m.side ? 1 : -1) * 0.5);
     g.strokeStyle = d.dk; g.lineWidth = 4;
-    for (let i = 0; i < 3; i++) { const a = Math.sin(m.t * 14 + i) * 5; g.beginPath(); g.moveTo(-8, -16); g.lineTo(-22 - i * 3, -4 + a); g.moveTo(8, -16); g.lineTo(22 + i * 3, -4 - a); g.stroke(); }
+    for (let i = 0; i < 3; i++) { const a = Math.sin(m.t * 16 + i) * 5; g.beginPath(); g.moveTo(-8, -16); g.lineTo(-22 - i * 3, -4 + a); g.moveTo(8, -16); g.lineTo(22 + i * 3, -4 - a); g.stroke(); }
     g.fillStyle = col; g.beginPath(); g.ellipse(0, -20, 22, 16, 0, 0, 7); g.fill();
-    g.fillStyle = d.dk; g.beginPath(); g.arc(m.face * 22, -26, 7, 0, 7); g.fill();
-    eyes(m, -26);
+    g.fillStyle = d.dk; g.beginPath(); g.arc(22, -26, 7, 0, 7); g.fill(); eyes(m, -26);
+  } else if (m.k === 'frog') {
+    g.fillStyle = d.dk; g.fillRect(-20, -12, 12, 12); g.fillRect(8, -12, 12, 12);
+    g.fillStyle = col; g.beginPath(); g.ellipse(0, -22, 24, 18, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(-8, -40, 8, 0, 7); g.arc(10, -40, 8, 0, 7); g.fill();
+    g.fillStyle = '#222'; g.beginPath(); g.arc(-6, -40, 3, 0, 7); g.arc(12, -40, 3, 0, 7); g.fill();
+    g.strokeStyle = d.dk; g.lineWidth = 2; g.beginPath(); g.arc(2, -22, 10, 0.2, Math.PI - 0.2); g.stroke();
   } else {
     const fl = Math.sin(m.t * 16) * 0.6;
     g.fillStyle = d.dk; g.save(); g.rotate(-fl); g.beginPath(); g.moveTo(-6, -16); g.lineTo(-30, -26); g.lineTo(-24, -8); g.fill(); g.restore();
     g.save(); g.rotate(fl); g.beginPath(); g.moveTo(6, -16); g.lineTo(30, -26); g.lineTo(24, -8); g.fill(); g.restore();
     g.fillStyle = col; g.beginPath(); g.arc(0, -16, 16, 0, 7); g.fill();
-    g.fillStyle = '#ffcf3a'; g.beginPath(); g.moveTo(m.face * 14, -18); g.lineTo(m.face * 24, -14); g.lineTo(m.face * 14, -10); g.fill();
+    g.fillStyle = '#ffcf3a'; g.beginPath(); g.moveTo(14, -18); g.lineTo(24, -14); g.lineTo(14, -10); g.fill();
     eyes(m, -20);
   }
+  if (m.stun > 0 && m.st !== 'dead') { g.fillStyle = '#ffe36a'; for (let i = 0; i < 3; i++) { const a = m.t * 5 + i * 2.1; g.beginPath(); g.arc(Math.cos(a) * 18, -62 + Math.sin(a) * 5, 4, 0, 7); g.fill(); } }
   g.restore();
+  // 血條（打過才顯示）
+  if (m.st !== 'dead' && m.hp < m.max) { const w = m.r * 1.6; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(m.x - w / 2, m.y - m.r * 2 - 20, w, 5); g.fillStyle = '#e0533a'; g.fillRect(m.x - w / 2, m.y - m.r * 2 - 20, w * m.hp / m.max, 5); }
 }
 function eyes(m, y) {
-  const f = m.face, dead = m.st === 'fly';
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(f * 4 - 6, y, 6, 0, 7); g.arc(f * 4 + 7, y, 6, 0, 7); g.fill();
+  const dead = m.st === 'dead';
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-2, y, 6, 0, 7); g.arc(11, y, 6, 0, 7); g.fill();
   g.fillStyle = '#222';
-  if (dead) { g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('×', f * 4 - 6, y + 4); g.fillText('×', f * 4 + 7, y + 4); }
-  else { g.beginPath(); g.arc(f * 4 - 6 + f * 2, y, 2.6, 0, 7); g.arc(f * 4 + 7 + f * 2, y, 2.6, 0, 7); g.fill(); }
+  if (dead) { g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('×', -2, y + 4); g.fillText('×', 11, y + 4); }
+  else { g.beginPath(); g.arc(0, y, 2.6, 0, 7); g.arc(13, y, 2.6, 0, 7); g.fill(); }
+}
+function drawShots() {
+  for (const s of S.shots) {
+    g.save(); g.translate(s.x, s.y);
+    if (s.id === 'hose') { g.fillStyle = 'rgba(140,210,255,.85)'; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.restore(); continue; }
+    g.rotate(s.rot);
+    if (s.id === 'slipper') { g.fillStyle = '#4fa3d9'; rr(-14, -6, 28, 12, 6); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-4, -6); g.lineTo(2, 0); g.lineTo(-4, 6); g.stroke(); }
+    else if (s.id === 'hanger') { g.strokeStyle = '#ddd'; g.lineWidth = 3; g.beginPath(); g.moveTo(-16, 8); g.lineTo(16, 8); g.lineTo(0, -8); g.closePath(); g.stroke(); g.beginPath(); g.arc(0, -12, 4, Math.PI, 0); g.stroke(); }
+    else if (s.id === 'pot') { g.fillStyle = '#333'; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill(); g.fillStyle = '#555'; g.fillRect(10, -3, 18, 6); }
+    else if (s.boom) { g.fillStyle = '#d0302a'; g.fillRect(-12, -5, 24, 10); g.fillStyle = '#ffcf3a'; g.fillRect(12, -1, 6, 2); }
+    g.restore();
+  }
+  for (const tr of S.traps) { g.save(); g.translate(tr.x, tr.y); g.fillStyle = '#ffd84a'; g.beginPath(); g.ellipse(0, 0, 16, 6, 0.3, 0, 7); g.fill(); g.fillStyle = '#c9a020'; g.fillRect(-14, -2, 6, 3); g.fillRect(8, 0, 6, 3); g.restore(); }
 }
 function drawFx() {
   for (const f of S.fx) {
-    const a = 1 - f.t / (f.k === 'coin' ? 0.9 : f.k === 'lv' ? 1.4 : 0.5);
+    const life = f.k === 'coin' ? 0.9 : f.k === 'boom' ? 0.45 : f.k === 'horn' ? 0.8 : 0.5, a = 1 - f.t / life;
     g.globalAlpha = Math.max(0, a); g.textAlign = 'center';
     if (f.k === 'coin') { g.fillStyle = '#ffd23a'; g.strokeStyle = '#5a3a00'; g.lineWidth = 4; g.font = '900 22px system-ui'; g.strokeText(f.txt, f.x, f.y - f.t * 50); g.fillText(f.txt, f.x, f.y - f.t * 50); }
-    else if (f.k === 'lv') { g.fillStyle = '#7fe0ff'; g.strokeStyle = '#123'; g.lineWidth = 5; g.font = '900 30px system-ui'; g.strokeText('LEVEL UP!', f.x, f.y - f.t * 30); g.fillText('LEVEL UP!', f.x, f.y - f.t * 30); }
-    else if (f.k === 'spark') { g.fillStyle = '#fff3a0'; g.fillRect(f.x - 3, f.y - 3, 6, 6); }
-    else if (f.k === 'zap') { g.strokeStyle = '#c9a0ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x - 10, f.y - 20); g.lineTo(f.x + 6, f.y - 6); g.lineTo(f.x - 6, f.y + 2); g.lineTo(f.x + 10, f.y + 18); g.stroke(); }
-    else if (f.k === 'swing') { g.strokeStyle = f.big ? 'rgba(255,210,60,.9)' : 'rgba(255,255,255,.8)'; g.lineWidth = f.big ? 10 : 5; g.beginPath(); g.arc(f.x - f.f * 30, f.y, f.big ? 70 : 44, f.f > 0 ? -0.9 : Math.PI - 0.9, f.f > 0 ? 0.9 : Math.PI + 0.9); g.stroke(); if (f.big) { g.font = '900 34px system-ui'; g.fillStyle = '#ffcf3a'; g.fillText('碰！', f.x + f.f * 40, f.y - 40 - f.t * 60); } }
-    else if (f.k === 'dust') { g.fillStyle = '#c9b89a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(f.x + (i - 2) * 10 * (1 + f.t * 3), f.y + f.t * 40, 5, 0, 7); g.fill(); } }
-    else if (f.k === 'bite') { g.fillStyle = '#e0533a'; g.font = '900 18px system-ui'; g.fillText('咬！', f.x, f.y - f.t * 40); }
+    else if (f.k === 'num') { g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.font = '900 16px system-ui'; g.strokeText(f.txt, f.x, f.y - f.t * 40); g.fillText(f.txt, f.x, f.y - f.t * 40); }
+    else if (f.k === 'spark') { g.fillStyle = f.c; g.fillRect(f.x - 3, f.y - 3, 6, 6); }
+    else if (f.k === 'boom') { g.fillStyle = '#ffb040'; g.beginPath(); g.arc(f.x, f.y, f.r * (0.4 + f.t * 1.4), 0, 7); g.fill(); g.fillStyle = '#fff3a0'; g.beginPath(); g.arc(f.x, f.y, f.r * 0.5 * (1 - f.t), 0, 7); g.fill(); }
+    else if (f.k === 'horn') { g.strokeStyle = '#fff'; g.lineWidth = 5; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(f.x, f.y, 40 + f.t * 600 + i * 40, Math.PI * 0.7, Math.PI * 1.3); g.stroke(); } }
+    else if (f.k === 'zap') { g.strokeStyle = '#c9a0ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(DOOR - 22, 230); g.lineTo(f.x + 10, f.y - 10); g.lineTo(f.x - 6, f.y + 4); g.lineTo(f.x + 8, f.y + 16); g.stroke(); }
+    else if (f.k === 'dust') { g.fillStyle = '#c9b89a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(f.x - f.t * 60 * (1 + i * 0.3), f.y + (i - 2) * 12, 6, 0, 7); g.fill(); } }
   }
   g.globalAlpha = 1;
 }
-function drawWorldBars() {
-  if (mode !== 'play') return;
-  const bar = (x, y, o) => { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - 22, y, 44, 6); g.fillStyle = o.hp / o.max < 0.35 ? '#e0533a' : '#8fd36b'; g.fillRect(x - 22, y, 44 * o.hp / o.max, 6); };
-  S.win.forEach((fl, f) => { bar(WL, fy(f) - 164, fl[0]); bar(WR, fy(f) - 164, fl[1]); });
-  bar(HX, cy(S.floors - 1) - 60, S.roof);
-}
 function drawHud() {
-  if (mode !== 'play') return;
-  g.font = '900 20px system-ui'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 4;
-  const left = S.spawns.length + S.mons.filter(m => m.st !== 'fly').length;
-  const t = `第 ${S.wave} 晚　剩 ${left} 隻　💰${S.coins}　Lv${S.lv}`;
+  g.textAlign = 'left'; g.font = '900 20px system-ui'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; g.fillStyle = '#fff';
+  const left = S.spawns.length + S.mons.filter(m => m.st !== 'dead').length;
+  const t = `第 ${S.n} 關　剩 ${left} 隻　💰${P.coins}+${S.earned}　Lv${P.lv}`;
   g.strokeText(t, 16, 30); g.fillText(t, 16, 30);
-  if (S.lv < LV.length - 1) { const a = LV[S.lv - 1], b = LV[S.lv], k = (S.xp - a) / (b - a); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(16, 40, 200, 7); g.fillStyle = '#7fe0ff'; g.fillRect(16, 40, 200 * clamp(k, 0, 1), 7); }
-  if (S.floors > 1) {
-    // 其他樓層出事的提示
-    const p = S.pl; g.font = '900 16px system-ui'; g.textAlign = 'right';
-    let y = 30;
-    for (let f = 0; f < S.floors; f++) {
-      if (f === p.f) continue;
-      const busy = S.mons.filter(m => m.f === f && (m.st === 'atk' || m.st === 'in')).length + (f === S.floors - 1 ? S.mons.filter(m => m.st === 'roof').length : 0);
-      if (!busy) continue;
-      const tx = `${f > p.f ? '▲' : '▼'} ${f + 1}F 有 ${busy} 隻`;
-      g.fillStyle = (performance.now() / 300 | 0) % 2 ? '#ffd23a' : '#ff7a5a'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(tx, W - 16, y); g.fillText(tx, W - 16, y); y += 22;
-    }
-    g.textAlign = 'left'; g.font = '900 18px system-ui'; g.fillStyle = '#fff'; const ft = `你在 ${p.f + 1}F`; g.strokeText(ft, 16, 70); g.fillText(ft, 16, 70);
-  }
+  // 門的血條
+  const k = S.door.hp / S.door.max; g.fillStyle = 'rgba(0,0,0,.55)'; rr(16, 42, 260, 16, 8); g.fill();
+  g.fillStyle = k < 0.33 ? '#e0533a' : k < 0.66 ? '#ffc640' : '#5bb36b'; rr(18, 44, 256 * k, 12, 6); g.fill();
+  g.font = '800 12px system-ui'; g.fillStyle = '#fff'; g.fillText(`${DOORS[P.door].nm} ${S.door.hp}/${S.door.max}`, 24, 54);
+  // 進度
+  const done = 1 - left / S.total; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(16, 64, 260, 5); g.fillStyle = '#7fe0ff'; g.fillRect(16, 64, 260 * clamp(done, 0, 1), 5);
+  if (aimItem) { g.strokeStyle = 'rgba(255,220,80,.8)'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.arc(ptr.x, ptr.y, aimItem === 'boom' ? 90 : 20, 0, 7); g.stroke(); g.setLineDash([]); }
 }
 function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#23202b'; g.fillRect(0, 0, innerWidth, innerHeight);
   const sx = shake ? rnd(-shake, shake) : 0, sy = shake ? rnd(-shake, shake) : 0;
-  if (!S) newGame();
-  g.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (ox + sx), dpr * (oy + sy - camY * sc));
+  g.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (ox + sx), dpr * (oy + sy));
   drawBg();
-  for (const r of S.room) drawGranny(r);
-  for (const m of S.mons) if (m.st !== 'fly') drawMon(m);
-  drawPlayer(S.pl);
-  for (const m of S.mons) if (m.st === 'fly') drawMon(m);
-  drawFx(); drawWorldBars();
-  g.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy);
-  drawHud();
+  if (S) {
+    const ms = S.mons.slice().sort((a, b) => (a.d.fly ? 0 : a.by) - (b.d.fly ? 0 : b.by));
+    drawShots();
+    for (const m of ms) drawMon(m);
+    drawPlayer(); drawFx();
+    if (mode === 'play' || mode === 'paused') drawHud();
+  } else drawPlayer();
 }
 function loop(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
@@ -554,32 +496,35 @@ function loop(ts) {
   draw(); requestAnimationFrame(loop);
 }
 
-// ===== 操作 =====
-function hold(id, on, off) {
-  const b = $(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); on(); });
-  const up = () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); off && off(); };
-  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
-}
-function pDown() { if (mode !== 'play') return; const p = S.pl; p.holding = true; p.hold = 0; }
-function pUp() { if (mode !== 'play') return; const p = S.pl; if (!p.holding) return; p.holding = false; $('bP').classList.remove('charge'); const c = stats().chg; if (p.pT > 0 && p.hold < c) return; p.pT = 0.2; punch(p.hold >= c); }
-hold('bL', () => keys.L = 1, () => keys.L = 0); hold('bR', () => keys.R = 1, () => keys.R = 0);
-hold('bJ', () => keys.J = 1, () => keys.J = 0); hold('bP', pDown, pUp);
-hold('bU', () => climb(1)); hold('bD', () => climb(-1));
-const KM = { ArrowLeft: 'L', a: 'L', ArrowRight: 'R', d: 'R', ' ': 'J', w: 'J' };
-addEventListener('keydown', e => { if (e.repeat) return; if (KM[e.key]) keys[KM[e.key]] = 1; if (e.key === 'j' || e.key === 'z') pDown(); if (e.key === 'ArrowUp') climb(1); if (e.key === 'ArrowDown') climb(-1); });
-addEventListener('keyup', e => { if (KM[e.key]) keys[KM[e.key]] = 0; if (e.key === 'j' || e.key === 'z') pUp(); });
-for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { tab = b.dataset.t; drawDay(); };
+// ===== 操作：點畫面就丟，按住一直丟 =====
+const toWorld = e => ({ x: (e.clientX - ox) / sc, y: (e.clientY - oy) / sc });
+cv.addEventListener('pointerdown', e => {
+  if (mode !== 'play') return; e.preventDefault();
+  const p = toWorld(e); ptr.x = p.x; ptr.y = p.y;
+  if (aimItem) { useItem(aimItem, p.x, p.y); aimItem = null; buildBars(); return; }
+  ptr.down = true; cv.setPointerCapture(e.pointerId); fire(p.x, p.y);
+});
+cv.addEventListener('pointermove', e => { const p = toWorld(e); ptr.x = p.x; ptr.y = p.y; });
+const ptrUp = () => { ptr.down = false; };
+cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp); cv.addEventListener('lostpointercapture', ptrUp);
+addEventListener('keydown', e => { if (mode !== 'play') return; const k = '1234'.indexOf(e.key); const ids = Object.keys(WEAP).filter(id => P.weap[id]); if (k >= 0 && ids[k]) { P.sel = ids[k]; buildBars(); } });
+for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { tab = b.dataset.t; drawShop(); };
 
-$('go').onclick = () => { newGame(); startWave(); };
-$('next').onclick = () => startWave();
-$('again').onclick = () => { newGame(); startWave(); };
-$('toHome').onclick = () => setMode('home');
+$('go').onclick = openMap;
+$('toShop').onclick = openShop; $('mapHome').onclick = () => setMode('home');
+$('shopBack').onclick = openMap;
+$('rsRetry').onclick = () => startLevel(S.n); $('rsShop').onclick = openShop; $('rsMap').onclick = openMap;
+$('pause').onclick = () => { ptr.down = false; setMode('paused'); };
+$('resume').onclick = () => setMode('play');
+$('quit').onclick = () => { S = null; openMap(); };
 $('snd').onclick = () => { SND.toggle(); setMode('home'); };
-Kit.back.init({ isHome: () => mode === 'home', goHome: () => setMode('home') });
+Kit.back.init({
+  isHome: () => mode === 'home',
+  goHome: () => { if (mode === 'play') { ptr.down = false; setMode('paused'); } else if (mode === 'paused' || mode === 'shop' || mode === 'result') openMap(); else setMode('home'); },
+});
 Kit.landscape({ bg: '#23202b', fg: '#fff8ec' });
 setMode('home'); requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__apt = { get S() { return S; }, get mode() { return mode; }, startWave, punch, climb, keys, KIND, buy: id => buy(FURN.find(f => f.id === id)), build, stats };
+window.__apt = { get S() { return S; }, get P() { return P; }, get mode() { return mode; }, startLevel, fire, useItem, levelDef, save, reset() { P = DEF(); save(); } };
 </script>
 </body></html>
