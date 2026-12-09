@@ -1,18 +1,32 @@
 {
   "id": "./",
-  "name": "禁區公寓",
-  "short_name": "禁區公寓",
-  "description": "房租一千、水電全免的公寓，代價是怪物每晚都來。守住冰箱，收留怪咖室友。",
+  "name": "一塊錢的島",
+  "short_name": "一塊錢的島",
+  "description": "房租一塊錢的小島，灰軍每晚坐船來。守住陣地、招募綠色阿兵哥，一起把故事打下去。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#23202b",
-  "theme_color": "#23202b",
+  "background_color": "#1e3a5a",
+  "theme_color": "#1e3a5a",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
