@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>陸軍棋</title>
+<meta name="description" content="司令、工兵、地雷、炸彈：棋子蓋著下，撞上才知道誰大。系統當裁判，跟電腦對打。">
+<meta property="og:title" content="陸軍棋"><meta property="og:description" content="棋子蓋著下，撞上才知道誰大。工兵挖地雷、炸彈同歸於盡，先拿到對方軍旗的贏。">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/junqi/og.png">
+<meta name="theme-color" content="#24331f">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#24331f;color:#f3ead2;font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 4px;gap:8px}
+#msg{font:700 16px system-ui;flex:1;text-align:center;min-height:24px}
+.ib{font:700 15px system-ui;background:#3b4d33;color:#f3ead2;border:2px solid #6c7d55;border-radius:10px;padding:6px 10px;min-height:38px}
+#cv{flex:1;width:100%;max-width:520px;min-height:0;touch-action:none;display:block}
+#bar{width:100%;max-width:520px;display:flex;gap:10px;justify-content:center;padding:6px 12px 10px}
+#bar button{font:700 17px system-ui;padding:12px 18px;border-radius:14px;border:3px solid #f3ead2;background:#c8432f;color:#fff;min-height:50px}
+#bar button.sec{background:#3b4d33;border-color:#6c7d55}
+.panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,16,8,.72);z-index:5;padding:20px}
+.card{background:#f3ead2;color:#24331f;border-radius:18px;padding:22px 20px;max-width:400px;width:100%;text-align:center;max-height:90vh;overflow:auto}
+.card h2{margin:0 0 8px;font-size:26px}.card p{margin:6px 0;line-height:1.6;text-align:left}
+.card button{font:700 18px system-ui;padding:12px 20px;border-radius:14px;border:0;background:#c8432f;color:#fff;margin:10px 4px 0;min-height:50px}
+.card button.sec{background:#5b6a48}
+.card table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.card td{border-bottom:1px solid #d8ccb0;padding:4px 2px;text-align:left}
+</style></head>
+<body>
+<div id="wrap">
+  <div id="top"><button class="ib" id="helpB">規則</button><div id="msg"></div><button class="ib" id="sndB">🔊</button></div>
+  <canvas id="cv"></canvas>
+  <div id="bar"></div>
+</div>
+<div class="panel" id="help"><div class="card">
+  <h2>陸軍棋怎麼玩</h2>
+  <p>棋子蓋著下，你看不到對方是什麼。撞上的時候由系統當裁判：<b>大的吃小的，一樣大就一起死</b>。先吃到對方<b>軍旗</b>的人贏。</p>
+  <table>
+    <tr><td><b>司令 → 排長</b></td><td>司令最大，再來是軍長、師長、旅長、團長、營長、連長、排長、工兵</td></tr>
+    <tr><td><b>工兵</b></td><td>最小，但只有它能<b>挖地雷</b>；在鐵路上可以轉彎一路跑</td></tr>
+    <tr><td><b>炸彈</b></td><td>撞到誰都同歸於盡</td></tr>
+    <tr><td><b>地雷</b></td><td>不能動，踩到的死掉（炸彈會跟它一起炸）</td></tr>
+    <tr><td><b>軍旗</b></td><td>不能動，只能放在大本營</td></tr>
+  </table>
+  <p><b>鐵路</b>（粗的黑白線）：可以沿直線一次跑很多格。<b>行營</b>（圓圈）：躲在裡面不會被攻擊。<b>大本營</b>：放進去的棋子不能再動。</p>
+  <p>司令被吃掉時，它那邊的軍旗位置會亮出來。</p>
+  <p>小技巧：沒選自己棋子的時候，點對方的棋子可以幫它<b>做記號</b>（猜它是什麼）。</p>
+  <button id="helpX">知道了</button>
+</div></div>
+<div class="panel" id="end"><div class="card">
+  <h2 id="endT"></h2><p id="endP" style="text-align:center"></p>
+  <button id="again">再來一局</button>
+</div></div>
+<script src="../kit/v1/kit.js"></script>
+<script>
+'use strict';
+const VER = '1796886858';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('jq_reload_' + v)) { sessionStorage.setItem('jq_reload_' + v, 1); location.reload(); } }).catch(() => {});
+const $ = id => document.getElementById(id);
+const store = Kit.store('junqi'), SND = Kit.sound.init({ key: 'junqi' });
+
+// ===== 棋子 =====
+const T = {
+  sl: { n: '司令', r: 40, c: 1, v: 10 }, jz: { n: '軍長', r: 39, c: 1, v: 8 }, sz: { n: '師長', r: 38, c: 2, v: 6 }, lz: { n: '旅長', r: 37, c: 2, v: 5 },
+  tz: { n: '團長', r: 36, c: 2, v: 4 }, yz: { n: '營長', r: 35, c: 2, v: 3 }, lianz: { n: '連長', r: 34, c: 3, v: 2 }, pz: { n: '排長', r: 33, c: 3, v: 1.5 },
+  gb: { n: '工兵', r: 32, c: 3, v: 2.5 }, dl: { n: '地雷', r: 0, c: 3, v: 1.5 }, zd: { n: '炸彈', r: 0, c: 2, v: 5 }, qi: { n: '軍旗', r: 0, c: 1, v: 100 },
+};
+const KINDS = Object.keys(T);
+const MARKS = ['', '大', '中', '小', '工', '雷', '炸', '旗'];
+
+// ===== 棋盤 =====
+// 12 列 × 5 行。0～5 列是電腦（0 最後面），6～11 列是你（11 最後面）。
+const ROWS = 12, COLS = 5;
+const loc = (R) => R >= 6 ? R - 6 : 5 - R;           // 0 = 最前面那排
+const isCamp = (R, c) => { const r = loc(R); return (r === 1 || r === 3) && (c === 1 || c === 3) || r === 2 && c === 2; };
+const isHQ = (R, c) => loc(R) === 5 && (c === 1 || c === 3);
+const isRail = (R, c) => { const r = loc(R); return r === 0 || r === 4 || ((c === 0 || c === 4) && r <= 4); };
+const id = (R, c) => R * COLS + c, rc = i => [Math.floor(i / COLS), i % COLS];
+const inB = (R, c) => R >= 0 && R < ROWS && c >= 0 && c < COLS;
+// 一般道路（一步）
+const ADJ = [], RAIL = [];
+for (let R = 0; R < ROWS; R++) for (let c = 0; c < COLS; c++) {
+  const a = [], rl = [];
+  for (const [dR, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const R2 = R + dR, c2 = c + dc; if (!inB(R2, c2)) continue;
+    const cross = (R === 5 && R2 === 6) || (R === 6 && R2 === 5);
+    if (cross && c % 2) continue;                      // 山界只有 0、2、4 行能過
+    a.push(id(R2, c2));
+    if (isRail(R, c) && isRail(R2, c2)) {
+      const sameRow = dR === 0 && (loc(R) === 0 || loc(R) === 4) && R === R2;
+      const sameCol = dc === 0 && (c === 0 || c === 4 || (c === 2 && cross));
+      if (sameRow || sameCol) rl.push([id(R2, c2), dR, dc]);
+    }
+  }
+  if (isCamp(R, c)) for (const [dR, dc] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const R2 = R + dR, c2 = c + dc; if (inB(R2, c2) && (R < 6) === (R2 < 6)) a.push(id(R2, c2)); }
+  ADJ[id(R, c)] = a; RAIL[id(R, c)] = rl;
+}
+for (let i = 0; i < ROWS * COLS; i++) for (const j of ADJ[i]) if (!ADJ[j].includes(i)) ADJ[j].push(i);   // 行營的斜線兩邊都能走
+
+// ===== 遊戲狀態 =====
+let G;   // { b: [piece|null], turn: 'me'|'ai', phase: 'setup'|'play'|'end', sel, last, fx, flagShown: {me,ai}, ai: {...} }
+function mkPiece(k, side) { return { k, side, moved: false, mark: '', lo: 0, hi: 99, notMine: false, notBomb: false } }
+function randomLayout(side) {
+  // 回傳 { localIndex(0..29): kind }，照規則：軍旗在大本營、地雷在最後兩排、炸彈不在第一排、行營空著
+  for (let tries = 0; tries < 200; tries++) {
+    const cells = []; for (let r = 0; r < 6; r++) for (let c = 0; c < COLS; c++) cells.push([r, c]);
+    const free = cells.filter(([r, c]) => !((r === 1 || r === 3) && (c === 1 || c === 3) || r === 2 && c === 2));
+    const L = {}; const take = (pred, pref) => { let opts = free.filter(([r, c]) => !L[r + ',' + c] && pred(r, c)); if (pref) { const p2 = opts.filter(([r, c]) => pref(r, c)); if (p2.length) opts = p2; } if (!opts.length) return null; return opts[Math.floor(Math.random() * opts.length)]; };
+    const fc = Math.random() < 0.5 ? 1 : 3; L['5,' + fc] = 'qi';
+    let ok = true;
+    for (let i = 0; i < 3; i++) { const p = take((r) => r >= 4, (r, c) => (r === 5 && Math.abs(c - fc) === 1) || (r === 4 && c === fc) || Math.random() < 0.2); if (!p) { ok = false; break; } L[p.join(',')] = 'dl'; }
+    if (!ok) continue;
+    for (let i = 0; i < 2; i++) { const p = take((r) => r >= 1, (r) => r >= 2 && r <= 4); if (!p) { ok = false; break; } L[p.join(',')] = 'zd'; }
+    if (!ok) continue;
+    const rest = []; for (const k of KINDS) if (!['qi', 'dl', 'zd'].includes(k)) for (let i = 0; i < T[k].c; i++) rest.push(k);
+    // 大的不要放最後面的大本營（放進去就不能動）
+    for (const k of rest.sort(() => Math.random() - 0.5).sort((a, b) => T[b].r - T[a].r)) { const p = take(() => true, (r, c) => !(r === 5 && (c === 1 || c === 3)) || T[k].r <= 34); if (!p) { ok = false; break; } L[p.join(',')] = k; }
+    if (ok) return L;
+  }
+}
+function place(L, side) { for (const key in L) { const [r, c] = key.split(',').map(Number); const R = side === 'me' ? 6 + r : 5 - r; G.b[id(R, c)] = mkPiece(L[key], side); } }
+function newGame() {
+  G = { b: new Array(ROWS * COLS).fill(null), turn: 'me', phase: 'setup', sel: -1, last: null, fx: [], flagShown: { me: false, ai: false }, moves: 0, idle: 0 };
+  place(randomLayout('me'), 'me'); place(randomLayout('ai'), 'ai');
+  setBar(); say('排好你的陣：點兩顆自己的棋子可以交換');
+}
+function validSpot(k, R, c) {
+  const r = loc(R);
+  if (isCamp(R, c)) return false;
+  if (k === 'qi') return isHQ(R, c);
+  if (k === 'dl') return r >= 4;
+  if (k === 'zd') return r >= 1;
+  return true;
+}
+
+// ===== 走法 =====
+function canMove(p, i) { if (!p || p.k === 'dl' || p.k === 'qi') return false; const [R, c] = rc(i); return !isHQ(R, c); }
+function legal(i) {
+  const p = G.b[i]; const out = new Set(); if (!canMove(p, i)) return out;
+  const ok = j => { const q = G.b[j]; if (!q) return 'go'; if (q.side === p.side) return null; const [R, c] = rc(j); if (isCamp(R, c)) return null; return 'hit'; };
+  for (const j of ADJ[i]) if (ok(j)) out.add(j);
+  const [R, c] = rc(i);
+  if (isRail(R, c)) {
+    if (p.k === 'gb') {
+      const seen = new Set([i]), q = [i];
+      while (q.length) { const x = q.shift(); for (const [y] of RAIL[x]) { if (seen.has(y)) continue; seen.add(y); const s = ok(y); if (s) out.add(y); if (s === 'go') q.push(y); } }
+    } else {
+      for (const [dR, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        let x = i;
+        for (;;) { const nx = RAIL[x].find(([y, a, b]) => a === dR && b === dc); if (!nx) break; const y = nx[0]; const s = ok(y); if (s) out.add(y); if (s !== 'go') break; x = y; }
+      }
+    }
+  }
+  return out;
+}
+function allMoves(side) { const m = []; for (let i = 0; i < G.b.length; i++) { const p = G.b[i]; if (p && p.side === side) for (const j of legal(i)) m.push([i, j]); } return m; }
+
+// 撞上：回傳 'win'（攻方贏、佔位）、'lose'（攻方死）、'both'、'flag'、'mine'（工兵挖雷）
+function fight(a, d) {
+  if (d.k === 'qi') return 'flag';
+  if (a.k === 'zd' || d.k === 'zd') return 'both';
+  if (d.k === 'dl') return a.k === 'gb' ? 'win' : 'lose';
+  if (T[a.k].r > T[d.k].r) return 'win';
+  if (T[a.k].r < T[d.k].r) return 'lose';
+  return 'both';
+}
+function doMove(i, j) {
+  const a = G.b[i], d = G.b[j]; a.moved = true; G.moves++;
+  G.last = { from: i, to: j }; let res = 'go';
+  if (!d) { G.b[j] = a; G.b[i] = null; SND.beep(520, 0.04, 0.06, 'triangle'); G.idle++; }
+  else {
+    G.idle = 0; res = fight(a, d);
+    // 電腦記住打出來的結果（只知道誰比較大，不知道是什麼）
+    learn(a, d, res);
+    if (res === 'flag') { G.b[j] = a; G.b[i] = null; }
+    else if (res === 'win') { G.b[j] = a; G.b[i] = null; }
+    else if (res === 'lose') { G.b[i] = null; }
+    else { G.b[i] = null; G.b[j] = null; }
+    const R = rc(j); G.fx.push({ i: j, t: 0, res, side: a.side, dk: d.k, ak: a.k });
+    if (res === 'both') { SND.drum(0.5, 110); SND.noise(0.08, 0.25, 1400, 300, 1); } else { SND.drum(0.45, 150); SND.noise(0.05, 0.18, 1800, 500, 1); }
+    // 司令死了 → 那邊的軍旗亮出來
+    for (const s of ['me', 'ai']) if (!G.flagShown[s] && !G.b.some(p => p && p.side === s && p.k === 'sl')) { G.flagShown[s] = true; if (G.phase === 'play') setTimeout(() => say(s === 'me' ? '你的司令陣亡，軍旗位置被看到了！' : '對方司令陣亡，軍旗亮出來了！'), 400); }
+  }
+  if (res === 'flag') return end(a.side === 'me', '吃到軍旗了！');
+  const other = a.side === 'me' ? 'ai' : 'me';
+  if (!allMoves(other).length) return end(a.side === 'me', other === 'ai' ? '對方已經沒有能動的棋子了。' : '你已經沒有能動的棋子了。');
+  if (G.idle > 60) return end(null, '太久都沒有人打仗，算和局。');
+  G.turn = other; G.sel = -1;
+  if (other === 'ai') { say('電腦在想…'); setTimeout(aiTurn, 550); } else say(resultText(res, a, d) || '換你了');
+}
+function resultText(res, a, d) {
+  if (!d) return '';
+  const mine = a.side === 'ai' ? d : a;
+  const nm = T[mine.k].n;
+  if (a.side === 'ai') {
+    if (res === 'win') return d.k === 'dl' ? '對方工兵把你的地雷挖掉了。換你' : `你的${nm}被吃掉了。換你`;
+    if (res === 'lose') return d.k === 'dl' ? '對方踩到你的地雷！換你' : `你的${nm}守住了！換你`;
+    return `你的${nm}跟對方同歸於盡。換你`;
+  }
+  return '';
+}
+function end(meWin, why) {
+  G.phase = 'end'; G.sel = -1; G.winner = meWin; G.why = why; setBar();
+  const w = store.get('w', 0), l = store.get('l', 0);
+  if (meWin === true) store.set('w', w + 1); else if (meWin === false) store.set('l', l + 1);
+  if (meWin) { [0, 1, 2].forEach(k => SND.beep([660, 880, 1100][k], 0.12, 0.08, 'square', k * 0.12)); } else SND.beep(220, 0.3, 0.08, 'sawtooth');
+  setTimeout(() => {
+    $('endT').textContent = meWin === true ? '你贏了！' : meWin === false ? '你輸了' : '和局';
+    $('endP').textContent = why + `（目前戰績 ${store.get('w', 0)} 勝 ${store.get('l', 0)} 敗）`;
+    openPanel('end');
+  }, 900);
+  say(meWin === true ? '你贏了！' : meWin === false ? '你輸了' : '和局');
+}
+
+// ===== 電腦 =====
+// 電腦看不到你的棋，只用「打出來的結果」和「這顆有沒有動過、放在哪」去猜。
+function learn(a, d, res) {
+  const att = a, def = d;
+  if (res === 'flag') return;
+  if (res === 'win' && def.k === 'dl') return;
+  const ra = T[att.k].r, rd = T[def.k].r;
+  // 對雙方都記：留下來的那顆，比死掉的那顆大
+  if (res === 'win') { if (def.k !== 'zd') att.lo = Math.max(att.lo, rd + 1); }
+  if (res === 'lose') { if (att.k !== 'zd' && def.k !== 'dl') def.lo = Math.max(def.lo, ra + 1); if (def.k === 'dl') def.isMineKnown = true; }
+}
+function guess(q, i) {
+  // 回傳這顆對手棋子可能是什麼（權重）
+  const [R, c] = rc(i), r = loc(R); const w = {};
+  for (const k of KINDS) {
+    let n = T[k].c;
+    if (q.isMineKnown) n = k === 'dl' ? 1 : 0;
+    if (q.moved && (k === 'dl' || k === 'qi')) n = 0;
+    if (!q.moved && k === 'dl' && r < 4) n = 0;
+    if (k === 'qi' && !isHQ(R, c)) n = 0;
+    if (k === 'qi' && G.flagShown[q.side]) n = q.k === 'qi' ? 99 : 0;
+    if (k === 'zd' && !q.moved && r === 0) n = 0;
+    if (T[k].r && T[k].r < q.lo) n = 0;
+    if (!T[k].r && q.lo > 0 && k !== 'dl') n = 0;
+    if (q.moved && k !== 'zd' && T[k].r === 0) n = 0;
+    w[k] = n;
+  }
+  return w;
+}
+function evalAttack(a, q, i) {
+  const w = guess(q, i); let tot = 0, ev = 0;
+  for (const k in w) { if (!w[k]) continue; tot += w[k]; const r = fight(a, { k }); const val = T[k].v;
+    ev += w[k] * (r === 'flag' ? 500 : r === 'win' ? val : r === 'lose' ? -T[a.k].v : (val - T[a.k].v) * 0.6); }
+  return tot ? ev / tot : 0;
+}
+function aiTurn() {
+  if (!G || G.phase !== 'play' || G.turn !== 'ai') return;
+  const moves = allMoves('ai'); if (!moves.length) return;
+  const myFlag = G.b.findIndex(p => p && p.side === 'me' && p.k === 'qi');
+  let best = null, bs = -1e9;
+  for (const [i, j] of moves) {
+    const a = G.b[i], q = G.b[j]; const [R1] = rc(i), [R2, c2] = rc(j);
+    let s = Math.random() * 0.6;
+    if (q) s += evalAttack(a, q, j) * (a.k === 'sl' || a.k === 'jz' ? 0.8 : 1);
+    else {
+      s += (R2 - R1) * 0.35;                                    // 往前推
+      if (isCamp(R2, c2)) s += 0.25;                            // 行營安全
+      // 走過去會不會被旁邊的人打（大子小心一點）
+      let danger = 0; for (const n of ADJ[j]) { const e = G.b[n]; if (e && e.side === 'me' && e.moved) danger++; }
+      s -= danger * T[a.k].v * 0.12;
+      if (a.k === 'gb') s -= 0.3;                               // 工兵留著挖雷
+      if (a.k === 'zd' && R2 > 6) s += 0.2;
+    }
+    if (G.flagShown.me && myFlag >= 0) { const [fR, fc] = rc(myFlag); const d0 = Math.abs(fR - R1) + Math.abs(fc - rc(i)[1]), d1 = Math.abs(fR - R2) + Math.abs(fc - c2); s += (d0 - d1) * 0.8; }
+    // 別離開守軍旗的位置太早
+    if (rc(i)[0] >= 4 && G.moves < 20) s -= 0.2;
+    if (s > bs) { bs = s; best = [i, j]; }
+  }
+  doMove(best[0], best[1]);
+}
+
+// ===== 畫面 =====
+const cv = $('cv'), g = cv.getContext('2d');
+let LW = 360, LH = 640, SC = 1, OX = 0, OY = 0, CW = 64, CH = 44, GAP = 34, PAD = 14;
+function layout() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  // 棋盤邏輯尺寸
+  CW = 66; CH = 46; GAP = 34; PAD = 16;
+  LW = CW * COLS + PAD * 2; LH = CH * ROWS + GAP + PAD * 2;
+  SC = Math.min(r.width / LW, r.height / LH) * dpr; OX = (cv.width - LW * SC) / 2; OY = (cv.height - LH * SC) / 2;
+}
+const cx = c => PAD + CW * (c + 0.5), cy = R => PAD + CH * (R + 0.5) + (R >= 6 ? GAP : 0);
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawBoard() {
+  g.fillStyle = '#e9dcb4'; rr(4, 4, LW - 8, LH - 8, 14); g.fill();
+  g.fillStyle = '#d8c48f'; g.fillRect(4, cy(5) + CH / 2, LW - 8, GAP);
+  g.fillStyle = '#8a7446'; g.font = '700 15px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('山　　　界', LW / 2, cy(5) + CH / 2 + GAP / 2);
+  // 道路
+  g.strokeStyle = '#8a7446'; g.lineWidth = 1.6;
+  for (let i = 0; i < ROWS * COLS; i++) for (const j of ADJ[i]) if (j > i) { const [R, c] = rc(i), [R2, c2] = rc(j); g.beginPath(); g.moveTo(cx(c), cy(R)); g.lineTo(cx(c2), cy(R2)); g.stroke(); }
+  // 鐵路（黑白相間的粗線）
+  for (let i = 0; i < ROWS * COLS; i++) for (const [j] of RAIL[i]) if (j > i) { const [R, c] = rc(i), [R2, c2] = rc(j);
+    g.lineWidth = 7; g.strokeStyle = '#2a2a2a'; g.setLineDash([]); g.beginPath(); g.moveTo(cx(c), cy(R)); g.lineTo(cx(c2), cy(R2)); g.stroke();
+    g.lineWidth = 3.5; g.strokeStyle = '#f5f0e0'; g.setLineDash([7, 6]); g.stroke(); g.setLineDash([]); }
+  // 格子
+  for (let R = 0; R < ROWS; R++) for (let c = 0; c < COLS; c++) {
+    const x = cx(c), y = cy(R);
+    if (isCamp(R, c)) { g.fillStyle = '#f5ecd0'; g.strokeStyle = '#6b5a33'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 25, 19, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#b8a06a'; g.font = '600 11px system-ui'; g.fillText('行營', x, y); }
+    else if (isHQ(R, c)) { g.fillStyle = '#f5ecd0'; g.strokeStyle = '#6b5a33'; g.lineWidth = 2; rr(x - 26, y - 17, 52, 34, 14); g.fill(); g.stroke(); g.fillStyle = '#b8a06a'; g.font = '600 10px system-ui'; g.fillText('大本營', x, y); }
+    else { g.fillStyle = '#f5ecd0'; g.strokeStyle = '#6b5a33'; g.lineWidth = 1.5; rr(x - 24, y - 15, 48, 30, 5); g.fill(); g.stroke(); }
+  }
+}
+function drawPiece(p, i, t) {
+  const [R, c] = rc(i); const x = cx(c), y = cy(R);
+  const me = p.side === 'me', show = me || G.phase === 'end' || (p.k === 'qi' && G.flagShown[p.side]);
+  g.save(); g.translate(x, y);
+  if (G.sel === i) { g.translate(0, -4); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; g.shadowOffsetY = 5; }
+  else { g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 3; g.shadowOffsetY = 2; }
+  g.fillStyle = me ? '#fbf3dc' : (show ? '#e3ecf5' : '#3f5f86'); rr(-25, -16, 50, 32, 7); g.fill(); g.shadowColor = 'transparent';
+  g.lineWidth = 2.5; g.strokeStyle = me ? '#c8432f' : '#24426a'; g.stroke();
+  g.font = '800 17px "Noto Sans TC",system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (show) { g.fillStyle = me ? '#c8432f' : '#24426a'; g.fillText(T[p.k].n, 0, 1); }
+  else if (p.mark) { g.fillStyle = '#ffe28a'; g.font = '800 18px system-ui'; g.fillText(p.mark, 0, 1); }
+  if (me && G.phase === 'setup' && G.sel === i) { g.strokeStyle = '#ffb020'; g.lineWidth = 3; rr(-28, -19, 56, 38, 9); g.stroke(); }
+  g.restore();
+}
+function render() {
+  if (!G) return;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(SC, 0, 0, SC, OX, OY);
+  drawBoard();
+  // 上一步
+  if (G.last) { const [R, c] = rc(G.last.from), [R2, c2] = rc(G.last.to); g.strokeStyle = 'rgba(255,170,30,.85)'; g.lineWidth = 3; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(cx(c), cy(R)); g.lineTo(cx(c2), cy(R2)); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,170,30,.5)'; g.beginPath(); g.arc(cx(c), cy(R), 6, 0, 7); g.fill(); }
+  const tnow = performance.now() / 1000;
+  for (let i = 0; i < G.b.length; i++) if (G.b[i]) drawPiece(G.b[i], i, tnow);
+  // 可以走的地方
+  if (G.phase === 'play' && G.sel >= 0) for (const j of legal(G.sel)) { const [R, c] = rc(j); const hit = !!G.b[j];
+    g.fillStyle = hit ? 'rgba(220,40,30,.35)' : 'rgba(40,160,60,.75)'; g.strokeStyle = hit ? '#d02818' : 'transparent'; g.lineWidth = 3;
+    if (hit) { rr(cx(c) - 27, cy(R) - 18, 54, 36, 8); g.fill(); g.stroke(); } else { g.beginPath(); g.arc(cx(c), cy(R), 8, 0, 7); g.fill(); } }
+  // 打仗的特效
+  for (const f of G.fx) { f.t += 1 / 60; const [R, c] = rc(f.i); const x = cx(c), y = cy(R); const k = f.t;
+    g.save(); g.globalAlpha = Math.max(0, 1 - k * 0.8);
+    g.fillStyle = f.res === 'both' ? '#ff7a2a' : '#fff3a0'; for (let n = 0; n < 8; n++) { const a = n / 8 * 6.28; g.beginPath(); g.arc(x + Math.cos(a) * k * 50, y + Math.sin(a) * k * 30, 5 * (1 - k * 0.6), 0, 7); g.fill(); }
+    g.font = '900 20px system-ui'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#3a1c10'; g.fillStyle = '#ffe28a';
+    const txt = f.res === 'both' ? '同歸於盡' : f.res === 'flag' ? '奪旗！' : (f.dk === 'dl' && f.res === 'win') ? '挖掉地雷' : f.dk === 'dl' ? '踩到地雷' : (f.side === 'me') === (f.res === 'win') ? '贏！' : '輸了';
+    g.strokeText(txt, x, y - 26 - k * 14); g.fillText(txt, x, y - 26 - k * 14); g.restore(); }
+  G.fx = G.fx.filter(f => f.t < 1.3);
+}
+function loop() { render(); requestAnimationFrame(loop); }
+function hitCell(ev) {
+  const r = cv.getBoundingClientRect(), dpr = cv.width / r.width;
+  const x = ((ev.clientX - r.left) * dpr - OX) / SC, y = ((ev.clientY - r.top) * dpr - OY) / SC;
+  let best = -1, bd = 1e9;
+  for (let R = 0; R < ROWS; R++) for (let c = 0; c < COLS; c++) { const d = Math.hypot((cx(c) - x) / CW, (cy(R) - y) / CH); if (d < bd) { bd = d; best = id(R, c); } }
+  return bd < 0.6 ? best : -1;
+}
+cv.addEventListener('pointerdown', ev => {
+  if (!G) return; const i = hitCell(ev); if (i < 0) { G.sel = -1; return; }
+  const p = G.b[i];
+  if (G.phase === 'setup') {
+    if (!p || p.side !== 'me') return;
+    if (G.sel < 0) { G.sel = i; SND.beep(700, 0.03, 0.05); return; }
+    if (G.sel === i) { G.sel = -1; return; }
+    const a = G.b[G.sel]; const [R1, c1] = rc(G.sel), [R2, c2] = rc(i);
+    if (!validSpot(a.k, R2, c2) || !validSpot(p.k, R1, c1)) { Kit.toast(swapWhy(a, p, R1, c1, R2, c2)); G.sel = -1; return; }
+    G.b[G.sel] = p; G.b[i] = a; G.sel = -1; SND.beep(600, 0.04, 0.05, 'triangle'); return;
+  }
+  if (G.phase !== 'play' || G.turn !== 'me') return;
+  if (G.sel >= 0 && legal(G.sel).has(i)) { const s = G.sel; G.sel = -1; doMove(s, i); return; }
+  if (p && p.side === 'me') { if (!canMove(p, i)) { Kit.toast(p.k === 'dl' ? '地雷不能動' : p.k === 'qi' ? '軍旗不能動' : '放進大本營的棋子不能再動'); G.sel = -1; return; } G.sel = G.sel === i ? -1 : i; SND.beep(700, 0.03, 0.05); return; }
+  if (p && p.side === 'ai' && G.sel < 0) { p.mark = MARKS[(MARKS.indexOf(p.mark) + 1) % MARKS.length]; return; }
+  if (p && p.side === 'ai' && G.sel >= 0) { const [R, c] = rc(i); Kit.toast(isCamp(R, c) ? '躲在行營裡的棋子不能打' : '走不到那裡'); return; }
+  G.sel = -1;
+});
+function swapWhy(a, b, R1, c1, R2, c2) {
+  for (const [p, R, c] of [[a, R2, c2], [b, R1, c1]]) {
+    if (p.k === 'qi') return '軍旗只能放在大本營';
+    if (p.k === 'dl' && !validSpot('dl', R, c)) return '地雷只能放在最後兩排';
+    if (p.k === 'zd' && !validSpot('zd', R, c)) return '炸彈不能放在第一排';
+  }
+  return '不能這樣換';
+}
+function say(t) { $('msg').textContent = t; }
+function setBar() {
+  const bar = $('bar'); bar.innerHTML = '';
+  const btn = (t, f, sec) => { const b = document.createElement('button'); b.textContent = t; if (sec) b.className = 'sec'; b.onclick = f; bar.appendChild(b); };
+  if (G.phase === 'setup') { btn('重新排', () => { for (let i = 0; i < G.b.length; i++) if (G.b[i] && G.b[i].side === 'me') G.b[i] = null; place(randomLayout('me'), 'me'); G.sel = -1; }, true); btn('開始！', start); }
+  else if (G.phase === 'play') btn('認輸', () => { if (confirmGiveUp()) end(false, '你認輸了。'); }, true);
+  else btn('再來一局', () => { closePanel('end'); newGame(); });
+}
+let giveUpAt = 0;
+function confirmGiveUp() { const n = Date.now(); if (n - giveUpAt < 2500) return true; giveUpAt = n; Kit.toast('再按一次「認輸」就結束這局'); return false; }
+function start() { G.phase = 'play'; G.sel = -1; G.turn = 'me'; setBar(); say('你先走：點自己的棋子，再點要去的地方'); SND.beep(880, 0.08, 0.07, 'square'); store.set('played', store.get('played', 0) + 1); }
+
+// ===== 視窗、返回鍵 =====
+let openP = null;
+function openPanel(n) { $(n).style.display = 'flex'; openP = n; Kit.back.open(closeTop); }
+function closePanel(n) { $(n).style.display = 'none'; if (openP === n) openP = null; Kit.back.close(closeTop); }
+function closeTop() { if (openP) { const n = openP; $(n).style.display = 'none'; openP = null; if (n === 'end') newGame(); } }
+$('helpB').onclick = () => openPanel('help'); $('helpX').onclick = () => closePanel('help');
+$('again').onclick = () => { closePanel('end'); newGame(); };
+const sndIcon = () => $('sndB').textContent = SND.on ? '🔊' : '🔇';
+$('sndB').onclick = () => { SND.toggle(); sndIcon(); }; sndIcon();
+Kit.back.init({ isHome: () => !G || G.phase !== 'play', goHome: () => { if (confirmGiveUp()) end(false, '你認輸了。'); } });
+Kit.portrait({ bg: '#24331f', fg: '#f3ead2' });
+addEventListener('resize', layout);
+newGame(); layout(); requestAnimationFrame(loop);
+if (!store.get('seenHelp', 0)) { store.set('seenHelp', 1); openPanel('help'); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__jq = { get G() { return G; }, legal, allMoves, doMove, aiTurn, start, newGame, rc, id };
+</script>
+</body></html>
