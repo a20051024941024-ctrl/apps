@@ -48,7 +48,7 @@ html,body{margin:0;height:100%;background:#2b2418;color:#f5ecd6;font-family:syst
   <p style="text-align:center">魏、蜀、吳三方混戰。派農民採集、蓋兵營、練兵，打下另外兩國的主城就統一天下。</p>
   <div class="fac"><button data-f="0" style="background:#3a6fd8">魏<small>北方・許昌</small></button><button data-f="1" style="background:#2f9a4e">蜀<small>西南・成都</small></button><button data-f="2" style="background:#d0443a">吳<small>東南・建業</small></button></div>
   <p><b>操作</b>：一隻手指拖曳移動畫面，兩隻手指放大縮小。點自己的兵或建築選它，再點地上、樹、礦、敵人下命令。「框選」打開後拖一下可以一次選一群。</p>
-  <p><b>相剋</b>：步兵剋槍兵、槍兵剋騎兵、騎兵剋弓兵、弓兵剋步兵。</p>
+  <p><b>軍團</b>：兵營一次練一整隊，點一個兵就選整隊。被剋、死太多人士氣會掉，掉光整隊潰逃。打仗時點地上＝撤退。</p><p><b>相剋</b>：步兵剋槍兵、槍兵剋騎兵、騎兵剋弓兵、弓兵剋步兵。</p>
   <p id="rec" style="text-align:center;color:#6b5a3a"></p>
 </div></div>
 <div class="scr" id="pause"><div class="card"><h2>暫停</h2><button class="go" id="resume">繼續</button><button class="go sec" id="quit">離開這局</button></div></div>
@@ -56,7 +56,7 @@ html,body{margin:0;height:100%;background:#2b2418;color:#f5ecd6;font-family:syst
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1796887748';
+const VER = '1796909254';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('sg_reload_' + v)) { sessionStorage.setItem('sg_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id);
 const store = Kit.store('sanguo'), SND = Kit.sound.init({ key: 'sanguo' });
@@ -103,8 +103,8 @@ const U = {
   cav: { n: '騎兵', hp: 100, atk: 9, rng: 22, cd: 1.2, spd: 125, cost: { f: 80, g: 60 }, t: 17, from: 'stb', vs: 'bow', r: 13 },
 };
 const B = {
-  tc: { n: '主城', w: 3, h: 3, hp: 2200, cost: { w: 9999 }, t: 120, pop: 10, drop: 1, shoot: { atk: 6, rng: 190, cd: 1.6 }, trains: ['vil'] },
-  house: { n: '民居', w: 2, h: 2, hp: 450, cost: { w: 30 }, t: 14, pop: 5 },
+  tc: { n: '主城', w: 3, h: 3, hp: 2200, cost: { w: 9999 }, t: 120, pop: 20, drop: 1, shoot: { atk: 6, rng: 190, cd: 1.6 }, trains: ['vil'] },
+  house: { n: '民居', w: 2, h: 2, hp: 450, cost: { w: 40 }, t: 14, pop: 10 },
   farm: { n: '農田', w: 2, h: 2, hp: 250, cost: { w: 60 }, t: 12, walk: 1, food: 450 },
   camp: { n: '倉庫', w: 2, h: 2, hp: 500, cost: { w: 80 }, t: 18, drop: 1 },
   bar: { n: '兵營', w: 3, h: 3, hp: 1100, cost: { w: 140 }, t: 28, trains: ['inf', 'spr'] },
@@ -112,6 +112,10 @@ const B = {
   stb: { n: '馬廄', w: 3, h: 3, hp: 1000, cost: { w: 150, g: 40 }, t: 32, trains: ['cav'] },
   tower: { n: '箭塔', w: 1, h: 1, hp: 700, cost: { w: 60, g: 90 }, t: 30, shoot: { atk: 8, rng: 210, cd: 1.5 } },
 };
+// 軍團：一次練一整隊
+const SQN = { inf: 16, spr: 16, bow: 12, cav: 10 }, SQT = { inf: 24, spr: 22, bow: 24, cav: 30 }, SQC = { inf: '步', spr: '槍', bow: '弓', cav: '騎' };
+const sqCost = k => { const c = {}; for (const [r, v] of Object.entries(U[k].cost)) c[r] = Math.round(v * SQN[k] * 0.45 / 5) * 5; return c; };
+const qPop = k => k === 'vil' ? 1 : SQN[k], qCost = k => k === 'vil' ? U.vil.cost : sqCost(k), qTime = k => k === 'vil' ? U.vil.t : SQT[k];
 const BUILD_MENU = ['house', 'farm', 'camp', 'bar', 'rng', 'stb', 'tower'];
 const RN = { f: '糧', w: '木', g: '金' };
 const costTxt = c => Object.entries(c).map(([k, v]) => RN[k] + v).join(' ');
@@ -120,7 +124,7 @@ const costTxt = c => Object.entries(c).map(([k, v]) => RN[k] + v).join(' ');
 let S = null, ME = 1, EID = 1;
 function newGame(me) {
   ME = me; EID = 1; OCC.fill(-1);
-  S = { t: 0, ents: [], byId: new Map(), fac: FAC.map((f, i) => ({ i, res: { f: 200, w: 200, g: 100 }, alive: true, ai: { next: 0, wave: 200 + i * 25, waveN: 6, tgt: -1 } })), fx: [], pend: [], pop: [0, 0, 0], cap: [0, 0, 0], over: false, sel: [], mode: null };
+  S = { t: 0, ents: [], byId: new Map(), fac: FAC.map((f, i) => ({ i, res: { f: 200, w: 200, g: 100 }, alive: true, ai: { next: 0, wave: 220 + i * 25, waveN: 3, tgt: -1 } })), squads: [], U: [], Bl: [], upop: [0, 0, 0], fx: [], pend: [], pop: [0, 0, 0], cap: [0, 0, 0], over: false, sel: [], mode: null };
   // 資源
   const free = (x, y, w = 1, h = 1) => { const [i, j] = cellOf(x, y); for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { const k = (j + b) * GW + i + a; if (i + a >= GW || j + b >= GH || !pass(k)) return false; } return true; };
   const tree = (x, y) => { if (free(x, y)) addRes('tree', x, y, 100); };
@@ -163,6 +167,7 @@ function kill(e) {
   if (e.dead) return; e.dead = true;
   if (e.type === 'bld' && !B[e.k].walk) for (let a = 0; a < e.w; a++) for (let b = 0; b < e.h; b++) { const c = (e.j + b) * GW + e.i + a; if (OCC[c] === e.id) OCC[c] = -1; }
   if (e.type === 'res') OCC[e.j * GW + e.i] = -1;
+  if (e.type === 'unit' && e.sq) e.sq.mor -= 70 / e.sq.n0;
   if (e.type === 'unit') S.fx.push({ k: 'die', x: e.x, y: e.y, t: 0, f: e.f, face: e.face, uk: e.k });
   if (e.type === 'bld') { S.fx.push({ k: 'boom', x: e.x, y: e.y, t: 0, w: e.w }); if (onScreen(e.x, e.y)) { SND.drum(0.5, 70); SND.noise(0.12, 0.4, 900, 200, 1); } }
   if (e.type === 'bld' && e.k === 'tc') eliminate(e.f);
@@ -174,8 +179,8 @@ function eliminate(f) {
   const alive = S.fac.filter(x => x.alive);
   if (!S.fac[ME].alive) endGame(false); else if (alive.length === 1) endGame(true);
 }
-const popOf = f => S.ents.filter(e => !e.dead && e.type === 'unit' && e.f === f).length + S.ents.filter(e => !e.dead && e.type === 'bld' && e.f === f).reduce((s, b) => s + b.q.length, 0);
-const capOf = f => Math.min(120, S.ents.filter(e => !e.dead && e.type === 'bld' && e.f === f && e.done).reduce((s, b) => s + (B[b.k].pop || 0), 0));
+const popOf = f => S.ents.filter(e => !e.dead && e.type === 'unit' && e.f === f).length + S.ents.filter(e => !e.dead && e.type === 'bld' && e.f === f).reduce((s, b) => s + b.q.reduce((t, k) => t + qPop(k), 0), 0);
+const capOf = f => Math.min(300, S.ents.filter(e => !e.dead && e.type === 'bld' && e.f === f && e.done).reduce((s, b) => s + (B[b.k].pop || 0), 0));
 const afford = (f, c) => Object.entries(c).every(([k, v]) => S.fac[f].res[k] >= v);
 const pay = (f, c) => { for (const [k, v] of Object.entries(c)) S.fac[f].res[k] -= v; };
 
@@ -245,14 +250,15 @@ const farmUsers = (fm) => S.ents.filter(u => !u.dead && u.type === 'unit' && u.o
 function nearestDrop(f, x, y) { let best = null, bd = 1e9; for (const e of S.ents) if (!e.dead && e.type === 'bld' && e.f === f && e.done && B[e.k].drop) { const d = dist(x, y, e.x, e.y); if (d < bd) { bd = d; best = e; } } return best; }
 function enemyNear(u, R) {
   let best = null, bd = R;
-  for (const e of S.ents) { if (e.dead || e.type === 'res' || e.f === u.f || !S.fac[e.f].alive) continue;
+  for (const L of [S.U, S.Bl]) for (const e of L) { if (e.dead || e.f === u.f || !S.fac[e.f].alive) continue;
     let d = e.type === 'bld' ? bTouch(u, e) + 30 : dist(u.x, u.y, e.x, e.y); if (e.type === 'bld' && (B[e.k].walk)) d += 120; if (e.type === 'unit' && e.k === 'vil') d += 25;
     if (d < bd) { bd = d; best = e; } }
   return best;
 }
 function dmg(att, tgt) {
   let a = att.type === 'unit' ? U[att.k].atk : B[att.k].shoot.atk;
-  if (att.type === 'unit' && U[att.k].vs === tgt.k) a *= 2.2;
+  const ctr = att.type === 'unit' && U[att.k].vs === tgt.k; if (ctr) a *= 2.2;
+  if (tgt.type === 'unit' && tgt.sq) { if (tgt.sq.rout) a *= 1.3; else tgt.sq.mor -= a / U[tgt.k].hp * 5 * (ctr ? 1.6 : 1); }
   if (tgt.type === 'bld') a *= att.type === 'unit' ? (att.k === 'vil' ? 0.6 : att.k === 'bow' ? 0.35 : 1.1) : 0.4;
   tgt.hp -= a; tgt.hit = 0.15; tgt.lastHitBy = att.f;
   if (tgt.type === 'unit' && tgt.f === ME && S.t - (S.warnT || 0) > 12 && !onScreen(tgt.x, tgt.y)) { S.warnT = S.t; say('有地方被攻擊了！（小地圖上閃紅點的地方）', 3); S.warnAt = { x: tgt.x, y: tgt.y, t: S.t }; }
@@ -266,10 +272,15 @@ function step(dt) {
   S.t += dt;
   for (let f = 0; f < 3; f++) { S.pop[f] = popOf(f); S.cap[f] = capOf(f); }
   if (S.pend.length) { const now = S.pend.filter(p => p.t <= S.t); S.pend = S.pend.filter(p => p.t > S.t); for (const p of now) if (!p.a.dead && !p.b.dead) dmg(p.a, p.b); }
+  S.U = []; S.Bl = []; S.upop = [0, 0, 0]; for (const e of S.ents) { if (e.dead) continue; if (e.type === 'unit') { S.U.push(e); S.upop[e.f]++; } else if (e.type === 'bld') S.Bl.push(e); }
+  for (const sq of S.squads) if (!sq.dead) squadStep(sq, dt);
+  S.squads = S.squads.filter(q => !q.dead);
   for (const e of S.ents) { if (e.dead) continue; if (e.hit > 0) e.hit -= dt; if (e.type === 'unit') unitStep(e, dt); else if (e.type === 'bld') bldStep(e, dt); }
-  // 互相推開
-  const us = S.ents.filter(e => e.type === 'unit' && !e.dead);
-  for (let a = 0; a < us.length; a++) for (let b = a + 1; b < us.length; b++) { const p = us[a], q = us[b]; const dx = q.x - p.x, dy = q.y - p.y; const r = U[p.k].r + U[q.k].r; if (Math.abs(dx) > r || Math.abs(dy) > r) continue; const d = Math.hypot(dx, dy) || 0.01; if (d < r) { const push = (r - d) / 2 * 0.6, nx = dx / d, ny = dy / d; moveTry(p, -nx * push, -ny * push); moveTry(q, nx * push, ny * push); } }
+  // 互相推開（用格子分區，兵很多也不會卡）
+  const grid = new Map(); for (const u of S.U) { if (u.dead) continue; const k = ((u.x / 30) | 0) * 1000 + ((u.y / 30) | 0); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(u); }
+  for (const p of S.U) { if (p.dead) continue; const gx = (p.x / 30) | 0, gy = (p.y / 30) | 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const arr = grid.get((gx + a) * 1000 + gy + b); if (!arr) continue;
+      for (const q of arr) { if (q.id <= p.id || q.dead) continue; const dx = q.x - p.x, dy = q.y - p.y; const r = U[p.k].r + U[q.k].r; if (Math.abs(dx) > r || Math.abs(dy) > r) continue; const d = Math.hypot(dx, dy) || 0.01; if (d < r) { const push = (r - d) / 2 * 0.6, nx = dx / d, ny = dy / d; moveTry(p, -nx * push, -ny * push); moveTry(q, nx * push, ny * push); } } } }
   for (const f of S.fac) if (f.alive && (f.i !== ME || AUTO)) aiStep(f.i, dt);
   S.fx = S.fx.filter(f => (f.t += dt) < (f.k === 'die' ? 2.2 : f.k === 'boom' ? 1.6 : f.k === 'arrow' ? 0.35 : 1));
   if (S.ents.length > 1500 || (S.t % 10) < dt) { S.ents = S.ents.filter(e => !e.dead); }
@@ -294,10 +305,11 @@ function unitStep(u, dt) {
       if (rk && u.k === 'vil') { const r = nearestRes(u.f, rk, u.x, u.y, 900); if (r) order([u], 'gather', r); } }
   }
   u.working = false;
+  if (u.sq && squadMember(u, dt)) return;
   let o = u.ord;
   // 沒事做的兵：附近有敵人就自己打
-  if (!o || o.k === 'amove' || (o.k === 'move' && u.f !== ME && false)) {
-    if (u.k !== 'vil' && S.t >= (u.scan || 0)) { u.scan = S.t + 0.4 + Math.random() * 0.3; const e = enemyNear(u, u.k === 'bow' ? 230 : 190); if (e) { u.ord = { k: 'attack', id: e.id, back: o }; u.path = null; o = u.ord; } }
+  if (!o || o.k === 'amove') {
+    if (u.k !== 'vil' && !u.sq && S.t >= (u.scan || 0)) { u.scan = S.t + 0.4 + Math.random() * 0.3; const e = enemyNear(u, u.k === 'bow' ? 230 : 190); if (e) { u.ord = { k: 'attack', id: e.id, back: o }; u.path = null; o = u.ord; } }
   }
   if (!o) { u.walk = 0; return; }
   if (o.k === 'move' || o.k === 'amove') { if (follow(u, dt)) { u.ord = null; } return; }
@@ -332,26 +344,103 @@ function unitStep(u, dt) {
     if (!u.path || !u.path.length) approach(u, t, dt); else follow(u, dt);
   }
 }
+// ================= 軍團 =================
+function homeOf(f) { return S.Bl.find(b => !b.dead && b.f === f && b.k === 'tc'); }
+function enemyAround(f, x, y, R) {
+  let best = null, bd = R;
+  for (const e of S.U) { if (e.dead || e.f === f) continue; const d = dist(x, y, e.x, e.y) + (e.k === 'vil' ? 40 : 0); if (d < bd) { bd = d; best = e; } }
+  if (best) return best;
+  for (const e of S.Bl) { if (e.dead || e.f === f || B[e.k].walk) continue; const d = dist(x, y, e.x, e.y) - e.w * CELL / 2; if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+function sqCols(sq) { const m = sq.mem.length; return sq.form === 'line' ? Math.ceil(m / 2) : sq.form === 'wedge' ? Math.ceil(Math.sqrt(2 * m)) : Math.max(2, Math.ceil(Math.sqrt(m) * 1.25)); }
+const sqSp = sq => sq.k === 'cav' ? 26 : 19;
+const sqWidth = sq => sqCols(sq) * sqSp(sq);
+function slotOf(sq, i) {
+  const m = sq.mem.length, sp = sqSp(sq); let lx, ly, depth;
+  if (sq.form === 'wedge') { let r = 0, c = i; while (c > r) { c -= r + 1; r++; } lx = (c - r / 2) * sp; ly = r * sp * 0.85; let rr = 0, cc = m - 1; while (cc > rr) { cc -= rr + 1; rr++; } depth = rr * sp * 0.85; }
+  else { const cols = sqCols(sq); lx = (i % cols - (cols - 1) / 2) * sp; ly = Math.floor(i / cols) * sp; depth = (Math.ceil(m / cols) - 1) * sp; }
+  ly -= depth / 2; const fx = Math.cos(sq.face), fy = Math.sin(sq.face);
+  return [sq.ax - fy * lx - fx * ly, sq.ay + fx * lx - fy * ly];
+}
+function turnTo(a, b, m) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + clamp(d, -m, m); }
+function spawnSquad(b, k) {
+  const [x, y] = spawnSpot(b); const sq = { id: EID++, f: b.f, k, mem: [], n0: SQN[k], form: k === 'cav' ? 'wedge' : 'box', mor: 100, rout: false, path: null, ord: null, face: Math.PI / 2, near: null, scan: 0, ax: x, ay: y + 40, cx: x, cy: y };
+  for (let i = 0; i < SQN[k]; i++) { const u = addUnit(k, b.f, x + rnd(-24, 24), y + rnd(0, 24)); u.sq = sq; sq.mem.push(u); }
+  S.squads.push(sq); return sq;
+}
+function squadStep(sq, dt) {
+  sq.mem = sq.mem.filter(u => !u.dead); if (!sq.mem.length) { sq.dead = true; return; }
+  let cx = 0, cy = 0; for (const u of sq.mem) { cx += u.x; cy += u.y; } cx /= sq.mem.length; cy /= sq.mem.length; sq.cx = cx; sq.cy = cy;
+  if (S.t >= sq.scan) { sq.scan = S.t + 0.45 + Math.random() * 0.2; sq.near = enemyAround(sq.f, cx, cy, sq.k === 'bow' ? 300 : 240); }
+  const near = sq.near && !sq.near.dead ? sq.near : null;
+  if (sq.rout) { sq.mor = Math.min(100, sq.mor + (near ? 1.5 : 7) * dt); if (sq.mor >= 55 && !near) { sq.rout = false; sq.ax = cx; sq.ay = cy; sq.path = null; sq.ord = null; if (sq.f === ME) say(U[sq.k].n + '隊重新整隊了'); } return; }
+  sq.mor = Math.min(100, sq.mor + (near ? 0.4 : 3) * dt);
+  if (sq.mor <= 15) { sq.rout = true; sq.path = null; sq.ord = null; sq.fight = false;
+    if (onScreen(cx, cy)) { say((sq.f === ME ? '我軍' : FAC[sq.f].n + '軍') + U[sq.k].n + '隊潰逃了！', 2); SND.beep(330, 0.15, 0.06, 'sawtooth'); }
+    for (const o of S.squads) if (!o.dead && o.f === sq.f && o !== sq && dist(o.cx, o.cy, cx, cy) < 260) o.mor -= 8;
+    return; }
+  let tgt = null; if (sq.ord && sq.ord.k === 'attack') { tgt = S.byId.get(sq.ord.id); if (!tgt || tgt.dead) { sq.ord = null; tgt = null; } }
+  sq.fight = !!(near || (tgt && dist(cx, cy, tgt.x, tgt.y) < 230)) && !(sq.ord && sq.ord.k === 'move');
+  if (sq.fight) { sq.ax = cx; sq.ay = cy; sq.path = null; const e = near || tgt; if (e) sq.face = turnTo(sq.face, Math.atan2(e.y - cy, e.x - cx), dt * 2); return; }
+  if (tgt && (!sq.path || !sq.path.length || S.t > (sq.rp || 0))) { sq.path = astar(sq.ax, sq.ay, tgt.x, tgt.y, tgt.type === 'bld' ? tgt : null); sq.rp = S.t + 1.5; }
+  if (sq.path && sq.path.length) {
+    let lag = 0; sq.mem.forEach((u, i) => { const [sx, sy] = slotOf(sq, i); lag += dist(u.x, u.y, sx, sy); }); lag /= sq.mem.length;
+    const sp = U[sq.k].spd * 0.85 * (lag > 70 ? 0.2 : lag > 40 ? 0.55 : 1) * dt;
+    const [tx, ty] = sq.path[0]; const d = dist(sq.ax, sq.ay, tx, ty);
+    if (d > 1) sq.face = turnTo(sq.face, Math.atan2(ty - sq.ay, tx - sq.ax), dt * 2.5);
+    if (d <= sp) { sq.ax = tx; sq.ay = ty; sq.path.shift(); if (!sq.path.length && sq.ord && sq.ord.k !== 'attack') { if (sq.ord.face != null) sq.face = sq.ord.face; sq.ord = null; } }
+    else { sq.ax += (tx - sq.ax) / d * sp; sq.ay += (ty - sq.ay) / d * sp; }
+  }
+}
+function squadMember(u, dt) {
+  const sq = u.sq, d = U[u.k];
+  if (sq.rout) { u.ord = null; const h = homeOf(u.f); if (!h || dist(u.x, u.y, h.x, h.y) < 170) { u.walk = 0; return true; }
+    if (!u.path || !u.path.length || S.t > (u.repath || 0)) { goTo(u, h.x + rnd(-70, 70), h.y + 100); u.repath = S.t + 3; }
+    follow(u, dt * 1.1); return true; }
+  if (u.ord && u.ord.k === 'attack') { const t = S.byId.get(u.ord.id); const leash = dist(u.x, u.y, sq.ax, sq.ay); if (!t || t.dead || (!sq.fight && leash > 200) || leash > 380 || (sq.ord && sq.ord.k === 'move')) u.ord = null; else return false; }
+  if (sq.fight && S.t >= (u.scan || 0)) { u.scan = S.t + 0.25 + Math.random() * 0.25;
+    const tg = sq.ord && sq.ord.k === 'attack' ? S.byId.get(sq.ord.id) : null; let e = enemyNear(u, u.k === 'bow' ? 240 : 200); if (!e && tg && !tg.dead) e = tg;
+    if (e) { u.ord = { k: 'attack', id: e.id }; u.path = null; return false; } }
+  const i = sq.mem.indexOf(u); const [sx, sy] = slotOf(sq, i); const dd = dist(u.x, u.y, sx, sy);
+  if (dd > 150) { if (!u.path || !u.path.length || S.t > (u.repath || 0)) { u.path = astar(u.x, u.y, sx, sy); u.repath = S.t + 2; } follow(u, dt); return true; }
+  u.path = null;
+  if (dd > 2) { const sp = Math.min(dd, d.spd * (dd > 30 ? 1.1 : 0.9) * dt); moveTry(u, (sx - u.x) / dd * sp, (sy - u.y) / dd * sp); u.walk += dt; if (Math.abs(sx - u.x) > 1) u.face = sx > u.x ? 1 : -1; }
+  else { u.walk = 0; u.face = Math.cos(sq.face) >= 0 ? 1 : -1; }
+  return true;
+}
+function orderSquads(sqs, kind, tgt, x, y) {
+  sqs = [...new Set(sqs)].filter(q => q && !q.dead && !q.rout); if (!sqs.length) return;
+  if (kind === 'attack') { for (const q of sqs) { q.ord = { k: 'attack', id: tgt.id }; q.path = null; } return; }
+  let cx = 0, cy = 0; for (const q of sqs) { cx += q.cx; cy += q.cy; } cx /= sqs.length; cy /= sqs.length;
+  const a = Math.atan2(y - cy, x - cx), lx = -Math.sin(a), ly = Math.cos(a);
+  const ws = sqs.map(sqWidth); let off = -(ws.reduce((p, w) => p + w + 30, -30)) / 2;
+  sqs.forEach((q, i) => { const o = off + ws[i] / 2; off += ws[i] + 30; const tx = x + lx * o, ty = y + ly * o;
+    q.ord = { k: kind, x: tx, y: ty, face: a }; q.ax = q.cx; q.ay = q.cy; q.path = astar(q.ax, q.ay, tx, ty); q.fight = false;
+    if (kind === 'move') for (const u of q.mem) u.ord = null; });
+}
 function bldStep(b, dt) {
   if (!b.done) return; const d = B[b.k];
   if (d.shoot) { if (b.cd > 0) b.cd -= dt; else if (S.t >= (b.scan || 0)) { b.scan = S.t + 0.3; let best = null, bd = d.shoot.rng; for (const e of S.ents) { if (e.dead || e.type !== 'unit' || e.f === b.f) continue; const dd = dist(b.x, b.y, e.x, e.y); if (dd < bd) { bd = dd; best = e; } } if (best) { b.cd = d.shoot.cd; shootFx(b.x, b.y - 30, best.x, best.y - 8); S.pend.push({ t: S.t + 0.25, a: b, b: best }); } } }
   if (b.q.length) {
-    if (S.pop[b.f] - b.q.length + 1 > S.cap[b.f]) { b.wait = true; return; } b.wait = false;
-    b.qt += dt; const k = b.q[0];
-    if (b.qt >= U[k].t) { b.qt = 0; b.q.shift(); const [x, y] = spawnSpot(b); const u = addUnit(k, b.f, x, y);
+    const k = b.q[0];
+    if (S.upop[b.f] + qPop(k) > S.cap[b.f]) { b.wait = true; return; } b.wait = false;
+    b.qt += dt;
+    if (b.qt >= qTime(k) && k !== 'vil') { b.qt = 0; b.q.shift(); const sq = spawnSquad(b, k); S.upop[b.f] += qPop(k); if (b.rally) orderSquads([sq], 'amove', null, b.rally.x, b.rally.y); if (b.f === ME) { SND.beep(660, 0.05, 0.05, 'square'); say(U[k].n + '隊練好了（' + SQN[k] + ' 人）'); } }
+    else if (b.qt >= qTime(k)) { b.qt = 0; b.q.shift(); const [x, y] = spawnSpot(b); const u = addUnit(k, b.f, x, y); S.upop[b.f]++;
       if (b.rally) { if (k === 'vil' && b.rally.res) { const r = S.byId.get(b.rally.res); if (r && !r.dead) order([u], 'gather', r); } else order([u], 'move', null, b.rally.x, b.rally.y); }
       else if (k === 'vil' && b.f === ME) { const r = nearestRes(b.f, 'berry', b.x, b.y, 500) || nearestRes(b.f, 'tree', b.x, b.y, 600); if (r) order([u], 'gather', r); }
       if (b.f === ME) SND.beep(660, 0.05, 0.05, 'square'); }
   }
 }
 function spawnSpot(b) { for (let r = 0; r < 4; r++) for (let a = -1 - r; a <= b.w + r; a++) for (const jj of [b.j + b.h + r, b.j - 1 - r]) { const i = b.i + a; if (i < 0 || jj < 0 || i >= GW || jj >= GH) continue; if (pass(jj * GW + i)) return [(i + 0.5) * CELL + rnd(-6, 6), (jj + 0.5) * CELL]; } return [b.x, b.y + b.h * CELL / 2 + 12]; }
-function train(b, k) { const f = b.f; if (!afford(f, U[k].cost)) return false; if (b.q.length >= 5) return false; pay(f, U[k].cost); b.q.push(k); return true; }
+function train(b, k) { const f = b.f, c = qCost(k); if (!afford(f, c)) return false; if (b.q.length >= (k === 'vil' ? 5 : 3)) return false; pay(f, c); b.q.push(k); return true; }
 
 // ================= 電腦 =================
 function aiStep(f, dt) {
   const A = S.fac[f].ai; A.next -= dt; if (A.next > 0) return; A.next = 1;
   const F = S.fac[f], R = F.res; const mine = S.ents.filter(e => !e.dead && e.f === f);
-  const vils = mine.filter(e => e.type === 'unit' && e.k === 'vil'), army = mine.filter(isMil), blds = mine.filter(e => e.type === 'bld');
+  const vils = mine.filter(e => e.type === 'unit' && e.k === 'vil'), army = S.squads.filter(q => !q.dead && q.f === f), blds = mine.filter(e => e.type === 'bld');
   const tc = blds.find(b => b.k === 'tc'); if (!tc) return;
   const has = k => blds.filter(b => b.k === k), pop = popOf(f), cap = capOf(f);
   // 農民
@@ -360,13 +449,13 @@ function aiStep(f, dt) {
   const building = blds.filter(b => !b.done);
   const bnear = (k, R0) => { for (let t = 0; t < 60; t++) { const a = rnd(0, 6.28), r = rnd(R0, R0 + 260); const x = tc.x + Math.cos(a) * r, y = tc.y + Math.sin(a) * r; if (canPlace(k, x, y)) return [x, y]; } return null; };
   const want = (k, cond) => { if (!cond || !afford(f, B[k].cost) || building.length >= 2) return; const p = bnear(k, k === 'farm' ? 110 : 150); if (!p) return; pay(f, B[k].cost); const b = addBld(k, f, p[0], p[1], false); const bs = vils.filter(v => !v.ord || v.ord.k !== 'build').sort((a, c) => dist(a.x, a.y, b.x, b.y) - dist(c.x, c.y, b.x, b.y)).slice(0, k === 'house' || k === 'farm' ? 1 : 2); order(bs, 'build', b); building.push(b); };
-  want('house', cap - pop < 4 && cap < 120 && !building.some(b => b.k === 'house'));
+  want('house', cap - pop < 18 && cap < 300 && !building.some(b => b.k === 'house'));
   want('bar', vils.length >= 8 && !has('bar').length);
   want('camp', vils.length >= 10 && has('camp').length < 1);
   want('rng', vils.length >= 12 && !has('rng').length);
   want('stb', vils.length >= 15 && !has('stb').length);
   want('farm', vils.length >= 7 && has('farm').length < Math.min(8, Math.ceil(vils.length / 2.5)) && (R.f < 150 || !nearestRes(f, 'berry', tc.x, tc.y, 500)));
-  want('house', cap - pop < 8 && cap < 120 && R.w > 200);
+  want('house', cap - pop < 34 && cap < 300 && R.w > 200);
   want('bar', R.w > 450 && has('bar').length < 3);
   want('rng', R.w > 450 && R.g > 150 && has('rng').length < 2);
   want('tower', R.w > 400 && R.g > 300 && has('tower').length < 4);
@@ -389,12 +478,12 @@ function aiStep(f, dt) {
   const ct = {}; for (const e of foes) ct[e.k] = (ct[e.k] || 0) + 1;
   const top = Object.keys(ct).sort((a, b) => ct[b] - ct[a])[0];
   const counter = { inf: 'bow', spr: 'inf', bow: 'cav', cav: 'spr' };
-  for (const b of blds) { if (!b.done || !B[b.k].trains || b.k === 'tc' || b.q.length >= 2 || pop >= cap) continue;
-    let opts = B[b.k].trains.filter(x => afford(f, U[x].cost)); if (!opts.length) continue; let k = opts.includes(counter[top]) ? counter[top] : opts[Math.floor(Math.random() * opts.length)];
-    if (army.length < 45 && (R.f > 120 || army.length < 8)) train(b, k); }
+  for (const b of blds) { if (!b.done || !B[b.k].trains || b.k === 'tc' || b.q.length >= 1) continue;
+    let opts = B[b.k].trains.filter(x => afford(f, qCost(x)) && pop + qPop(x) <= cap); if (!opts.length) continue; let k = opts.includes(counter[top]) ? counter[top] : opts[Math.floor(Math.random() * opts.length)];
+    if (army.length < 14) train(b, k); }
   // 守家：敵人打過來，全部去打
   const inv = S.ents.find(e => !e.dead && e.type === 'unit' && e.f !== f && dist(e.x, e.y, tc.x, tc.y) < 520);
-  if (inv) { for (const u of army) if (!u.ord || u.ord.k !== 'attack') { u.ord = { k: 'attack', id: inv.id }; u.path = null; } return; }
+  if (inv) { for (const q of army) if (!q.rout && (!q.ord || q.ord.k !== 'attack') && !q.fight) { q.ord = { k: 'attack', id: inv.id }; q.path = null; } return; }
   // 出征
   A.wave -= 1;
   if (A.wave <= 0 && army.length >= A.waveN) {
@@ -402,11 +491,11 @@ function aiStep(f, dt) {
     // 打比較近、或比較弱的；有時候會挑玩家
     let T = tgts[Math.floor(Math.random() * tgts.length)];
     const ttc = S.ents.find(e => !e.dead && e.type === 'bld' && e.k === 'tc' && e.f === T.i);
-    if (ttc) { order(army, 'amove', null, ttc.x, ttc.y + 60); if (T.i === ME) say(FAC[f].n + '軍往你這邊打過來了！', 4); }
-    A.wave = rnd(140, 220); A.waveN = Math.min(30, A.waveN + 3);
+    if (ttc) { orderSquads(army, 'amove', null, ttc.x, ttc.y + 60); if (T.i === ME) say(FAC[f].n + '軍往你這邊打過來了！', 4); }
+    A.wave = rnd(150, 230); A.waveN = Math.min(10, A.waveN + 1);
   }
   // 出征中的兵走到了，就把主城當目標
-  for (const u of army) if (!u.ord) { const e = enemyNear(u, 400); if (e) { u.ord = { k: 'attack', id: e.id }; } }
+  for (const q of army) if (!q.ord && !q.fight && !q.rout && dist(q.cx, q.cy, tc.x, tc.y) > 700) { const e = enemyAround(f, q.cx, q.cy, 700); if (e) { q.ord = { k: 'attack', id: e.id }; q.path = null; } }
 }
 
 // ================= 畫面 =================
@@ -447,7 +536,7 @@ function drawTerrain() {
 function drawUnit(u, now) {
   const d = U[u.k], col = FAC[u.f].col, dk = FAC[u.f].dk;
   g.save(); g.translate(u.x, u.y);
-  if (S.sel.includes(u)) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 2, d.r + 4, (d.r + 4) * 0.5, 0, 0, 7); g.stroke(); }
+  if (u._sel) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 2, d.r + 4, (d.r + 4) * 0.5, 0, 0, 7); g.stroke(); }
   g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, 2, d.r, d.r * 0.45, 0, 0, 7); g.fill();
   g.scale(u.face, 1);
   const bob = u.walk ? Math.abs(Math.sin(u.walk * 10)) * 2 : 0; const sw = u.swing > 0 ? u.swing : 0; if (u.swing > 0) u.swing -= 1 / 60;
@@ -480,7 +569,7 @@ function drawUnit(u, now) {
   if (u.k === 'inf') { g.fillStyle = dk; g.beginPath(); g.ellipse(-5, -10 - bob, 3, 5, 0, 0, 7); g.fill(); }
   if (u.carry > 0) { g.fillStyle = u.ck === 'w' ? '#8a5a2a' : u.ck === 'g' ? '#f0c030' : '#e0c060'; g.fillRect(-9, -16 - bob, 5, 5); }
   g.restore();
-  if (u.hp < U[u.k].hp || S.sel.includes(u)) { g.fillStyle = '#300'; g.fillRect(u.x - 10, u.y - 36, 20, 3); g.fillStyle = u.f === ME ? '#5c5' : '#e44'; g.fillRect(u.x - 10, u.y - 36, 20 * Math.max(0, u.hp) / U[u.k].hp, 3); }
+  if ((u.hp < U[u.k].hp && !u.sq) || u._sel) { g.fillStyle = '#300'; g.fillRect(u.x - 10, u.y - 36, 20, 3); g.fillStyle = u.f === ME ? '#5c5' : '#e44'; g.fillRect(u.x - 10, u.y - 36, 20 * Math.max(0, u.hp) / U[u.k].hp, 3); }
 }
 function drawBld(b) {
   const d = B[b.k], x0 = b.i * CELL, y0 = b.j * CELL, w = b.w * CELL, h = b.h * CELL, col = FAC[b.f].col, dk = FAC[b.f].dk;
@@ -532,6 +621,13 @@ function render() {
   const ys = vis.filter(e => !(e.type === 'bld' && e.k === 'farm')).sort((a, b) => (a.type === 'bld' ? (a.j + a.h) * CELL : a.y) - (b.type === 'bld' ? (b.j + b.h) * CELL : b.y));
   for (const f of S.fx) if (f.k === 'die' && onScreen(f.x, f.y)) { g.save(); g.globalAlpha = Math.max(0, 1 - Math.max(0, f.t - 1.4) / 0.8); g.translate(f.x, f.y); g.scale(f.face, 1); g.rotate(-Math.min(1, f.t * 4) * 1.4); g.fillStyle = FAC[f.f].col; g.fillRect(-4, -16, 8, 12); g.fillStyle = '#f2c99a'; g.beginPath(); g.arc(0, -20, 4, 0, 7); g.fill(); g.restore(); }
   for (const e of ys) e.type === 'unit' ? drawUnit(e, now) : e.type === 'bld' ? drawBld(e) : drawRes(e);
+  // 軍團旗：顏色、兵種、人數、士氣
+  for (const q of S.squads) { if (q.dead || !onScreen(q.cx, q.cy)) continue; const x = q.cx, y = q.cy - 58 - (q.k === 'cav' ? 10 : 0); const sel = q.mem[0] && q.mem[0]._sel;
+    g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 12, y + 30); g.lineTo(x - 12, y - 4); g.stroke();
+    g.fillStyle = q.rout ? '#888' : FAC[q.f].col; g.fillRect(x - 12, y - 4, 26, 18); if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x - 12, y - 4, 26, 18); }
+    g.fillStyle = '#fff'; g.font = '800 13px system-ui'; g.textAlign = 'center'; g.fillText(q.rout ? '潰' : SQC[q.k], x + 1, y + 10);
+    g.font = '700 11px system-ui'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.strokeText(q.mem.length, x + 26, y + 10); g.fillText(q.mem.length, x + 26, y + 10);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - 12, y + 16, 26, 4); g.fillStyle = q.mor > 50 ? '#6d6' : q.mor > 25 ? '#ec4' : '#e44'; g.fillRect(x - 12, y + 16, 26 * Math.max(0, q.mor) / 100, 4); }
   for (const f of S.fx) {
     if (f.k === 'arrow') { const k = f.t / 0.35, x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k - Math.sin(k * Math.PI) * 30; g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - (f.x1 - f.x0) * 0.04, y - (f.y1 - f.y0) * 0.04); g.stroke(); }
     if (f.k === 'boom') { g.globalAlpha = Math.max(0, 1 - f.t / 1.6); g.fillStyle = '#8a8070'; for (let k = 0; k < 8; k++) { g.beginPath(); g.arc(f.x + Math.cos(k) * f.t * 50, f.y - f.t * 30 + Math.sin(k * 3) * 20, 16 + f.t * 14, 0, 7); g.fill(); } g.globalAlpha = 1; }
@@ -563,7 +659,7 @@ cv.addEventListener('pointermove', e => {
 });
 const up = e => { if (!PT.has(e.pointerId)) return; PT.delete(e.pointerId);
   if (BOX.on && BOX.a && PT.size === 0) { const [x0, y0] = toW(Math.min(BOX.a[0], BOX.b[0]), Math.min(BOX.a[1], BOX.b[1])), [x1, y1] = toW(Math.max(BOX.a[0], BOX.b[0]), Math.max(BOX.a[1], BOX.b[1])); BOX.a = null;
-    if (x1 - x0 > 8 || y1 - y0 > 8) { const us = S.ents.filter(u => !u.dead && u.type === 'unit' && u.f === ME && u.x > x0 && u.x < x1 && u.y > y0 && u.y < y1); const mil = us.filter(isMil); select(mil.length ? mil : us); setBox(false); return; } }
+    if (x1 - x0 > 8 || y1 - y0 > 8) { const us = S.ents.filter(u => !u.dead && u.type === 'unit' && u.f === ME && u.x > x0 && u.x < x1 && u.y > y0 && u.y < y1); const mil = us.filter(isMil); select(mil.length ? [...new Set(mil.map(u => u.sq))].filter(Boolean).flatMap(q => q.mem) : us); setBox(false); return; } }
   if (PT.size === 0 && tapStart && !panMoved && S) tap(e.clientX, e.clientY); if (PT.size === 0) tapStart = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { const [wx, wy] = toW(e.clientX, e.clientY); VIEW.z *= 1 - e.deltaY * 0.001; clampView(); VIEW.x = wx - e.clientX / VIEW.z; VIEW.y = wy - e.clientY / VIEW.z; clampView(); }, { passive: true });
@@ -587,6 +683,9 @@ function tap(sx, sy) {
   if (t && t.type !== 'res' && t.f === ME) {
     // 選了農民又點到自己沒蓋好的建築 → 去幫忙蓋；點農田 → 去種田
     if (myUnits.length && myUnits.every(u => u.k === 'vil') && t.type === 'bld' && (!t.done || (t.k === 'farm' && t.food > 0))) { order(myUnits, t.done ? 'gather' : 'build', t); mark(t.x, t.y, '#fc4'); return; }
+    if (t.type === 'unit' && t.sq) {   // 點一個兵＝選整隊；再點一次＝選畫面上同種的所有隊
+      if (S.sel.includes(t) && S.sel.length === t.sq.mem.length) { select(S.squads.filter(q => !q.dead && q.f === ME && q.k === t.k && onScreen(q.cx, q.cy)).flatMap(q => q.mem)); return; }
+      select(t.sq.mem); SND.beep(760, 0.03, 0.04); return; }
     if (S.sel.length === 1 && S.sel[0] === t && t.type === 'unit') { const same = S.ents.filter(e => !e.dead && e.type === 'unit' && e.f === ME && e.k === t.k && onScreen(e.x, e.y)); select(same); return; }
     select([t]); SND.beep(760, 0.03, 0.04); return;
   }
@@ -595,18 +694,32 @@ function tap(sx, sy) {
     select([]); return;
   }
   if (!myUnits.length) { if (t) select([t]); else select([]); return; }
-  if (t && t.type !== 'res' && t.f !== ME) { order(myUnits, 'attack', t); mark(t.x, t.y, '#f44'); SND.beep(300, 0.05, 0.06, 'square'); return; }
-  if (t && t.type === 'res') { const vs = myUnits.filter(u => u.k === 'vil'); const ms = myUnits.filter(u => u.k !== 'vil'); if (vs.length) order(vs, 'gather', t); if (ms.length) order(ms, 'move', null, wx, wy); mark(t.x, t.y, '#fc4'); return; }
-  order(myUnits, 'move', null, wx, wy); mark(wx, wy, '#6f6');
+  const vs = myUnits.filter(u => !u.sq), sqs = [...new Set(myUnits.filter(u => u.sq).map(u => u.sq))];
+  if (t && t.type !== 'res' && t.f !== ME) { order(vs, 'attack', t); orderSquads(sqs, 'attack', t); mark(t.x, t.y, '#f44'); SND.beep(300, 0.05, 0.06, 'square'); return; }
+  // 軍團：平常是「邊走邊打」；正在打仗時點地上＝撤退（不理敵人直接走）
+  const fighting = sqs.some(q => q.fight);
+  if (sqs.length) { orderSquads(sqs, fighting ? 'move' : 'amove', null, wx, wy); if (fighting) say('撤退！', 1.5); }
+  if (t && t.type === 'res') { if (vs.length) order(vs.filter(u => u.k === 'vil'), 'gather', t); mark(t.x, t.y, '#fc4'); return; }
+  if (vs.length) order(vs, 'move', null, wx, wy); mark(wx, wy, fighting ? '#fc4' : '#6f6');
 }
 function mark(x, y, c) { S.mark = { x, y, t: S.t, c }; }
-function select(arr) { S.sel = arr.filter(e => e && !e.dead); S.mode = null; refreshPanel(); }
+function select(arr) { for (const e of S.sel || []) e._sel = false; S.sel = arr.filter(e => e && !e.dead); for (const e of S.sel) e._sel = true; S.mode = null; refreshPanel(); }
 function refreshPanel() {
   const P = $('panel'), A = $('acts'); S.sel = S.sel.filter(e => !e.dead);
   if (!S.sel.length) { P.style.display = 'none'; return; } P.style.display = 'flex'; A.innerHTML = '';
   const e = S.sel[0]; const btn = (html, f, dis) => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = html; b.disabled = !!dis; b.onclick = ev => { ev.stopPropagation(); f(); }; A.appendChild(b); };
   if (e.type === 'res') { $('info').textContent = { tree: '樹', gold: '金礦', berry: '野果' }[e.k] + '（剩 ' + Math.ceil(e.amt) + '）'; return; }
   if (e.f !== ME) { $('info').innerHTML = FAC[e.f].n + '國 ' + (e.type === 'unit' ? U[e.k].n : B[e.k].n) + `<br>血 ${Math.ceil(e.hp)}`; return; }
+  const sqs = [...new Set(S.sel.filter(u => u.sq).map(u => u.sq))].filter(q => !q.dead);
+  if (e.type === 'unit' && sqs.length && S.sel.every(u => u.sq)) {
+    const ct = {}; for (const q of sqs) ct[U[q.k].n] = (ct[U[q.k].n] || 0) + 1;
+    const q0 = sqs[0], men = sqs.reduce((a, q) => a + q.mem.length, 0);
+    $('info').innerHTML = Object.entries(ct).map(([k, v]) => k + '隊×' + v).join('　') + `<br>${men} 人　士氣 ${Math.round(sqs.reduce((a, q) => a + q.mor, 0) / sqs.length)}` + (sqs.length === 1 ? `　剋${U[U[q0.k].vs].n}` : '') + (sqs.some(q => q.rout) ? '<br><b style="color:#f66">潰逃中</b>' : '');
+    for (const [fm, nm, ds] of [['box', '方陣', '最穩'], ['line', '橫排', '弓兵用'], ['wedge', '楔形', '騎兵衝鋒']]) btn(`${nm}<small>${ds}</small>`, () => { for (const q of sqs) q.form = fm; Kit.toast('改成' + nm); refreshPanel(); }, false);
+    btn('撤退<small>回主城</small>', () => { const h = homeOf(ME); if (h) { orderSquads(sqs, 'move', null, h.x, h.y + 120); say('撤退！', 1.5); } });
+    btn('停下<small>原地</small>', () => { for (const q of sqs) { q.ord = null; q.path = null; q.ax = q.cx; q.ay = q.cy; } });
+    return;
+  }
   if (e.type === 'unit') {
     const ct = {}; for (const u of S.sel) ct[U[u.k].n] = (ct[U[u.k].n] || 0) + 1;
     $('info').innerHTML = Object.entries(ct).map(([k, v]) => k + '×' + v).join('　') + (S.sel.length === 1 ? `<br>血 ${Math.ceil(e.hp)}/${U[e.k].hp}` + (U[e.k].vs ? `　剋${U[U[e.k].vs].n}` : '') : '');
@@ -615,7 +728,7 @@ function refreshPanel() {
     return;
   }
   const d = B[e.k]; $('info').innerHTML = d.n + (e.done ? `<br>血 ${Math.ceil(e.hp)}/${d.hp}` : `<br>蓋到 ${Math.round(e.prog * 100)}%`) + (e.k === 'farm' ? `<br>剩糧 ${Math.ceil(e.food)}` : '') + (d.trains && e.done ? '<br><small>點地上設集合點</small>' : '');
-  if (e.done && d.trains) for (const k of d.trains) btn(`${U[k].n}<small>${costTxt(U[k].cost)}</small>`, () => { if (!train(e, k)) Kit.toast(e.q.length >= 5 ? '排太多了' : '資源不夠：要' + costTxt(U[k].cost)); else SND.beep(600, 0.04, 0.05); refreshPanel(); }, !afford(ME, U[k].cost));
+  if (e.done && d.trains) for (const k of d.trains) btn(`${U[k].n}${k === 'vil' ? '' : '隊×' + SQN[k]}<small>${costTxt(qCost(k))}</small>`, () => { if (!train(e, k)) Kit.toast(e.q.length >= (k === 'vil' ? 5 : 3) ? '排太多了' : '資源不夠：要' + costTxt(qCost(k))); else SND.beep(600, 0.04, 0.05); refreshPanel(); }, !afford(ME, qCost(k)));
 }
 function setBox(on) { BOX.on = on; BOX.a = null; $('boxB').classList.toggle('on', on); if (on) say('拖一個框選兵', 2); }
 $('boxB').onclick = () => setBox(!BOX.on);
@@ -634,7 +747,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 function hud() { const R = S.fac[ME].res; $('rF').textContent = '糧 ' + Math.floor(R.f); $('rW').textContent = '木 ' + Math.floor(R.w); $('rG').textContent = '金 ' + Math.floor(R.g); $('rP').textContent = '人口 ' + popOf(ME) + '/' + capOf(ME); }
-function start(f) { newGame(f); mode = 'play'; $('home').style.display = 'none'; hud(); say(`你是${FAC[f].n}國。先選農民去採集，再蓋民居、兵營。`, 5); SND.beep(523, 0.1, 0.07, 'square'); SND.beep(784, 0.15, 0.07, 'square', 0.12); }
+function start(f) { newGame(f); mode = 'play'; $('home').style.display = 'none'; hud(); say(`你是${FAC[f].n}國。先選農民去採集，再蓋民居、兵營；兵營一次練一整隊。`, 5); SND.beep(523, 0.1, 0.07, 'square'); SND.beep(784, 0.15, 0.07, 'square', 0.12); }
 function endGame(win) {
   S.over = true; const k = win ? 'w' : 'l'; store.set(k, store.get(k, 0) + 1);
   setTimeout(() => { $('endT').textContent = win ? '天下統一！' : '戰敗了'; $('endP').textContent = (win ? `${FAC[ME].n}國打下了另外兩國。` : `${FAC[ME].n}國的主城被攻破。`) + `（${Math.floor(S.t / 60)} 分鐘）`; showScr('end'); }, 1200);
@@ -652,6 +765,6 @@ Kit.landscape({ bg: '#2b2418', fg: '#f5ecd6' });
 addEventListener('resize', () => { resize(); if (S) clampView(); }); resize();
 goHome(); requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__sg = { get S() { return S; }, start, step, order, select, tap, toW, centerOn, VIEW, U, B, FAC, astar, set SPEED(v) { SPEED = v; }, set AUTO(v) { AUTO = v; }, get ME() { return ME; } };
+window.__sg = { get S() { return S; }, start, step, order, orderSquads, spawnSquad, select, tap, toW, centerOn, VIEW, U, B, FAC, astar, set SPEED(v) { SPEED = v; }, set AUTO(v) { AUTO = v; }, get ME() { return ME; } };
 </script>
 </body></html>
