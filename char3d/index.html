@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;background:#cfe8f5;font-family:system-ui,"Noto Sa
 <canvas id="c"></canvas>
 <div id="tip">用手指拖曳可以轉圈看，兩指可以放大縮小</div>
 <div id="load">載入中…</div>
-<div id="ui"><button data-a="Idle" class="on">待機</button><button data-a="Walk">走路</button><button data-a="Cast">揮竿</button></div>
+<div id="ui"></div>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
@@ -35,15 +35,19 @@ const sea = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStand
 const wood = new THREE.MeshStandardMaterial({ color: '#b07a45', roughness: 0.8 });
 for (let i = -3; i <= 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 1.4), wood); p.position.set(i * 0.215, -0.03, 0); p.receiveShadow = true; p.castShadow = true; scene.add(p); }
 let mixer, acts = {}, cur, model;
-new GLTFLoader().load('villager.glb?v=1', g => {
+const MODEL = new URLSearchParams(location.search).get('m') || 'fisher';
+const NM = { Idle: '待機', Walk: '走路', Cast: '揮竿', Wave: '揮手' };
+new GLTFLoader().load(MODEL + '.glb?v=2', g => {
   model = g.scene; model.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
   scene.add(model);
   mixer = new THREE.AnimationMixer(model);
   for (const c of g.animations) acts[c.name] = mixer.clipAction(c);
+  const ui = document.getElementById('ui');
+  for (const c of g.animations) { const b = document.createElement('button'); b.textContent = NM[c.name] || c.name; b.dataset.a = c.name; b.onclick = () => { ui.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); play(c.name); }; ui.appendChild(b); }
+  ui.querySelector('[data-a=Idle]')?.classList.add('on');
   play('Idle'); document.getElementById('load').remove();
 });
-function play(n) { const a = acts[n]; if (!a) return; if (cur && cur !== a) cur.fadeOut(0.2); a.reset().fadeIn(0.2).play(); if (n === 'Cast') { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = false; } cur = a; }
-for (const b of document.querySelectorAll('#ui button')) b.onclick = () => { document.querySelectorAll('#ui button').forEach(x => x.classList.toggle('on', x === b)); play(b.dataset.a); };
+function play(n) { const a = acts[n]; if (!a) return; if (cur && cur !== a) cur.fadeOut(0.2); a.reset().fadeIn(0.2).play(); if (n === 'Cast' || n === 'Wave') { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = false; } cur = a; }
 // 拖曳轉圈、兩指縮放
 let yaw = 0.5, pitch = 0.18, dist = 2.6, pts = new Map(), pd = 0;
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
@@ -57,7 +61,7 @@ const clock = new THREE.Clock();
 function size() { const w = innerWidth, h = innerHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 42 : 32; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 ren.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05); if (mixer) { mixer.update(dt); if (cur === acts.Cast && !cur.isRunning()) { document.querySelector('#ui button').click(); } }
+  const dt = Math.min(clock.getDelta(), 0.05); if (mixer) { mixer.update(dt); if ((cur === acts.Cast || cur === acts.Wave) && !cur.isRunning()) { document.querySelector('#ui [data-a=Idle]').click(); } }
   cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 0.55 + Math.sin(pitch) * dist, -Math.cos(yaw) * Math.cos(pitch) * dist * -1);
   cam.lookAt(0, 0.5, 0); ren.render(scene, cam);
 });
