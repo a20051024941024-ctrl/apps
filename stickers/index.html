@@ -18,6 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="貼圖集">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/huninn@5.3.2/index.css" rel="stylesheet">
 <style>
 :root{--bg:#f6f1e8;--card:#fff;--ink:#2a1d1d;--muted:#7a6d66;--line:#e6ddd0;--acc:#c8432f;--acc2:#fbe9e4;--ok:#3d7a2e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -73,13 +74,13 @@ textarea{min-height:90px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 'use strict';
-const VER = '1796749100';
+const VER = '1796922686';
 const chkVer = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && !sessionStorage.getItem('st_reload_' + v)) { sessionStorage.setItem('st_reload_' + v, 1); location.replace(location.pathname + '?v=' + v); } }).catch(() => { });
 chkVer(); document.addEventListener('visibilitychange', () => { if (!document.hidden) chkVer(); });   /* 切回 App 時也檢查有沒有新版 */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const COLS = ['#d6303f', '#e0602a', '#c2457a', '#7a4fb0', '#3a6fd0', '#3f8f5a', '#7a5a2a', '#6b6b6b'];
+const COLS = ['#d6303f', '#e0602a', '#c2457a', '#7a4fb0', '#3a6fd0', '#3f8f5a', '#7a5a2a', '#6b6b6b', '#5c3a26'];
 const POS = ['左上', '右上', '左下', '右下'];
 const SW = 370, SH = 320;   /* LINE 靜態貼圖：最大 370×320，四周留 10px */
 
@@ -112,7 +113,7 @@ function quadRects(im) { const W = im.naturalWidth, H = im.naturalHeight, c = do
   let by = H >> 1; bs = -1; for (let Y = Math.round(H * .4); Y < H * .6; Y++) { let n = 0; for (let X = 0; X < W; X += 2) if (wh((Y * W + X) * 4)) n++; if (n > bs) { bs = n; by = Y; } }
   return [[0, 0, bx, by], [bx, 0, W - bx, by], [0, by, bx, H - by], [bx, by, W - bx, H - by]]; }
 /* 去白底：從四邊往內，接近白色的地方都變透明；再修掉小雜點、邊緣柔一點 */
-function cutOut(im, q) { const r = q >= 0 ? quadRects(im)[q] : [0, 0, im.naturalWidth, im.naturalHeight], [sx, sy, W, H] = r;
+function cutOut(im, q, noSkin) { const r = q >= 0 ? quadRects(im)[q] : [0, 0, im.naturalWidth, im.naturalHeight], [sx, sy, W, H] = r;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, sx, sy, W, H, 0, 0, W, H); const img = x.getImageData(0, 0, W, H), d = img.data;
   const N = W * H, white = new Uint8Array(N), bg = new Uint8Array(N), Q = new Int32Array(N); let qh = 0, qt = 0;
   for (let i = 0; i < N; i++) { const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2], mn = Math.min(R, G, B), mx = Math.max(R, G, B); white[i] = mn > 236 && mx - mn < 22 ? 1 : 0; }
@@ -122,7 +123,7 @@ function cutOut(im, q) { const r = q >= 0 ? quadRects(im)[q] : [0, 0, im.natural
   /* 前景遮罩：先縮一格再長一格，去掉零星小點 */
   const fg = new Uint8Array(N); for (let i = 0; i < N; i++) fg[i] = bg[i] ? 0 : 1;
   const morph = (a, mn) => { const o = new Uint8Array(N); for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { let v = mn ? 1 : 0; for (let dy = -1; dy <= 1 && (mn ? v : !v); dy++) for (let dx = -1; dx <= 1; dx++) { const yy = Y + dy, xx = X + dx; const s = yy < 0 || yy >= H || xx < 0 || xx >= W ? 0 : a[yy * W + xx]; if (mn && !s) { v = 0; break; } if (!mn && s) { v = 1; break; } } o[Y * W + X] = v; } return o; };
-  skinFix(d, fg, N);
+  if (!noSkin) skinFix(d, fg, N);
   const m = morph(morph(fg, 1), 0); let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { const i = Y * W + X; d[i * 4 + 3] = m[i] ? 255 : 0; if (m[i]) { if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } }
   x.putImageData(img, 0, 0); if (x1 < 0) return null;
@@ -134,10 +135,26 @@ const isSkin = (R, G, B) => R > 238 && R - B >= 12 && R - B <= 55 && G > 205 && 
 function skinFix(d, fg, N) { let n = 0, sg = 0, sb = 0; for (let i = 0; i < N; i++) if (fg[i] && isSkin(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) { n++; sg += d[i * 4 + 1]; sb += d[i * 4 + 2]; }
   if (n < 300) return; const dg = Math.min(0, SKIN[1] - sg / n), db = Math.min(0, SKIN[2] - sb / n); if (dg > -1.5 && db > -1.5) return;
   for (let i = 0; i < N; i++) if (fg[i] && isSkin(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) { d[i * 4 + 1] = Math.round(d[i * 4 + 1] + dg); d[i * 4 + 2] = Math.round(d[i * 4 + 2] + db); } }
-async function art(sl) { if (!sl.img) return null; const k = sl.img + '|' + sl.q; if (CUT.has(k)) return CUT.get(k); const p = srcImg(sl.img).then(im => im ? cutOut(im, sl.q) : null); CUT.set(k, p); return p; }
+/* 可愛風（style:'cute'）的組：不調膚色（奶茶兔的毛色會被當成皮膚）、粉圓字放上面、圖外面一圈白邊 */
+const setOf = sl => SETS.find(s => all(s).includes(sl) || all(s).some(x => (x.hist || []).includes(sl))) || SET;
+const isCute = sl => { const s = setOf(sl); return !!(s && s.style === 'cute'); };
+async function art(sl) { if (!sl.img) return null; const cu = isCute(sl), k = sl.img + '|' + sl.q + (cu ? '|c' : ''); if (CUT.has(k)) return CUT.get(k); const p = srcImg(sl.img).then(im => im ? cutOut(im, sl.q, cu) : null); CUT.set(k, p); return p; }
 /* 一張貼圖：上面是圖、下面是字（白邊彩色粗字），四周留 10px */
 const F9 = z => `900 ${z}px 'Noto Sans TC', sans-serif`;
-function drawSticker(cv, a, sl) { const x = cv.getContext('2d'); x.clearRect(0, 0, SW, SH); const t = (sl.t || '').trim(); let th = 0, z = 58;
+const FH = z => `400 ${z}px Huninn, 'Noto Sans TC', sans-serif`;
+let hunWait = false;
+function drawCute(cv, a, sl) { const x = cv.getContext('2d'); x.clearRect(0, 0, SW, SH); const t = (sl.t || '').trim(); let z = 54;
+  if (t && document.fonts && !document.fonts.check(FH(40), t) && !hunWait) { hunWait = true; document.fonts.load(FH(40), t).then(() => { hunWait = false; render(); }); }
+  if (t) for (; z > 26; z -= 2) { x.font = FH(z); if (x.measureText(t).width + 16 <= SW - 24) break; }
+  const th = t ? z * 0.95 : 0, ow = 5, bw = SW - 20 - ow * 2, bh = SH - 20 - ow * 2 - th * 0.55;   /* 字可以稍微壓到圖上面一點 */
+  if (a) { const k = Math.min(bw / a.width, bh / a.height), w = a.width * k, h = a.height * k, X = (SW - w) / 2, Y = SH - 10 - ow - h;
+    /* 白邊：剪影往外描一圈白色 */
+    const o = document.createElement('canvas'); o.width = SW; o.height = SH; const ox = o.getContext('2d');
+    for (let i = 0; i < 24; i++) { const r = i / 24 * Math.PI * 2; ox.drawImage(a, X + Math.cos(r) * ow, Y + Math.sin(r) * ow, w, h); }
+    ox.globalCompositeOperation = 'source-in'; ox.fillStyle = '#fff'; ox.fillRect(0, 0, SW, SH); x.drawImage(o, 0, 0); x.drawImage(a, X, Y, w, h); }
+  if (t) { x.font = FH(z); const L = sl.al === 'l'; x.textAlign = L ? 'left' : 'right'; x.textBaseline = 'top'; const tx = L ? 12 : SW - 12, ty = 8;
+    x.lineJoin = 'round'; x.lineWidth = Math.max(8, z * 0.2); x.strokeStyle = '#fff'; x.strokeText(t, tx, ty); x.fillStyle = sl.c || '#5c3a26'; x.fillText(t, tx, ty); } }
+function drawSticker(cv, a, sl) { if (isCute(sl)) return drawCute(cv, a, sl); const x = cv.getContext('2d'); x.clearRect(0, 0, SW, SH); const t = (sl.t || '').trim(); let th = 0, z = 58;
   if (t) { for (; z > 28; z -= 2) { x.font = F9(z); if (x.measureText(t).width + 18 <= SW - 24) break; } th = z * 1.12; }
   const bw = SW - 24, bh = SH - 20 - (t ? th + 4 : 0);
   if (a) { const k = Math.min(bw / a.width, bh / a.height), w = a.width * k, h = a.height * k; x.drawImage(a, (SW - w) / 2, 10 + (bh - h) / 2, w, h); }
@@ -192,13 +209,14 @@ async function putQuad(gi, f) { toast('上傳中…', 9000); let id; try { id = 
     $('#qOk').onclick = () => { SET.groups[gi].slots.forEach((sl, i) => { if (keep[i]) setSlot(sl, id, i); }); saveSet(); closeSheet(); render(); toast('放好了'); }; }); }
 async function slotView() { const s = SET, g = s.groups[V.gi], sl = g.slots[V.si], no = V.gi * 4 + V.si + 1; setHead(`第 ${no} 張　${sl.t || ''}`, true);
   let h = `<canvas id="big" class="chk" width="${SW}" height="${SH}"></canvas>
-    <div class="card" style="margin-top:10px"><b>字</b><div style="height:6px"></div><input type="text" id="tx" maxlength="12" value="${esc(sl.t)}" placeholder="例如：救我"><div style="height:8px"></div><div class="cols">${COLS.map(c => `<button data-c="${c}" style="background:${c}" class="${sl.c === c ? 'on' : ''}"></button>`).join('')}</div></div>
+    <div class="card" style="margin-top:10px"><b>字</b><div style="height:6px"></div><input type="text" id="tx" maxlength="12" value="${esc(sl.t)}" placeholder="例如：救我"><div style="height:8px"></div><div class="cols">${COLS.map(c => `<button data-c="${c}" style="background:${c}" class="${sl.c === c ? 'on' : ''}"></button>`).join('')}</div>${s.style === 'cute' ? `<div style="height:8px"></div><button class="btn ghost" id="al">字放${sl.al === 'l' ? '右上' : '左上'}</button>` : ''}</div>
     <div class="row"><button class="btn" id="one">📷 換一張（單張的圖）</button>${sl.img ? '<button class="btn ghost" id="clr">拿掉圖</button>' : ''}</div>
     ${(sl.hist || []).length ? `<div class="small muted" style="margin-top:8px">之前的圖（點一下換回去）</div><div class="hist" id="hist"></div>` : ''}
     <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><b>這一格要畫什麼</b><button class="btn sm" id="cp1">📋 複製單張提示詞</button></div><div style="height:6px"></div><textarea id="dd">${esc(sl.d)}</textarea><div class="small muted">複製的時候會自動加上共用的開頭；這一列的 2×2 提示詞也會跟著改。</div></div>
     <div class="row" style="justify-content:space-between"><button class="btn ghost" id="pv" ${no > 1 ? '' : 'disabled'}>← 上一張</button><button class="btn ghost" id="nx" ${no < all(s).length ? '' : 'disabled'}>下一張 →</button></div>`;
   $('#main').innerHTML = h; const big = $('#big'), redraw = async () => drawSticker(big, await art(sl), sl); redraw();
   $('#tx').oninput = e => { sl.t = e.target.value; redraw(); saveSet(); };
+  const alb = $('#al'); if (alb) alb.onclick = () => { sl.al = sl.al === 'l' ? 'r' : 'l'; saveSet(); render(); };
   $$('[data-c]').forEach(b => b.onclick = () => { sl.c = b.dataset.c; $$('[data-c]').forEach(x => x.classList.toggle('on', x === b)); redraw(); saveSet(); });
   $('#dd').oninput = e => { sl.d = e.target.value; saveSet(); };
   $('#cp1').onclick = () => copy(pOne(s, sl));
@@ -217,7 +235,7 @@ function editSet() { const s = SET; sheet(`<h2>這一組的設定</h2><div class
   $('#eDel').onclick = async () => { if (!confirm(`刪掉「${s.title}」？刪了就找不回來`)) return; await rpc('comic_del_ep', { p_id: s.id }).catch(() => {}); SETS = SETS.filter(x => x !== s); SET = null; closeSheet(); V.view = 'home'; render(); }; }); }
 
 /* ---------- 下載 LINE 上傳檔：01～24（或 40）.png（370×320）、main.png（240×240）、tab.png（96×74） ---------- */
-async function exportZip() { const s = SET; if (!window.JSZip) return toast('打包工具沒載入，重新整理一次'); toast('打包中…', 20000); await document.fonts.ready;
+async function exportZip() { const s = SET; if (!window.JSZip) return toast('打包工具沒載入，重新整理一次'); toast('打包中…', 20000); await document.fonts.ready; if (s.style === 'cute' && document.fonts) await Promise.all(all(s).map(sl => document.fonts.load(FH(40), sl.t || '字'))).catch(() => {});
   const z = new JSZip(), blob = cv => new Promise(r => cv.toBlob(r, 'image/png')), L = all(s);
   for (let i = 0; i < L.length; i++) { const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; drawSticker(cv, await art(L[i]), L[i]); z.file(String(i + 1).padStart(2, '0') + '.png', await blob(cv)); }
   const ma = await art(L[s.main || 0]), m = document.createElement('canvas'); m.width = m.height = 240; drawFit(m, ma, 240, 240, 10); z.file('main.png', await blob(m));
