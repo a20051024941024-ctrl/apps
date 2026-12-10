@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>3D 人物試做</title>
+<meta property="og:title" content="3D 人物試做"><meta property="og:description" content="用 Blender 做的 Q 版漁夫小子，可以轉來轉去看。">
+<style>
+html,body{margin:0;height:100%;background:#cfe8f5;font-family:system-ui,"Noto Sans TC",sans-serif;overflow:hidden;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+#ui button{font:700 17px system-ui;padding:12px 18px;border-radius:14px;border:3px solid #1f3a2a;background:#fff;color:#1f3a2a}
+#ui button.on{background:#e8833a;color:#fff}
+#tip{position:fixed;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;font:700 15px system-ui;color:#1f3a2a}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:700 18px system-ui;color:#1f3a2a}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div id="tip">用手指拖曳可以轉圈看，兩指可以放大縮小</div>
+<div id="load">載入中…</div>
+<div id="ui"><button data-a="Idle" class="on">待機</button><button data-a="Walk">走路</button><button data-a="Cast">揮竿</button></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
+const cv = document.getElementById('c');
+const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe8f5'); scene.fog = new THREE.Fog('#cfe8f5', 6, 14);
+const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+scene.add(new THREE.HemisphereLight('#ffffff', '#8fb0c0', 1.4));
+const sun = new THREE.DirectionalLight('#fff3dd', 2.6); sun.position.set(2, 4, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 }); scene.add(sun);
+// 木頭碼頭小平台＋海
+const sea = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStandardMaterial({ color: '#3f9fd0', roughness: 0.3 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -0.12; scene.add(sea);
+const wood = new THREE.MeshStandardMaterial({ color: '#b07a45', roughness: 0.8 });
+for (let i = -3; i <= 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 1.4), wood); p.position.set(i * 0.215, -0.03, 0); p.receiveShadow = true; p.castShadow = true; scene.add(p); }
+let mixer, acts = {}, cur, model;
+new GLTFLoader().load('villager.glb?v=1', g => {
+  model = g.scene; model.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  scene.add(model);
+  mixer = new THREE.AnimationMixer(model);
+  for (const c of g.animations) acts[c.name] = mixer.clipAction(c);
+  play('Idle'); document.getElementById('load').remove();
+});
+function play(n) { const a = acts[n]; if (!a) return; if (cur && cur !== a) cur.fadeOut(0.2); a.reset().fadeIn(0.2).play(); if (n === 'Cast') { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = false; } cur = a; }
+for (const b of document.querySelectorAll('#ui button')) b.onclick = () => { document.querySelectorAll('#ui button').forEach(x => x.classList.toggle('on', x === b)); play(b.dataset.a); };
+// 拖曳轉圈、兩指縮放
+let yaw = 0.5, pitch = 0.18, dist = 2.6, pts = new Map(), pd = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const [x, y] = pts.get(e.pointerId);
+  if (pts.size === 1) { yaw -= (e.clientX - x) * 0.008; pitch = Math.max(-0.1, Math.min(1.1, pitch + (e.clientY - y) * 0.006)); }
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) dist = Math.max(1.2, Math.min(6, dist * pd / d)); pd = d; } });
+const up = e => { pts.delete(e.pointerId); pd = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { dist = Math.max(1.2, Math.min(6, dist * (1 + e.deltaY * 0.001))); });
+const clock = new THREE.Clock();
+function size() { const w = innerWidth, h = innerHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 42 : 32; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+ren.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05); if (mixer) { mixer.update(dt); if (cur === acts.Cast && !cur.isRunning()) { document.querySelector('#ui button').click(); } }
+  cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 0.55 + Math.sin(pitch) * dist, -Math.cos(yaw) * Math.cos(pitch) * dist * -1);
+  cam.lookAt(0, 0.5, 0); ren.render(scene, cam);
+});
+window.__c = { play, set(y, p, d) { yaw = y; pitch = p; if (d) dist = d; } };
+</script>
+</body></html>
