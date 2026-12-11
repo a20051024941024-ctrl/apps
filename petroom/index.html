@@ -95,7 +95,7 @@ input[type=color]{width:0;height:0;opacity:0;position:absolute}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const VER = '1796952056';
+const VER = '1796953740';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('pr_reload_' + v)) { sessionStorage.setItem('pr_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const store = Kit.store('petroom'), SND = Kit.sound.init({ key: 'petroom' });
@@ -197,21 +197,38 @@ function petMat(tex) { const m = new THREE.MeshStandardMaterial({ map: tex, roug
 const IMG = {}; function loadImg(src) { return IMG[src] || (IMG[src] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; })); }
 const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
-async function makeTex(P) { const im = await loadImg(`models/${FILE[P.sp]}_${P.v || 'a'}.jpg`), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
-  if (P.useCol && P.c) recolor(x, c.width, c.height, P);
+async function makeTex(P) { const im = await loadImg(`models/${FILE[P.sp]}_${P.v || 'a'}.jpg`), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+  if (P.useCol && P.c) { let keep = null; if (P.sp === 'cat' || P.sp === 'dog') { try { const km = await loadImg(`models/${FILE[P.sp]}_keep.png`), kc = document.createElement('canvas'); kc.width = c.width; kc.height = c.height; const kx = kc.getContext('2d', { willReadFrequently: true }); kx.drawImage(km, 0, 0, c.width, c.height); keep = kx.getImageData(0, 0, c.width, c.height).data; } catch (e) {} } recolor(x, c.width, c.height, P, keep); }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }
-// 貼圖上的毛分成「白的」「亮的毛」「暗的毛（花紋）」，換成照片的三個顏色；眼睛、鼻子、粉紅耳朵、鳥嘴不動
-function recolor(x, W, H, P) { const bc = document.createElement('canvas'); bc.width = W; bc.height = H; const bx = bc.getContext('2d', { willReadFrequently: true }); bx.filter = 'blur(2px)'; bx.drawImage(x.canvas, 0, 0); const bd = bx.getImageData(0, 0, W, H).data;   // 分類用模糊過的，才不會一顆一顆
-  const img = x.getImageData(0, 0, W, H), d = img.data, N = W * H, cls = new Uint8Array(N), Ls = new Float32Array(N), hist = new Uint32Array(101); let nf = 0;
-  const [m, s, b] = P.c.map(hex2rgb), sp = P.sp;
-  for (let i = 0; i < N; i++) { const [h, sa, l] = rgb2hsl(bd[i * 4], bd[i * 4 + 1], bd[i * 4 + 2]), l0 = rgb2hsl(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])[2]; Ls[i] = l * .7 + l0 * .3;
-    let k = 2; if (l < .1) k = 0; else if ((sp === 'cat' || sp === 'dog') && sa > .35 && h > 55 && h < 200) k = 0; else if ((h > 330 || h < 10) && sa > .25 && l > .5 && sp !== 'turtle') k = 0; else if (sp === 'bird' && sa > .5 && h > 18 && h < 62) k = 0; else if (l > .8 && sa < .3) k = 1;
-    cls[i] = k; if (k === 2) { hist[Math.round(l * 100)]++; nf++; } }
-  const pct = p => { let a = 0; for (let i = 0; i <= 100; i++) { a += hist[i]; if (a >= nf * p) return i / 100; } return 1; }, Ld = pct(.12), Ll = Math.max(Ld + .08, pct(.88));
-  for (let i = 0; i < N; i++) { const k = cls[i]; if (!k) continue; const l = Ls[i]; let o;
-    if (k === 1) { const f = clamp(l / .92, .7, 1.05); o = [b[0] * f, b[1] * f, b[2] * f]; }
-    else { const t = sm(Ld, Ll, l), sh = .85 + .3 * t; o = [(s[0] + (m[0] - s[0]) * t) * sh, (s[1] + (m[1] - s[1]) * t) * sh, (s[2] + (m[2] - s[2]) * t) * sh]; }
-    d[i * 4] = clamp(o[0], 0, 255); d[i * 4 + 1] = clamp(o[1], 0, 255); d[i * 4 + 2] = clamp(o[2], 0, 255); }
+// 換成照片的顏色。每一種花色原本有哪些毛色、各算「主色 M／花紋 P／白 W／不要動 K」，都列在下面這張表。
+// 每個點看它最像表裡哪個顏色，就換成玩家的那個顏色（兩個顏色中間的會慢慢過渡，不會一顆一顆）。
+// 每個點自己算、不跟旁邊混（貼圖是一小塊一小塊三角形拼的，混了會出現裂痕）。
+// 貓和狗的眼睛、鼻子、耳朵裡面、嘴巴線條另外用「保護圖」整塊不動。
+const PAL = {
+  cat_a: [[247, 198, 143, 'M'], [241, 174, 107, 'M'], [217, 145, 81, 'P'], [186, 118, 60, 'P'], [251, 232, 207, 'W'], [252, 248, 240, 'W']],
+  cat_b: [[165, 158, 146, 'M'], [58, 54, 48, 'P'], [236, 231, 221, 'W'], [252, 250, 246, 'W']],
+  cat_c: [[237, 180, 122, 'M'], [222, 150, 90, 'M'], [37, 34, 35, 'P'], [249, 247, 243, 'W']],
+  cat_d: [[31, 30, 35, 'M'], [60, 58, 62, 'M'], [227, 215, 193, 'W']],
+  cat_e: [[247, 246, 241, 'M'], [225, 222, 215, 'M']],
+  cat_f: [[31, 29, 34, 'M'], [60, 58, 62, 'M'], [251, 251, 250, 'W'], [220, 219, 216, 'W']],
+  cat_g: [[244, 236, 221, 'M'], [230, 220, 200, 'M'], [84, 63, 46, 'P'], [50, 36, 26, 'P']],
+  shiba_a: [[241, 139, 60, 'M'], [248, 169, 100, 'M'], [215, 110, 40, 'M'], [248, 238, 227, 'W'], [225, 212, 198, 'W']],
+  shiba_b: [[150, 96, 58, 'M'], [179, 137, 104, 'M'], [95, 58, 34, 'P'], [247, 238, 227, 'W'], [223, 208, 192, 'W']],
+  shiba_c: [[52, 44, 42, 'M'], [30, 26, 25, 'M'], [150, 110, 80, 'P'], [246, 237, 227, 'W'], [215, 203, 190, 'W']],
+  shiba_d: [[245, 236, 220, 'M'], [219, 208, 193, 'M']],
+  gull_a: [[244, 240, 243, 'M'], [215, 212, 218, 'M'], [173, 169, 179, 'P'], [44, 40, 45, 'K'], [250, 138, 96, 'K'], [245, 190, 80, 'K']],
+  gull_b: [[248, 245, 246, 'M'], [215, 212, 216, 'M'], [62, 64, 70, 'P'], [28, 25, 30, 'K'], [250, 138, 96, 'K'], [202, 155, 145, 'K'], [245, 190, 80, 'K']],
+  gull_c: [[244, 231, 195, 'M'], [230, 183, 76, 'P'], [47, 41, 40, 'K'], [247, 129, 102, 'K']],
+  turtle_a: [[167, 152, 108, 'M'], [120, 112, 79, 'M'], [87, 82, 63, 'P'], [50, 46, 36, 'P'], [230, 204, 144, 'W']],
+};
+function recolor(x, W, H, P, keep) { const img = x.getImageData(0, 0, W, H), d = img.data, N = W * H, pal = PAL[FILE[P.sp] + '_' + (P.v || 'a')]; if (!pal) return;
+  const C = { M: hex2rgb(P.c[0]), P: hex2rgb(P.c[1]), W: hex2rgb(P.c[2]) }, n = pal.length, pl = pal.map(r => r[0] * .3 + r[1] * .59 + r[2] * .11), w = new Float32Array(n);
+  for (let i = 0; i < N; i++) { const o = i * 4; if (keep && keep[o] > 127) continue; const r = d[o], g = d[o + 1], b = d[o + 2];
+    let tot = 0, wk = 0; for (let k = 0; k < n; k++) { const q = pal[k], dr = r - q[0], dg = g - q[1], db = b - q[2]; const v = Math.exp(-(dr * dr + dg * dg + db * db) / 1500); w[k] = v; tot += v; if (q[3] === 'K') wk += v; }
+    if (tot < 1e-9) { /* 離表裡每個顏色都很遠：用最近的那個 */ let bi = 0, bd = 1e9; for (let k = 0; k < n; k++) { const q = pal[k], dd = (r - q[0]) ** 2 + (g - q[1]) ** 2 + (b - q[2]) ** 2; if (dd < bd) { bd = dd; bi = k; } } w.fill(0); w[bi] = 1; tot = 1; wk = pal[bi][3] === 'K' ? 1 : 0; }
+    if (wk / tot > .5) continue; const rest = tot - wk; let R0 = 0, G0 = 0, B0 = 0, le = 0;
+    for (let k = 0; k < n; k++) { const q = pal[k]; if (q[3] === 'K') continue; const f = w[k] / rest, c = C[q[3]]; R0 += c[0] * f; G0 += c[1] * f; B0 += c[2] * f; le += pl[k] * f; }
+    const sh = clamp((r * .3 + g * .59 + b * .11) / Math.max(20, le), .8, 1.12); d[o] = clamp(R0 * sh, 0, 255); d[o + 1] = clamp(G0 * sh, 0, 255); d[o + 2] = clamp(B0 * sh, 0, 255); }
   x.putImageData(img, 0, 0); }
 
 /* ================= 做出寵物 ================= */
