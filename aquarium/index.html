@@ -98,7 +98,7 @@ input[type=range]{width:100%}
 <script src="../kit/v1/kit.js"></script>
 <script type="module">
 import * as THREE from 'three';
-const VER = '1796958223';
+const VER = '1796958976';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('aq_reload_' + v)) { sessionStorage.setItem('aq_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const sm = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
@@ -368,9 +368,39 @@ void main(){ vec3 V = normalize(cameraPosition - vW); vec3 col; float a = 1.; fl
   } else { float rays = .5 + .5*sin(vU.y*90.); rays = .55 + .45*rays; float s = vU.x; vec3 base = vC.rgb; if (uPat > .5) { base = mix(base, uTip, smoothstep(.25, .95, s)); vec2 gq = vec2(s*16., vU.y*20.); float sp = hsh(floor(gq)); float dd = length(fract(gq) - .5); if (uPat > 1.5 && sp > .6) base *= mix(.3, 1., smoothstep(.25, .48, dd)); }
     col = base * (.78 + .22*rays) * (.35 + .65*uLight) + ca*.12*uLight; a = vC.a * (.72 + .28*rays) * smoothstep(1., .9, s + hsh(floor(vec2(vU.y*40., 3.)))*.08); if (vK > 2.5) a *= .8; }
   col = mix(col, vec3(dot(col, vec3(.33))) * 1.1, uDead*.7);
-  float fd = length(cameraPosition - vW); col = mix(col, uFogC*(.25 + .75*uLight), 1. - exp(-fd*fd*uFogD*uFogD)); gl_FragColor = vec4(col, a); }`;
+  float fd = length(cameraPosition - vW); col = mix(col, uFogC*(.25 + .75*uLight), 1. - exp(-fd*fd*uFogD*uFogD)); gl_FragColor = linearToOutputTexel(vec4(col, a)); }`;
 const GEO = {}, TEX = {};
-function makeFishMesh(f) { const S = SP[f.sp]; GEO[f.sp] = GEO[f.sp] || fishGeo(S); const k = f.sp + (f.v || 0); TEX[k] = TEX[k] || paintFish(f.sp, f.v || 0);
+/* ---- 用真實感的側面圖做的魚：照圖的輪廓長出厚度（身體是鼓的、鰭是薄片），兩面都貼同一張圖 ---- */
+const IMGF = {};   // 魚種 → { tex, geo, asp }
+const IMG_LIST = { neon: 1.12 };   // 有圖的魚種：全長是「公分數/10」的幾倍（含尾巴）
+function loadIm(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
+async function loadImgFish(sp) { const [im, hm] = await Promise.all([loadIm(`fish/${sp}.png`), loadIm(`fish/${sp}_h.png`)]);
+  const tex = new THREE.Texture(im); tex.colorSpace = THREE.SRGBColorSpace; tex.premultiplyAlpha = false; tex.anisotropy = 4; tex.needsUpdate = true;
+  const hc = document.createElement('canvas'); hc.width = hm.width; hc.height = hm.height; const hx = hc.getContext('2d', { willReadFrequently: true }); hx.drawImage(hm, 0, 0); const hd = hx.getImageData(0, 0, hm.width, hm.height).data;
+  const hAt = (u, v) => { const x = clamp(u, 0, 1) * (hm.width - 1), y = clamp(v, 0, 1) * (hm.height - 1), x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(hm.width - 1, x0 + 1), y1 = Math.min(hm.height - 1, y0 + 1), fx = x - x0, fy = y - y0, g = (a, b) => hd[(b * hm.width + a) * 4]; return (lerp(lerp(g(x0, y0), g(x1, y0), fx), lerp(g(x0, y1), g(x1, y1), fx), fy)) / (255 * 8); };
+  const asp = im.width / im.height, NX = 64, NY = 30, pos = [], uv = [], aT = [], aF = [], idx = [];
+  for (const sd of [1, -1]) { const st = pos.length / 3; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = i / NX, v = j / NY, h = hAt(u, v); pos.push(.5 - u, (.5 - v) / asp, sd * h); uv.push(u, 1 - v); aT.push(u); aF.push(h > .002 ? 0 : 1); }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = st + j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; if (sd > 0) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('aF', new THREE.Float32BufferAttribute(aF, 1)); g.setIndex(idx); g.computeVertexNormals(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), .8);
+  IMGF[sp] = { tex, geo: g, asp }; }
+const IMGV = `attribute float aT, aF; uniform float uPh, uAmp, uBend, uTime, uSeed; varying vec2 vU; varying vec3 vN, vW; varying float vF;
+void main(){ vec3 p = position; float t = aT; float env = .04 + t*t*.8;
+  p.z += sin(uPh - t*4.6) * uAmp * env + uBend * (t - .22) * abs(t - .22) * 1.4;
+  p.z += sin(uTime*2.6 + uSeed + t*9. + position.y*14.) * aF * .012;   /* 鰭輕輕飄 */
+  vU = uv; vF = aF; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const IMGFR = `uniform sampler2D uMap; uniform float uTime, uLight, uSick, uFogD, uDead; uniform vec3 uFogC; varying vec2 vU; varying vec3 vN, vW; varying float vF; ${CAUSTIC}
+float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){ vec4 tx = texture2D(uMap, vU); if (tx.a < .03) discard; vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vW);
+  float top = clamp(N.y*.5 + .5, 0., 1.); vec3 col = tx.rgb * (.62 + .5*top);
+  float spec = pow(max(dot(N, normalize(vec3(.15,.85,.45) + V)), 0.), 22.) * (1. - vF); col += spec * .28 * tx.rgb + spec*.08;
+  col += caustic(vW.xz*.32 + vW.y*.07, uTime*.55) * max(N.y, 0.) * .22 * tx.rgb;
+  col *= (.16 + .84*uLight);
+  if (uSick > .01 && vF < .5) { vec2 g = floor(vU*vec2(60., 28.)); float d = length(fract(vU*vec2(60., 28.)) - .5); if (hsh(g) > 1. - uSick*.2 && d < .32) col = mix(col, vec3(.95), .9); }
+  col = mix(col, vec3(dot(col, vec3(.33))) * 1.1, uDead*.7);
+  float fd = length(cameraPosition - vW); col = mix(col, uFogC*(.25 + .75*uLight), 1. - exp(-fd*fd*uFogD*uFogD)); gl_FragColor = linearToOutputTexel(vec4(col, tx.a)); }`;
+function makeImgFish(f) { const I = IMGF[f.sp], un = { uMap: { value: I.tex }, uPh: { value: rnd(6) }, uAmp: { value: .1 }, uBend: { value: 0 }, uSeed: { value: rnd(20) }, uSick: { value: 0 }, uDead: { value: 0 }, uTime: U.uTime, uLight: U.uLight, uFogC: U.uFogC, uFogD: U.uFogD };
+  const m = new THREE.Mesh(I.geo, new THREE.ShaderMaterial({ uniforms: un, vertexShader: IMGV, fragmentShader: IMGFR, transparent: true, depthWrite: false })); m.userData.un = un; m.userData.len = SP[f.sp].cm / 10 * IMG_LIST[f.sp]; return m; }
+function makeFishMesh(f) { if (IMGF[f.sp]) return makeImgFish(f); const S = SP[f.sp]; GEO[f.sp] = GEO[f.sp] || fishGeo(S); const k = f.sp + (f.v || 0); TEX[k] = TEX[k] || paintFish(f.sp, f.v || 0);
   const tipc = { guppy: ['#f8c020', '#10e0f0', '#f06010', '#f8d0f0'][(f.v || 0) % 4], betta: ['#8a1a3a', '#3a1a6a', '#f0a0c0'][(f.v || 0) % 3] }[f.sp] || '#ffffff';
   const un = { uMap: { value: TEX[k][0] }, uGlow: { value: TEX[k][1] }, uGlowC: { value: new THREE.Color(f.sp === 'neon' ? '#30d8ff' : '#000') }, uPh: { value: rnd(6) }, uAmp: { value: .1 }, uBend: { value: 0 }, uL: { value: S.body.L }, uSeed: { value: rnd(20) }, uSick: { value: 0 }, uDead: { value: 0 }, uTip: { value: new THREE.Color(tipc) }, uPat: { value: f.sp === 'guppy' ? 2 : f.sp === 'betta' ? 1 : S.tail.spots ? 2 : 0 }, uTime: U.uTime, uLight: U.uLight, uFogC: U.uFogC, uFogD: U.uFogD };
   const mb = new THREE.ShaderMaterial({ uniforms: un, vertexShader: FISHV, fragmentShader: FISHF }), mf = new THREE.ShaderMaterial({ uniforms: un, vertexShader: FISHV, fragmentShader: FISHF, transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -385,7 +415,7 @@ const FISH = [];   // { d 存檔資料, m 模型, p, v, tgt, ... }
 function spawn(d, fresh) { const S = SP[d.sp], m = makeFishMesh(d); scene.add(m);
   const o = { d, m, S, p: new THREE.Vector3(rnd(-TW + .5, TW - .5), fresh ? SURF - .3 : rnd(S.zone[0], S.zone[1]), rnd(-TD + .3, TD - .3)), v: new THREE.Vector3(rnd(-.2, .2), 0, rnd(-.05, .05)), tgt: new THREE.Vector3(), tT: 0, yaw: rnd(6), pitch: 0, spd: 0, burst: 0, idle: 0, act: '', actT: rnd(5, 20), seed: rnd(100), fear: 0 };
   o.tgt.copy(o.p); FISH.push(o); return o; }
-function despawn(o) { scene.remove(o.m); o.m.material.forEach(x => x.dispose()); FISH.splice(FISH.indexOf(o), 1); }
+function despawn(o) { scene.remove(o.m); [].concat(o.m.material).forEach(x => x.dispose()); FISH.splice(FISH.indexOf(o), 1); }
 const FOOD = [];   // 飼料 { p, vy, state, t, m }
 const foodG = new THREE.CircleGeometry(.022, 6), foodM = new THREE.MeshBasicMaterial({ color: '#b8742a', side: THREE.DoubleSide });
 function dropFood(x, z) { for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(foodG, foodM.clone()); m.material.color.setHSL(rnd(.05, .1), .6, rnd(.3, .5)); const f = { p: new THREE.Vector3(clamp(x + rnd(-.25, .25), -TW + .1, TW - .1), SURF - .01, clamp(z + rnd(-.2, .2), -TD + .1, TD - .1)), t: 0, fl: rnd(1.5, 5), ph: rnd(6), m, st: 0 }; m.rotation.x = Math.PI / 2; scene.add(m); FOOD.push(f); } }
@@ -395,7 +425,7 @@ function tickFish(dt, t) {
   for (const f of FOOD) { f.t += dt; if (f.st === 0 && f.t > f.fl) f.st = 1; if (f.st === 1) { f.p.y -= .13 * dt; f.p.x += Math.sin(t * 2 + f.ph) * .05 * dt; f.m.rotation.x = Math.PI / 2 + Math.sin(t * 3 + f.ph) * .8; f.m.rotation.z += dt; const fl = sandH(f.p.x, f.p.z) + .02; if (f.p.y <= fl) { f.p.y = fl; f.st = 2; f.t = 0; f.m.rotation.x = Math.PI / 2; } } else if (f.st === 0) { f.p.x += Math.sin(t + f.ph) * .01 * dt; } if (f.st === 2 && f.t > 240) { f.gone = 1; T.rot++; } f.m.position.copy(f.p); }
   for (let i = FOOD.length - 1; i >= 0; i--) if (FOOD[i].gone) { scene.remove(FOOD[i].m); FOOD.splice(i, 1); }
   const N = FISH.length;
-  for (let i = 0; i < N; i++) { const o = FISH[i], S = o.S, d = o.d, un = o.m.userData.un, sc = .55 + .45 * d.size; o.m.scale.setScalar(sc);
+  for (let i = 0; i < N; i++) { const o = FISH[i], S = o.S, d = o.d, un = o.m.userData.un, sc = .55 + .45 * d.size; o.m.scale.setScalar(sc * (o.m.userData.len || 1));
     if (window.__freeze && o.fix) { o.p.set(...o.fix); un.uPh.value += dt * 4; un.uAmp.value = .1; un.uBend.value = 0; o.m.position.copy(o.p); o.m.rotation.set(0, o.fixYaw || 0, 0); continue; }
     if (d.dead) { // 死掉：翻肚浮到水面
       o.p.y += (SURF - .06 - o.p.y) * Math.min(1, dt * .4); o.roll = lerp(o.roll || 0, Math.PI * .5, Math.min(1, dt)); un.uAmp.value = 0; un.uDead.value = Math.min(1, un.uDead.value + dt * .3); o.m.position.copy(o.p); o.m.rotation.set(o.roll, o.yaw, 0, 'YZX'); continue; }
@@ -426,7 +456,7 @@ function tickFish(dt, t) {
     const fl = sandH(o.p.x, o.p.z) + .07 * sc + S.body.H * S.body.L; if (o.p.y < fl + .1) _d.y += (fl + .1 - o.p.y) * 8; if (o.p.y > SURF - .1) _d.y -= (o.p.y - SURF + .1) * 12;
     for (const ob of OBST) { const dx = o.p.x - ob[0], dy = o.p.y - ob[1], dz = o.p.z - ob[2], r = Math.sqrt(dx * dx + dy * dy + dz * dz), R0 = ob[3] + .18; if (r < R0) { const k = (R0 - r) / r * 6; _d.x += dx * k; _d.y += dy * k; _d.z += dz * k; } }
     // 轉向：魚只能慢慢轉彎，不會倒退、不會直上直下
-    const dl = _d.length() || 1; _d.multiplyScalar(1 / dl); _d.y = clamp(_d.y, -.5, .5);
+    const dl = _d.length() || 1; _d.multiplyScalar(1 / dl); _d.y = clamp(_d.y, -.36, .36);
     if (dl < .12 && !o.act) want *= .2;
     const wantYaw = Math.atan2(-_d.z, _d.x); let dy = wantYaw - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const tr = (S.calm ? 2.2 : 3.6) * (1 + o.fear * 2 + (want > S.speed * 1.5 ? 1 : 0)); const turn = clamp(dy, -tr * dt, tr * dt); o.yaw += turn;
     o.pitch += (clamp(Math.asin(_d.y), -.5, .5) * (d.sp === 'angel' || d.sp === 'betta' ? .45 : 1) * (o.act === 'dig' ? 0 : 1) + (o.act === 'dig' ? -.5 : 0) - o.pitch) * Math.min(1, dt * 2.5);
@@ -554,6 +584,7 @@ $('gReset').onclick = () => { if (!$('gReset').dataset.sure) { $('gReset').datas
 Kit.back.init({ isHome: () => !mode && !openP });
 Kit.landscape({ bg: '#0b1a22', fg: '#eaf6f8' });
 resize();
+await Promise.all(Object.keys(IMG_LIST).map(sp => loadImgFish(sp).catch(e => console.warn('fish img', sp, e))));
 for (const d of T.fish) spawn(d);
 const away = catchUp(); drawAlgae(); hud();
 if (away >= 6 && T.fish.length) { const lg = T.log.splice(0); msg(`你離開了 ${away >= 48 ? Math.round(away / 24) + ' 天' : away + ' 小時'}`, `<p>水溫 ${T.temp.toFixed(1)}°C。${lg.length ? lg.map(x => '・' + x).join('<br>') : '魚都還在。'}</p><p class="small">${advice()[0]}</p>`); } else T.log = [];
