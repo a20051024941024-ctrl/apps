@@ -95,7 +95,7 @@ input[type=color]{width:0;height:0;opacity:0;position:absolute}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const VER = '1796926428';
+const VER = '1796949700';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('pr_reload_' + v)) { sessionStorage.setItem('pr_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const store = Kit.store('petroom'), SND = Kit.sound.init({ key: 'petroom' });
