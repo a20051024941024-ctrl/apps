@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>擬真水族箱</title>
+<meta name="description" content="一個照真的來養的水族箱：要養水、測水、換水、控制水溫，魚有各自的習性。">
+<meta property="og:title" content="擬真水族箱"><meta property="og:description" content="照真的來養：養水、測水、換水、餵食，日光燈會成群、鼠魚會翻沙、鬥魚會打架。">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/aquarium/og.png">
+<meta name="theme-color" content="#0b1a22">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b1a22;color:#eaf6f8;font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;left:max(10px,env(safe-area-inset-left));top:8px;display:flex;gap:8px;align-items:center;font:700 13px system-ui;pointer-events:none;z-index:2}
+.pill{background:rgba(8,22,30,.62);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:5px 10px;backdrop-filter:blur(4px)}
+#adv{position:fixed;left:50%;top:8px;transform:translateX(-50%);max-width:52vw;font:700 13px system-ui;text-align:center;z-index:2;pointer-events:auto}
+#side{position:fixed;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;z-index:3}
+#side button{width:58px;min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(8,22,30,.66);color:#eaf6f8;font:700 11px system-ui;padding:4px 2px;backdrop-filter:blur(4px)}
+#side button b{display:block;font-size:19px;line-height:1.1}
+#side button.on{background:#e8a03a;color:#1a1208;border-color:#ffd58a}
+#mode{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;display:none;gap:10px;align-items:center;background:rgba(8,22,30,.78);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:6px 8px 6px 12px;max-width:78vw;backdrop-filter:blur(4px)}
+#mode .btn{white-space:nowrap;flex:0 0 auto}
+#mode span{font:700 14px system-ui}
+.btn{font:800 15px system-ui;padding:9px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.3);background:#e8a03a;color:#1a1208;min-height:44px}
+.btn.sec{background:rgba(8,22,30,.8);color:#eaf6f8}
+.btn.bad{background:#c8503a;color:#fff}
+.panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,10,14,.55);z-index:6;padding:10px}
+.card{background:#10262f;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:14px 16px;max-width:680px;width:100%;max-height:94vh;overflow:auto}
+.card h2{margin:0 0 6px;font-size:19px}.card p{margin:5px 0;line-height:1.5;font-size:14px}.card .small{font-size:12px;opacity:.75}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sp{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45}
+.sp h3{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.sp .w{color:#ffb38a}.sp .row{display:flex;gap:6px;margin-top:6px;align-items:center}
+.sp .row button{flex:0 0 auto;padding:6px 12px;min-height:36px;font-size:14px}
+.bar{height:12px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden;margin:3px 0 8px}.bar i{display:block;height:100%}
+.tk{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.tk .st{height:16px;border-radius:8px;position:relative;background:linear-gradient(90deg,#f2e35a,#8fd05a 18%,#3aa86a 45%,#2a7a8a 70%,#5a3a8a)}
+.tk .st.n2{background:linear-gradient(90deg,#dff0f8,#e8b8e0 30%,#d060b0 60%,#902070)}
+.tk .st.n3{background:linear-gradient(90deg,#f8f0a0,#f0b050 35%,#e06030 70%,#a02020)}
+.tk .st u{position:absolute;top:-4px;width:4px;height:24px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px #000}
+.rowc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#info{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:10px;z-index:4;display:none;max-width:320px;font-size:13px;line-height:1.5}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:800 18px system-ui;background:#0b1a22;z-index:9}
+input[type=range]{width:100%}
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="load">放水中…</div>
+<canvas id="cv"></canvas>
+<div id="hud"><span class="pill" id="hT">🌡 --</span><span class="pill" id="hD">第 1 天</span><span class="pill" id="hL">☀</span></div>
+<div id="adv" class="pill"></div>
+<div id="side">
+  <button id="bFeed"><b>🍽</b>餵飼料</button>
+  <button id="bTest"><b>🧪</b>測水</button>
+  <button id="bWater"><b>💧</b>換水</button>
+  <button id="bWipe"><b>🧽</b>擦玻璃</button>
+  <button id="bFish"><b>🐟</b>魚</button>
+  <button id="bGear"><b>⚙</b>設備</button>
+</div>
+<div id="mode"><span id="modeT"></span><button class="btn" id="modeX">好了</button></div>
+<div id="info" class="pill"></div>
+
+<div class="panel" id="pTest"><div class="card">
+  <h2>🧪 測水</h2>
+  <div class="tk"><span>阿摩尼亞 NH₃</span><div class="st"><u id="m1"></u></div><b id="v1"></b></div>
+  <div class="tk"><span>亞硝酸 NO₂</span><div class="st n2"><u id="m2"></u></div><b id="v2"></b></div>
+  <div class="tk"><span>硝酸鹽 NO₃</span><div class="st n3"><u id="m3"></u></div><b id="v3"></b></div>
+  <p id="tSay"></p>
+  <p class="small">魚的大便和吃剩的飼料會變成阿摩尼亞（很毒）。濾材裡的硝化菌會把它變成亞硝酸（也毒），再變成硝酸鹽（比較不毒，靠換水和水草帶走）。新缸的硝化菌還沒長出來，這段時間叫「養水」。</p>
+  <p class="small" id="tBact"></p>
+  <div class="rowc"><button class="btn sec" data-x>關閉</button></div>
+</div></div>
+
+<div class="panel" id="pWater"><div class="card">
+  <h2>💧 換水</h2>
+  <p>換掉 <b id="wcV">30</b>% 的水</p><input type="range" id="wcR" min="10" max="90" step="5" value="30">
+  <p class="small" id="wcSay"></p>
+  <div class="rowc"><button class="btn" id="wcGo">換水</button><button class="btn sec" data-x>取消</button></div>
+</div></div>
+
+<div class="panel" id="pFish"><div class="card">
+  <h2>🐟 魚</h2><p class="small" id="fCap"></p>
+  <div class="grid" id="fList"></div>
+  <div class="rowc"><button class="btn sec" data-x>關閉</button></div>
+</div></div>
+
+<div class="panel" id="pGear"><div class="card">
+  <h2>⚙ 設備</h2>
+  <div class="sp"><h3>💡 燈 <span id="gL"></span></h3><p class="small">開太久青苔長得快，一天 8～10 小時就夠。自動＝早上 10 點到晚上 8 點。</p><div class="row"><button class="btn sec" id="gLa">自動</button><button class="btn sec" id="gL1">開</button><button class="btn sec" id="gL0">關</button></div></div>
+  <div class="sp" style="margin-top:8px"><h3>🌡 加熱器 <span id="gH"></span></h3><p class="small" id="gHs"></p><div class="row"><button class="btn sec" id="gHm">−</button><b id="gHt"></b><button class="btn sec" id="gHp">＋</button><button class="btn sec" id="gHo"></button></div></div>
+  <div class="sp" style="margin-top:8px"><h3>🌀 過濾器 <span id="gF"></span></h3><p class="small" id="gFs"></p><div class="row"><button class="btn sec" id="gFo"></button><button class="btn sec" id="gFa">用缸裡的水輕輕洗</button><button class="btn sec" id="gFb">用自來水洗乾淨</button></div></div>
+  <div class="rowc"><button class="btn sec" data-x>關閉</button><button class="btn bad" id="gReset" style="margin-left:auto">整缸重來</button></div>
+</div></div>
+
+<div class="panel" id="pMsg"><div class="card"><h2 id="msgT"></h2><div id="msgB"></div><div class="rowc"><button class="btn" data-x>知道了</button></div></div></div>
+
+<script src="../kit/v1/kit.js"></script>
+<script type="module">
+import * as THREE from 'three';
+const VER = '1796958223';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('aq_reload_' + v)) { sessionStorage.setItem('aq_reload_' + v, 1); location.reload(); } }).catch(() => {});
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const sm = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const store = Kit.store('aquarium'), SND = Kit.sound.init({ key: 'aquarium' });
+
+/* ================= 魚缸大小：1 單位 = 10 公分，80 公分缸（約 85 公升）================= */
+const TW = 3.9, TH = 3.4, TD = 1.35, SURF = 3.2, LITERS = 85;   // 半寬、高、半深、水面高度
+
+/* ================= 魚種（照真的資料）================= */
+// body：L 身長（單位）、H 最高處的半高（佔身長）、W 半寬、e1/e2 形狀、ped 尾柄
+const SP = {
+  neon: { n: '日光燈', cm: 3, bio: 1, t: [21, 27], school: 6, zone: [.9, 2.2], speed: .55, calm: 1,
+    body: { L: .3, H: .15, W: .07, e1: .62, e2: .8, ped: .035 }, tail: { len: .26, h: .2, fork: .55, col: '#c9d8dc', a: .45 }, dorsal: { t0: .42, t1: .6, h: .1, col: '#c9d8dc', a: .4 }, anal: { t0: .55, t1: .78, h: .09, col: '#e8eef0', a: .4 }, adipose: 1,
+    info: '南美的小型燈魚。膽小，要 6 隻以上一群才安心，數量太少會躲起來。', price: 0 },
+  danio: { n: '斑馬魚', cm: 4, bio: 1.9, t: [18, 26], school: 5, zone: [1.9, 3.0], speed: .95, calm: 0,
+    body: { L: .4, H: .11, W: .055, e1: .6, e2: .75, ped: .03 }, tail: { len: .24, h: .2, fork: .5, col: '#e8e4c0', a: .55, stripe: '#2a3a7a' }, dorsal: { t0: .52, t1: .68, h: .09, col: '#e0dcb8', a: .5 }, anal: { t0: .58, t1: .82, h: .08, col: '#e8e0b0', a: .55, stripe: '#2a3a7a' },
+    info: '很耐養、很好動，愛在上層衝來衝去。新缸養水常用牠。要 5 隻以上。', price: 0 },
+  guppy: { n: '孔雀魚', cm: 4, bio: 1.9, t: [22, 28], school: 3, zone: [1.6, 2.9], speed: .5, calm: 1, vars: 4,
+    body: { L: .34, H: .13, W: .065, e1: .6, e2: .8, ped: .045 }, tail: { len: .62, h: .52, fork: -.15, col: '#e84a2a', a: .92, fancy: 1 }, dorsal: { t0: .45, t1: .62, h: .2, col: '#e84a2a', a: .85, lean: .9 }, anal: { t0: .56, t1: .66, h: .07, col: '#d8d0b0', a: .6 },
+    info: '公魚的大尾巴很漂亮，好養。尾巴太大游不快，會被鬥魚、神仙魚咬尾巴。', price: 0 },
+  cory: { n: '鼠魚', cm: 5, bio: 3, t: [22, 27], school: 3, zone: [.12, .5], speed: .45, calm: 1, bottom: 1,
+    body: { L: .5, H: .17, W: .1, e1: .5, e2: .7, ped: .05, flat: 1 }, tail: { len: .25, h: .3, fork: .45, col: '#d8c8a0', a: .6, spots: 1 }, dorsal: { t0: .3, t1: .5, h: .2, col: '#c8b890', a: .65, lean: .5, spots: 1 }, anal: { t0: .68, t1: .8, h: .08, col: '#d8c8a0', a: .5 },
+    info: '住在底層，會用鬍鬚翻沙子找吃剩的飼料，是清道夫。偶爾會衝到水面吸一口氣。要 3 隻以上。', price: 0 },
+  betta: { n: '鬥魚（公）', cm: 6, bio: 4.6, t: [24, 30], school: 1, zone: [1.5, 3.0], speed: .3, calm: 1, vars: 3,
+    body: { L: .52, H: .14, W: .075, e1: .55, e2: .8, ped: .06 }, tail: { len: .85, h: 1.0, fork: -.3, col: '#2a4ad8', a: .9, flow: 1 }, dorsal: { t0: .45, t1: .92, h: .55, col: '#2a4ad8', a: .88, lean: 1.3, flow: 1 }, anal: { t0: .36, t1: .97, h: .55, col: '#2a4ad8', a: .88, lean: .9, flow: 1 }, pelvicLong: 1,
+    info: '會到水面直接呼吸空氣。公魚看到另一隻公魚會打到受傷，一缸只能養一隻。游得慢。', price: 0 },
+  angel: { n: '神仙魚', cm: 10, bio: 14, t: [24, 30], school: 1, zone: [.9, 2.6], speed: .32, calm: 1,
+    body: { L: .78, H: .42, W: .07, e1: .55, e2: .62, ped: .06, disc: 1 }, tail: { len: .42, h: .55, fork: .1, col: '#d8dce0', a: .6, stripe: '#30343a' }, dorsal: { t0: .32, t1: .85, h: .75, col: '#c8ccd0', a: .7, lean: 1.3, pt: 1 }, anal: { t0: .4, t1: .88, h: .8, col: '#c8ccd0', a: .7, lean: 1.3, pt: 1 }, pelvicLong: 2,
+    info: '長大後身高比身長還高，需要夠深的缸。會把日光燈這種小魚當點心吃掉。', price: 0 },
+  gold: { n: '金魚', cm: 12, bio: 21, t: [16, 24], school: 1, zone: [.3, 2.4], speed: .4, calm: 1, vars: 2,
+    body: { L: .95, H: .25, W: .16, e1: .6, e2: .85, ped: .07 }, tail: { len: .5, h: .62, fork: .45, col: '#f08a2a', a: .85, flow: 1 }, dorsal: { t0: .3, t1: .7, h: .22, col: '#f08a2a', a: .85, lean: .4 }, anal: { t0: .66, t1: .8, h: .13, col: '#f09a3a', a: .8 },
+    info: '冷水魚，不用加熱器，水太熱反而不舒服。很會吃、大便很多，水很快髒，85 公升缸最多 2 隻。', price: 0 },
+};
+const BIOCAP = 46;   // 這缸大概能負擔的生物量
+
+/* ================= 存檔 ================= */
+function newTank() { return { v: 1, born: Date.now(), at: Date.now(), nh3: 0, no2: 0, no3: 2, A: .004, B: .002, temp: 24, heatOn: true, heatSet: 26, filtOn: true, clog: 0, light: 'auto', algae: 0, rot: 0, fish: [], id: 1, log: [] }; }
+let T = store.get('tank', null) || newTank();
+function save() { T.at = Date.now(); store.set('tank', T); }
+const roomTemp = () => { const m = new Date().getMonth(); return m === 11 || m <= 1 ? 19 : m >= 5 && m <= 8 ? 28 : 24; };
+const lightOn = (h = new Date().getHours()) => T.light === 'on' || (T.light === 'auto' && h >= 10 && h < 20);
+const bioload = () => T.fish.reduce((s, f) => s + (f.dead ? 0 : SP[f.sp].bio * f.size), 0);
+
+/* ================= 水質和魚的健康：一次算一小時（跟現實時間一樣快）================= */
+function simHour(n = 1) { for (let k = 0; k < n; k++) {
+  const live = T.fish.filter(f => !f.dead), hr = (new Date(T.simAt || Date.now()).getHours() + k) % 24, lit = lightOn(hr);
+  // 大便 → 阿摩尼亞（吃飽的魚才大得多）；死魚、爛掉的飼料也會
+  for (const f of live) T.nh3 += SP[f.sp].bio * f.size * .02 / 24 * (f.hunger < .7 ? 1 : .4);
+  for (const f of T.fish) if (f.dead) { f.rotH = (f.rotH || 0) + 1; T.nh3 += SP[f.sp].bio * .004; if (f.rotH > 72) { f.gone = 1; T.log.push(`死掉的${SP[f.sp].n}爛在缸裡了`); } }   /* 死魚不撈會爛三天，一直放出阿摩尼亞 */
+  T.nh3 += T.rot * .03; T.rot = 0;
+  // 硝化菌：住在濾材裡，要有東西吃、要有水流才會長
+  const flow = T.filtOn ? 1 - T.clog * .6 : 0, Amax = 1.2, Bmax = 3.2;
+  if (flow > 0) { const a = Math.min(T.nh3, T.A * flow / 24); T.nh3 -= a; T.no2 += a * 2.7; const b = Math.min(T.no2, T.B * flow / 24); T.no2 -= b; T.no3 += b * 1.35;
+    T.A += T.A * (T.nh3 > .02 ? Math.LN2 / (1.2 * 24) * (1 - T.A / Amax) : -.05 / 24); T.B += T.B * (T.no2 > .02 ? Math.LN2 / (1.8 * 24) * (1 - T.B / Bmax) : -.05 / 24);
+    T.clog = Math.min(1, T.clog + (.2 + bioload() / BIOCAP) / (24 * 30)); }
+  else { T.A *= 1 - .3 / 24; T.B *= 1 - .3 / 24; }
+  T.A = Math.max(.002, T.A); T.B = Math.max(.001, T.B);
+  // 水草吃一點硝酸鹽和阿摩尼亞；青苔：有光、硝酸鹽多就長
+  T.no3 = Math.max(0, T.no3 - .5 / 24); T.nh3 = Math.max(0, T.nh3 - .01 / 24);
+  if (lit) T.algae = Math.min(1, T.algae + .0035 * (.25 + T.no3 / 40));
+  // 水溫
+  const tgt = T.heatOn ? Math.max(roomTemp(), T.heatSet) : roomTemp(); T.temp += (tgt - T.temp) * .25;
+  // 魚
+  const cnt = {}; for (const f of live) cnt[f.sp] = (cnt[f.sp] || 0) + 1; const crowd = bioload() / BIOCAP;
+  for (const f of live) { const s = SP[f.sp]; f.hunger = Math.min(1, f.hunger + 1 / (24 * 10));   /* 完全不餵大概撐得了兩個禮拜 */ f.age = (f.age || 0) + 1 / 24;
+    const why = []; let st = 0; const add = (v, w) => { if (v > .05) { st = Math.max(st, v); why.push([v, w]); } };
+    add(sm(.25, 2, T.nh3), '阿摩尼亞太高'); add(sm(.25, 2, T.no2), '亞硝酸太高'); add(sm(40, 160, T.no3) * .6, '硝酸鹽太高，該換水了');
+    add(sm(0, 6, Math.max(s.t[0] - T.temp, T.temp - s.t[1])), T.temp < s.t[0] ? '水太冷' : '水太熱');
+    add(sm(.8, 1, f.hunger) * .55, '餓太久了'); if (cnt[f.sp] < s.school) add(.25, `同伴太少（要 ${s.school} 隻以上）`); add(sm(1, 2, crowd) * .5, '缸裡太擠');
+    if (f.sp === 'betta' && cnt.betta > 1) add(.6, '跟另一隻公鬥魚打架'); if ((f.sp === 'guppy') && (cnt.betta || cnt.angel)) add(.3, '尾巴一直被咬');
+    if (f.sp === 'neon' && cnt.angel) add(.35, '一直被神仙魚追');
+    if (!flow) add(.15, '過濾器沒開，水不流動');
+    f.stress = st; f.why = why.sort((a, b) => b[0] - a[0]).slice(0, 2).map(w => w[1]);
+    /* 小小的不舒服（同伴太少、有點擠）只會讓體力變差，不會直接死；壓力大（一半以上）才會一直掉到死 */
+    if (st < .2) f.health = Math.min(1, f.health + .012); else { const floor = st >= .5 ? 0 : 1 - st * 1.4; f.health = f.health > floor ? Math.max(floor, f.health - st * .02) : Math.min(floor, f.health + .004); } f.sick = f.health < .45;
+    if (f.hunger < .6 && st < .3) f.size = Math.min(1, f.size + .4 / (24 * 14));
+    // 神仙魚長大後會吃掉日光燈（真的會）
+    if (f.sp === 'angel' && f.size > .85 && cnt.neon && Math.random() < 1 / 30) { const v = live.find(x => x.sp === 'neon' && !x.dead); if (v) { v.dead = 1; v.gone = 1; T.log.push(`神仙魚把一隻日光燈吃掉了`); f.hunger = 0; } }
+    if (f.health <= 0) { f.dead = 1; T.log.push(`${s.n}死了（${f.why[0] || '身體太差'}）`); } }
+  T.fish = T.fish.filter(f => !f.gone);
+} T.simAt = (T.simAt || Date.now()) + n * 3.6e6; }
+
+/* ================= 3D ================= */
+const cv = $('cv'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(), FOGC = new THREE.Color('#1d5868'); scene.background = new THREE.Color('#061318'); scene.fog = new THREE.FogExp2(FOGC, .085);
+const cam = new THREE.PerspectiveCamera(32, 1, .1, 60);
+const U = { uTime: { value: 0 }, uLight: { value: 1 }, uFogC: { value: FOGC }, uFogD: { value: .085 } };
+const CAUSTIC = `
+float caustic(vec2 uv, float t){ vec2 p = mod(uv*6.28318, 6.28318) - 250.0; vec2 i = p; float c = 1.0; const float inten = .005;
+  for (int n = 0; n < 4; n++){ float tt = t*(1.0 - (3.5/float(n+1))); i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x)); c += 1.0/length(vec2(p.x/(sin(i.x+tt)/inten), p.y/(cos(i.y+tt)/inten))); }
+  c /= 4.0; c = 1.17 - pow(c, 1.4); return pow(abs(c), 8.0); }`;
+// 一般材質加上：水面折射下來的光紋（越朝上越亮）、水草搖動
+function wet(mat, { sway = 0, ca = .55 } = {}) { mat.onBeforeCompile = s => { s.uniforms.uTime = U.uTime; s.uniforms.uLight = U.uLight;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vWP; varying vec3 vWN;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${sway ? `#ifdef USE_INSTANCING\nfloat ph = instanceMatrix[3].x*3.1 + instanceMatrix[3].z*5.3;\n#else\nfloat ph = 0.;\n#endif\nfloat hh = uv.y; transformed.x += (sin(uTime*1.1 + ph + hh*2.2)*.09 + sin(uTime*2.3 + ph*1.7)*.03) * hh*hh * ${sway.toFixed(2)}; transformed.z += cos(uTime*.9 + ph)*.05*hh*hh* ${sway.toFixed(2)};` : ''}`)
+    .replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvWP = (modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz; vWN = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);\n#else\nvWP = (modelMatrix*vec4(transformed,1.)).xyz; vWN = normalize(mat3(modelMatrix)*objectNormal);\n#endif');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uLight; varying vec3 vWP; varying vec3 vWN;' + CAUSTIC)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.85,1.,.92) * caustic(vWP.xz*.32 + vWP.y*.07, uTime*.55) * (.25 + .75*max(vWN.y,0.)) * ${ca.toFixed(2)} * uLight * diffuseColor.rgb;`); };
+  return mat; }
+const hemi = new THREE.HemisphereLight('#cfeef5', '#16343c', 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff6e0', 1.6); sun.position.set(.5, 6, 1.5); scene.add(sun);
+function ctex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } t.anisotropy = 4; return t; }
+const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return lerp(lerp(h2(xi, yi), h2(xi + 1, yi), u), lerp(h2(xi, yi + 1), h2(xi + 1, yi + 1), u), v); }
+const fbm = (x, y) => vnoise(x, y) * .55 + vnoise(x * 2.1, y * 2.1) * .28 + vnoise(x * 4.3, y * 4.3) * .17;
+
+// 背景（黑藍色背板）
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(TW * 2.4, TH * 1.3), new THREE.MeshBasicMaterial({ map: ctex(8, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a7f93'); gr.addColorStop(.45, '#134a5a'); gr.addColorStop(1, '#071d26'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), fog: false })); g.position.set(0, TH / 2, -TD - .02); scene.add(g); }
+// 底砂：有高低起伏的細砂
+const sandH = (x, z) => .1 + fbm(x * .8 + 3, z * .9 + 7) * .22 + Math.max(0, -z - .2) * .12;
+{ const geo = new THREE.PlaneGeometry(TW * 2, TD * 2, 90, 40); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, sandH(P.getX(i), P.getZ(i))); geo.computeVertexNormals();
+  const tex = ctex(512, 512, (x, w, h) => { x.fillStyle = '#cdb98f'; x.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const v = Math.random(); x.fillStyle = v < .33 ? 'rgba(255,244,214,.55)' : v < .66 ? 'rgba(120,96,62,.5)' : 'rgba(190,168,128,.6)'; x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.6, 1 + Math.random() * 1.6); } }, [5, 2.4]);
+  const m = new THREE.Mesh(geo, wet(new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }), { ca: .9 })); scene.add(m);
+  // 砂的正面切面（玻璃看進去那一條）
+  const ft = ctex(1024, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#c9b58a'); g.addColorStop(.5, '#a8946c'); g.addColorStop(1, '#6a5a40'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = Math.random(); x.fillStyle = v < .4 ? 'rgba(255,240,205,.5)' : 'rgba(70,54,34,.45)'; x.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } });
+  const fg = new THREE.PlaneGeometry(TW * 2, .5, 90, 1), FP = fg.attributes.position; for (let i = 0; i < FP.count; i++) FP.setY(i, FP.getY(i) > 0 ? sandH(FP.getX(i), TD) : -.02);
+  const fr = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: ft, fog: false })); fr.position.set(0, 0, TD + .001); scene.add(fr); U.sandFront = fr.material; }
+// 房間的牆、木頭櫃子、魚缸的黑框和上蓋、兩側玻璃
+{ const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ map: ctex(256, 256, (x, w, h) => { const g = x.createRadialGradient(w / 2, h * .45, 20, w / 2, h * .45, w * .7); g.addColorStop(0, '#4a4038'); g.addColorStop(1, '#1c1814'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), fog: false })); wall.position.set(0, 2, -TD - 1.2); scene.add(wall); U.wall = wall.material;
+  const wood = ctex(256, 256, (x, w, h) => { x.fillStyle = '#5a3d26'; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.strokeStyle = `rgba(${Math.random() < .5 ? '30,18,8' : '140,100,64'},.35)`; x.lineWidth = 1 + Math.random() * 2; const y = Math.random() * h; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(80, y + 6, 170, y - 6, w, y + 3); x.stroke(); } }, [3, 1]);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(TW * 2 + .5, 4, TD * 2 + .4), new THREE.MeshBasicMaterial({ map: wood, fog: false })); cab.position.set(0, -2.12, 0); scene.add(cab); U.cab = cab.material;
+  const blk = new THREE.MeshBasicMaterial({ color: '#0c0d0e', fog: false });
+  const bar = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), blk); m.position.set(x, y, z); scene.add(m); };
+  bar(TW * 2 + .12, .12, TD * 2 + .12, 0, -.07, 0); bar(TW * 2 + .14, .3, TD * 2 + .14, 0, TH + .12, 0);
+  const ge = new THREE.MeshBasicMaterial({ color: '#8fd8c8', transparent: true, opacity: .35, fog: false }); for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.035, TH, .035), ge); m.position.set(sx * (TW + .012), TH / 2, TD + .012); scene.add(m); }
+  const sideT = ctex(8, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1f6a7c'); g.addColorStop(.5, '#0f3e4c'); g.addColorStop(1, '#082028'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(TD * 2, TH), new THREE.MeshBasicMaterial({ map: sideT, fog: false })); m.position.set(sx * TW, TH / 2, 0); m.rotation.y = -sx * Math.PI / 2; scene.add(m); U['side' + sx] = m.material; } }
+// 小石頭
+{ const g = new THREE.IcosahedronGeometry(1, 1), im = new THREE.InstancedMesh(g, wet(new THREE.MeshStandardMaterial({ color: '#8d8a82', roughness: .9 })), 70), d = new THREE.Object3D();
+  for (let i = 0; i < 70; i++) { const x = rnd(-TW + .1, TW - .1), z = rnd(-TD + .1, TD - .1), s = rnd(.025, .07); d.position.set(x, sandH(x, z) + s * .25, z); d.scale.set(s * rnd(.8, 1.5), s * .6, s * rnd(.8, 1.4)); d.rotation.y = rnd(6); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, new THREE.Color().setHSL(rnd(.06, .12), rnd(.05, .25), rnd(.35, .7))); } scene.add(im); }
+// 大石頭、沉木
+const OBST = [];
+function rock(x, z, s, sy = .8, hue = .08) { const g = new THREE.SphereGeometry(1, 36, 24), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(P, i), n = fbm(v.x * 1.7 + x * 3, v.y * 1.9 + v.z * 1.3 + z) * .5 + fbm(v.x * 5 + 2, v.y * 5 + v.z * 4) * .12 + .68; v.multiplyScalar(n); P.setXYZ(i, v.x, v.y * sy, v.z); } g.computeVertexNormals();
+  const tex = ctex(256, 256, (c, w, h) => { const im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const n = fbm(xx / 22, y / 22) * .6 + fbm(xx / 5, y / 5) * .4, v = 70 + n * 110, o = (y * w + xx) * 4; im.data[o] = v * 1.02; im.data[o + 1] = v * .97; im.data[o + 2] = v * .88; im.data[o + 3] = 255; } c.putImageData(im, 0, 0); });
+  const m = new THREE.Mesh(g, wet(new THREE.MeshStandardMaterial({ map: tex, roughness: .95, color: new THREE.Color().setHSL(hue, .12, .62) }))); m.scale.setScalar(s); m.position.set(x, sandH(x, z) + s * sy * .35, z); m.rotation.y = rnd(6); scene.add(m); OBST.push([x, m.position.y, z, s * 1.05]); return m; }
+rock(-2.3, -.55, .52, .85); rock(-1.7, -.2, .3, .7, .07); rock(2.5, -.6, .46, 1.05, .09); rock(.2, -.85, .26, .6); rock(-3.3, .3, .2, .6, .1);
+{ // 沉木：一根彎彎的樹枝
+  const mk = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(c, 40, r, 9, false), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const n = fbm(P.getX(i) * 6, P.getY(i) * 6 + P.getZ(i) * 5) - .5; P.setXYZ(i, P.getX(i) + n * .04, P.getY(i) + n * .04, P.getZ(i) + n * .04); } g.computeVertexNormals();
+    const tex = ctex(128, 128, (x, w, h) => { x.fillStyle = '#4a3222'; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.strokeStyle = `rgba(${rnd() < .5 ? '28,18,10' : '110,78,50'},.5)`; x.beginPath(); const y = rnd(h); x.moveTo(0, y); x.bezierCurveTo(40, y + rnd(-6, 6), 90, y + rnd(-6, 6), w, y + rnd(-4, 4)); x.stroke(); } }, [6, 1]);
+    scene.add(new THREE.Mesh(g, wet(new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })))); };
+  mk([[.9, .15, -.5], [1.3, .5, -.35], [1.7, .7, -.2], [2.1, 1.15, -.35], [2.4, 1.75, -.5]], .09); mk([[1.65, .68, -.22], [1.5, 1.0, .05], [1.25, 1.35, .2]], .05); mk([[2.05, 1.1, -.33], [2.3, 1.3, 0], [2.7, 1.35, .25]], .045);
+  OBST.push([1.7, .7, -.25, .3], [2.2, 1.3, -.35, .28]); }
+// 水草
+const PLANTS = [];
+function blades(n, cx, cz, spread, hgt, wid, col, sway, seg = 7) { const g = new THREE.PlaneGeometry(1, 1, 1, seg); g.translate(0, .5, 0); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setX(i, P.getX(i) * (1 - y * y * .75)); P.setZ(i, Math.sin(y * 2.2) * .06); }
+  const tex = ctex(32, 128, (x, w, h) => { const gr = x.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; x.beginPath(); x.moveTo(w / 2, h); x.lineTo(w / 2, 0); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(4 + i * 6, h); x.lineTo(4 + i * 6, 0); x.stroke(); } });
+  const im = new THREE.InstancedMesh(g, wet(new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .7 }), { sway, ca: .35 }), n), d = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { const a = rnd(6.28), r = Math.sqrt(rnd()) * spread, x = clamp(cx + Math.cos(a) * r, -TW + .1, TW - .1), z = clamp(cz + Math.sin(a) * r * .6, -TD + .08, TD - .2), hh = hgt * rnd(.6, 1.1); d.position.set(x, sandH(x, z) - .02, z); d.scale.set(wid * rnd(.8, 1.2), hh, 1); d.rotation.set(rnd(-.12, .12), rnd(-.9, .9), rnd(-.15, .15)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
+  scene.add(im); PLANTS.push([cx, cz, spread, hgt]); return im; }
+blades(30, -3.3, -.8, .5, 2.9, .11, ['#1f5a26', '#5fae3e'], 1.6, 10);     // 水蘭（後景，長長的帶子）
+blades(22, 3.4, -.85, .45, 2.6, .1, ['#1c5a2a', '#58a83a'], 1.6, 10);
+blades(26, -.9, -1.0, .55, 1.5, .13, ['#8a1f2a', '#ff6a3a'], 1.2, 8); blades(16, -1.1, -.9, .5, 1.9, .1, ['#1f5a26', '#6ab83e'], 1.4, 8);          // 紅色水草
+blades(34, -.3, -.3, .55, .5, .09, ['#226a2a', '#7ed04a'], .7);                // 中景矮草
+blades(260, 0, .5, 3.9, .17, .03, ['#2a7a30', '#8ee05a'], .5, 3);            // 前景草皮
+{ // 闊葉草（像小榕）：長在沉木旁
+  const g = new THREE.PlaneGeometry(1, 1, 4, 6); g.translate(0, .5, 0); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), x = P.getX(i), wv = Math.sin(Math.min(1, y * 1.15) * Math.PI) ** .7; P.setX(i, x * wv * (y < .25 ? .25 + y * 3 : 1)); P.setZ(i, -x * x * .5 + Math.sin(y * 3) * .08); }
+  const tex = ctex(64, 128, (x, w, h) => { x.fillStyle = '#1d5a25'; x.fillRect(0, 0, w, h); const gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(.5, 'rgba(120,200,90,.35)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(190,240,150,.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(w / 2, h); x.lineTo(w / 2, 0); x.stroke(); x.lineWidth = 1; for (let i = 1; i < 9; i++) { x.beginPath(); x.moveTo(w / 2, h - i * 13); x.lineTo(2, h - i * 13 - 16); x.moveTo(w / 2, h - i * 13); x.lineTo(w - 2, h - i * 13 - 16); x.stroke(); } });
+  const im = new THREE.InstancedMesh(g, wet(new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .55 }), { sway: .5, ca: .4 }), 16), d = new THREE.Object3D();
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28 + rnd(.3), x = 1.35 + Math.cos(a) * .22, z = -.15 + Math.sin(a) * .2; d.position.set(x, sandH(x, z) + .1, z); d.scale.set(rnd(.26, .36), rnd(.5, .8), 1); d.rotation.set(rnd(-.5, -.15), -a + Math.PI / 2, 0, 'YXZ'); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } scene.add(im); PLANTS.push([1.35, -.15, .3, .7]); }
+// 水面（從下面往上看）
+const surf = new THREE.Mesh(new THREE.PlaneGeometry(TW * 2, TD * 2), new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uLight: U.uLight }, side: THREE.DoubleSide, transparent: true,
+  vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: `uniform float uTime, uLight; varying vec2 vU; ${CAUSTIC} void main(){ float c = caustic(vU*vec2(2.6,1.2), uTime*.5); float d = smoothstep(0., .9, vU.y); vec3 col = mix(vec3(.55,.9,.95), vec3(.12,.42,.5), d) + c*.9; gl_FragColor = vec4(col*(.25+.75*uLight), .82); }` }));
+surf.rotation.x = Math.PI / 2; surf.position.y = SURF; scene.add(surf);
+// 水面以上是空氣（看得到後面的背板和水位線），換水時水位會降下來
+const AIRM = new THREE.MeshBasicMaterial({ color: '#16282e', fog: false }), airB = new THREE.Mesh(new THREE.PlaneGeometry(TW * 2, 1), AIRM), airL = new THREE.Mesh(new THREE.PlaneGeometry(TD * 2, 1), AIRM), airR = new THREE.Mesh(new THREE.PlaneGeometry(TD * 2, 1), AIRM);
+airB.position.z = -TD + .015; airL.position.x = -TW + .015; airL.rotation.y = Math.PI / 2; airR.position.x = TW - .015; airR.rotation.y = -Math.PI / 2; scene.add(airB, airL, airR);
+const wline = new THREE.Mesh(new THREE.PlaneGeometry(TW * 2, .028), new THREE.MeshBasicMaterial({ color: '#dff6f8', transparent: true, opacity: .55, fog: false })); wline.position.z = TD + .012; wline.renderOrder = 6; scene.add(wline);
+const RAYS = [];
+function setWater(k) { const y = SURF * k, h = TH - y; for (const m of [airB, airL, airR]) { m.scale.y = h; m.position.y = y + h / 2; } wline.position.y = y; surf.position.y = y; for (const r of RAYS) { r.scale.y = k; r.position.y = y / 2; } }
+// 光柱
+{ const m = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uLight: U.uLight }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'uniform float uTime, uLight; varying vec2 vU; varying vec3 vP; void main(){ float x = vU.x*9. + vP.z; float r = sin(x*1.7 + uTime*.35)*.5 + sin(x*3.9 - uTime*.5)*.3 + sin(x*7.3 + uTime*.8)*.2; r = smoothstep(.1, .9, r*.5+.5); float f = pow(vU.y, 1.6) * smoothstep(0., .08, vU.x) * smoothstep(1., .92, vU.x); gl_FragColor = vec4(vec3(.75,1.,.92) * r * f * .16 * uLight, 1.); }' });
+  for (const z of [-.7, -.1, .5]) { const g = new THREE.PlaneGeometry(TW * 2 - .5, SURF); const q = new THREE.Mesh(g, m); q.position.set(0, SURF / 2, z); q.geometry.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, .18, 0, 0, 0)); scene.add(q); RAYS.push(q); } }
+// 氣泡（氣泡石在左後方）、水裡的懸浮小顆粒
+const dotTex = ctex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 20, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.05)'); g.addColorStop(.7, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(32, 32, 31, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(22, 20, 6, 4, -.6, 0, 7); x.fill(); });
+const NB = 70, bubP = new Float32Array(NB * 3), bubS = new Float32Array(NB), bubD = []; const AIR = [-2.2, .25, -.9];
+for (let i = 0; i < NB; i++) bubD.push({ y: rnd(SURF), ph: rnd(6), s: rnd(.03, .075), x0: AIR[0] + rnd(-.06, .06), z0: AIR[2] + rnd(-.05, .05) });
+const bubG = new THREE.BufferGeometry(); bubG.setAttribute('position', new THREE.BufferAttribute(bubP, 3)); bubG.setAttribute('aS', new THREE.BufferAttribute(bubS, 1));
+const bub = new THREE.Points(bubG, new THREE.ShaderMaterial({ uniforms: { uMap: { value: dotTex }, uH: { value: 800 }, uLight: U.uLight }, transparent: true, depthWrite: false,
+  vertexShader: 'attribute float aS; uniform float uH; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = aS * uH / -mv.z; }',
+  fragmentShader: 'uniform sampler2D uMap; uniform float uLight; void main(){ vec4 c = texture2D(uMap, gl_PointCoord); gl_FragColor = vec4(c.rgb*(.4+.6*uLight), c.a); }' })); bub.frustumCulled = false; scene.add(bub);
+{ const b = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .12, 12), new THREE.MeshStandardMaterial({ color: '#5a6a78', roughness: 1 })); b.position.set(AIR[0], sandH(AIR[0], AIR[2]) + .05, AIR[2]); scene.add(b); }
+const NPt = 160, ptP = new Float32Array(NPt * 3), ptV = []; for (let i = 0; i < NPt; i++) { ptP[i * 3] = rnd(-TW, TW); ptP[i * 3 + 1] = rnd(.2, SURF); ptP[i * 3 + 2] = rnd(-TD, TD); ptV.push([rnd(-.02, .02), rnd(-.012, .006), rnd(6)]); }
+const ptG = new THREE.BufferGeometry(); ptG.setAttribute('position', new THREE.BufferAttribute(ptP, 3));
+const pts = new THREE.Points(ptG, new THREE.PointsMaterial({ color: '#cfe8e0', size: .022, transparent: true, opacity: .45, depthWrite: false })); scene.add(pts);
+// 設備：加熱器、過濾器的進出水管、溫度計
+{ const glass = new THREE.MeshStandardMaterial({ color: '#dfe8ea', roughness: .2, transparent: true, opacity: .55 }), blk = new THREE.MeshStandardMaterial({ color: '#15191c', roughness: .6 });
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.3, 12), glass); h.position.set(TW - .28, 1.7, -TD + .14); h.rotation.z = .12; scene.add(h);
+  const hc = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.0, 8), new THREE.MeshStandardMaterial({ color: '#b86a3a', emissive: '#ff5a1a', emissiveIntensity: 0 })); hc.position.copy(h.position); hc.rotation.z = .12; scene.add(hc); U.heater = hc.material;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .22, 12), blk); cap.position.set(TW - .36, 2.42, -TD + .14); cap.rotation.z = .12; scene.add(cap);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 2.6, 10), new THREE.MeshStandardMaterial({ color: '#2a5a3a', roughness: .5, transparent: true, opacity: .8 })); pipe.position.set(-TW + .2, 1.95, -TD + .14); scene.add(pipe);
+  const str = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .4, 10), blk); str.position.set(-TW + .2, .72, -TD + .14); scene.add(str);
+  const out = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.4, 10), pipe.material); out.rotation.z = Math.PI / 2; out.position.set(-TW + .9, SURF - .12, -TD + .14); scene.add(out); }
+
+/* ================= 魚的模型：用程式照真的體型長出來 ================= */
+function bodyProfile(B, t) { // 回傳 [半高, 半寬]（佔身長的比例）
+  let h = B.H * Math.pow(Math.sin(Math.PI * Math.pow(t, B.e1)), B.e2), w = B.W * Math.pow(Math.sin(Math.PI * Math.pow(clamp(t * 1.03, 0, 1), .55)), .8);
+  if (B.disc) h = B.H * Math.pow(Math.sin(Math.PI * Math.pow(t, .62)), .55);
+  const tp = sm(.78, 1, t); h = Math.max(h, B.ped * (t > .5 ? 1 : 0)) * (1 - tp * 0) ; if (t > .82) h = lerp(h, B.ped, sm(.82, 1, t)); if (t > .9) w = Math.max(w, .012);
+  return [Math.max(h, .001), Math.max(w, .001)]; }
+function fishGeo(S) { const B = S.body, L = B.L, M = 22, Rn = 12, pos = [], uv = [], aT = [], aK = [], aF = [], col = [], idx = [], nor = [];
+  const push = (x, y, z, u, v, t, k, f = 0, c = [1, 1, 1, 1], n = [0, 0, 1]) => { pos.push(x, y, z); uv.push(u, v); aT.push(t); aK.push(k); aF.push(f); col.push(...c); nor.push(...n); return pos.length / 3 - 1; };
+  const bellyK = B.flat ? .55 : 1, topK = B.flat ? 1.25 : 1, HM = B.H * 1.02;
+  // 身體：一圈一圈
+  for (let i = 0; i <= M; i++) { const t = i / M, [h, w] = bodyProfile(B, t), x = (.5 - t) * L;
+    for (let j = 0; j <= Rn; j++) { const a = j / Rn * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), y = s * h * L * (s > 0 ? topK : bellyK), z = Math.sign(c) * Math.pow(Math.abs(c), .75) * w * L;
+      push(x, y, z, t, .5 - (y / L) / (HM * 2.5), t, 0, 0, [1, 1, 1, 1], [0, s * w / Math.max(h, .01), c]); } }
+  for (let i = 0; i < M; i++) for (let j = 0; j < Rn; j++) { const a = i * (Rn + 1) + j, b = a + Rn + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const body = { count: idx.length };
+  const hexc = (hx, al) => { const c = new THREE.Color(hx); return [c.r, c.g, c.b, al]; };
+  // 鰭：一片薄薄的（u 沿著長度、v 橫向），kind 1＝背鰭臀鰭，2＝尾鰭，3/4＝胸鰭，5＝腹鰭
+  function fan(base, lenF, hF, spec, kind, K = 10, J = 12) { const c = hexc(spec.col, spec.a), st = pos.length / 3;
+    for (let k = 0; k <= K; k++) { const s = k / K; for (let j = 0; j <= J; j++) { const q = j / J * 2 - 1, fork = spec.fork || 0, len = lenF * L * (fork >= 0 ? 1 - fork * (1 - Math.pow(Math.abs(q), 1.3)) : 1 + fork * Math.pow(Math.abs(q), 2.2)), ang = q * (spec.flow ? 1.05 : .8) * Math.atan2(hF * L / 2, lenF * L) * 1.6;
+        const r = s * len, x = base[0] - Math.cos(ang) * r, y = base[1] + Math.sin(ang) * r + q * B.ped * L * (1 - s) * .9;
+        push(x, y, 0, s, q * .5 + .5, 1 + s * lenF * .9, kind, s, c); } }
+    for (let k = 0; k < K; k++) for (let j = 0; j < J; j++) { const a = st + k * (J + 1) + j, b = a + J + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
+  function ridge(spec, up, kind = 1, K = 14, J = 5) { const c = hexc(spec.col, spec.a), st = pos.length / 3, lean = spec.lean || .6;
+    for (let k = 0; k <= K; k++) { const u = k / K, t = lerp(spec.t0, spec.t1, u), [h] = bodyProfile(B, t), yb = h * L * (up > 0 ? topK : bellyK) * .92 * up, prof = spec.pt ? Math.pow(1 - Math.abs(u - .3) / (u < .3 ? .3 : .7), 1.6) : Math.pow(Math.sin(Math.PI * Math.pow(u, .7)), .6) * (1 - u * .25);
+      for (let j = 0; j <= J; j++) { const v = j / J, hh = spec.h * L * prof * v; push((.5 - t) * L - hh * lean * .5 * (1 + (spec.flow ? v : 0)), yb + hh * up, 0, u, v, t + v * spec.h * lean * .6, kind, v, c); } }
+    for (let k = 0; k < K; k++) for (let j = 0; j < J; j++) { const a = st + k * (J + 1) + j, b = a + J + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
+  function paddle(t, yk, side, len, wid, kind, c, drop = 0) { const st = pos.length / 3, [h, w] = bodyProfile(B, t), K = 5, J = 4, bx = (.5 - t) * L, by = h * L * yk, bz = side * w * L * .8;
+    for (let k = 0; k <= K; k++) { const s = k / K; for (let j = 0; j <= J; j++) { const q = j / J - .5, ww = wid * L * Math.sin(Math.PI * Math.pow(s * .9 + .05, .6)); push(bx - s * len * L * .8, by - s * len * L * (.5 + drop) + q * ww * .4, bz + side * s * len * L * .35 + 0, s, q + .5, t + s * len, kind, s, c); } }
+    for (let k = 0; k < K; k++) for (let j = 0; j < J; j++) { const a = st + k * (J + 1) + j, b = a + J + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
+  fan([(-.5 + .02) * L, 0], S.tail.len, S.tail.h, S.tail, 2);
+  ridge(S.dorsal, 1); ridge(S.anal, -1);
+  if (S.adipose) ridge({ t0: .78, t1: .86, h: .04, col: S.dorsal.col, a: .5 }, 1);
+  const pc = hexc(S.dorsal.col, Math.min(.5, S.dorsal.a * .7));
+  paddle(.27, -.25, 1, .16, .1, 3, pc); paddle(.27, -.25, -1, .16, .1, 4, pc);
+  const pl = S.pelvicLong; paddle(.4, -.9, 1, pl === 2 ? .9 : pl ? .34 : .12, pl ? .03 : .07, 5, hexc(S.anal.col, S.anal.a), pl ? 1.2 : .3); paddle(.4, -.9, -1, pl === 2 ? .9 : pl ? .34 : .12, pl ? .03 : .07, 5, hexc(S.anal.col, S.anal.a), pl ? 1.2 : .3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('aK', new THREE.Float32BufferAttribute(aK, 1)); g.setAttribute('aF', new THREE.Float32BufferAttribute(aF, 1)); g.setAttribute('aC', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx); g.computeVertexNormals(); g.addGroup(0, body.count, 0); g.addGroup(body.count, idx.length - body.count, 1); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), L * 1.6); return g; }
+
+// 魚身上的顏色：畫一張側面圖（左邊是頭），兩邊對稱貼上去
+function paintFish(sp, v) { const W = 256, H = 128; const glow = document.createElement('canvas'); glow.width = 64; glow.height = 32; const gx = glow.getContext('2d'); gx.fillStyle = '#000'; gx.fillRect(0, 0, 64, 32);
+  const tex = ctex(W, H, (x) => { const mid = H / 2, grad = (stops) => { const g = x.createLinearGradient(0, 0, 0, H); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+    const scales = (a = .1, s = 7) => { x.strokeStyle = `rgba(0,0,0,${a})`; x.lineWidth = 1; for (let yy = 0; yy < H; yy += s) for (let xx = (yy / s % 2) * s / 2 + 40; xx < W; xx += s) { x.beginPath(); x.arc(xx, yy, s * .55, -1.2, 1.2); x.stroke(); } };
+    const eye = (ex, ey, r, ring = '#e8e4d0') => { x.fillStyle = ring; x.beginPath(); x.arc(ex, ey, r, 0, 7); x.fill(); x.fillStyle = '#0a0a0c'; x.beginPath(); x.arc(ex + r * .08, ey, r * .62, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(ex - r * .2, ey - r * .25, r * .2, 0, 7); x.fill(); };
+    const gill = (gxp) => { x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 2; x.beginPath(); x.arc(gxp - 16, mid, 22, -1.0, 1.0); x.stroke(); };
+    if (sp === 'neon') { grad([[0, '#3a4a30'], [.36, '#5a6a48'], [.5, '#c8d4d0'], [1, '#f2f4f0']]); x.fillStyle = '#d8262a'; x.beginPath(); x.moveTo(118, mid + 2); x.quadraticCurveTo(190, mid - 4, 256, mid - 6); x.lineTo(256, mid + 26); x.quadraticCurveTo(180, mid + 30, 118, mid + 14); x.fill();
+      const st = x.createLinearGradient(20, 0, 200, 0); st.addColorStop(0, '#2ad8e8'); st.addColorStop(.5, '#38e8f8'); st.addColorStop(1, '#2a6af0'); x.fillStyle = st; x.beginPath(); x.moveTo(26, mid - 12); x.quadraticCurveTo(110, mid - 20, 190, mid - 9); x.lineTo(186, mid - 2); x.quadraticCurveTo(110, mid - 8, 28, mid - 3); x.fill();
+      gx.fillStyle = '#fff'; gx.beginPath(); gx.moveTo(7, 13); gx.quadraticCurveTo(28, 10, 47, 13.5); gx.lineTo(46, 15.5); gx.quadraticCurveTo(28, 14, 7, 15.5); gx.fill(); eye(30, mid - 5, 11, '#bfe8f0'); gill(56); }
+    else if (sp === 'danio') { grad([[0, '#5a5a34'], [.3, '#b8a850'], [.55, '#e8dca0'], [1, '#f4f0e0']]); x.fillStyle = '#26347a'; for (let i = 0; i < 5; i++) { x.fillRect(46, mid - 30 + i * 13, 210, 6.5); } eye(26, mid - 4, 9, '#e8d890'); gill(50); }
+    else if (sp === 'guppy') { const pal = [['#8a8a70', '#e8562a'], ['#7a8898', '#2a6ae8'], ['#909060', '#f0c020'], ['#606878', '#c02ad0']][v % 4]; grad([[0, '#5a5a48'], [.4, pal[0]], [1, '#e8e4d8']]); const g = x.createLinearGradient(110, 0, 256, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, pal[1]); x.fillStyle = g; x.fillRect(110, 0, 146, H); x.fillStyle = 'rgba(10,10,20,.75)'; x.beginPath(); x.arc(150, mid - 8, 7, 0, 7); x.fill(); scales(.08, 6); eye(28, mid - 5, 10); gill(54); }
+    else if (sp === 'cory') { grad([[0, '#6a5a3c'], [.45, '#c8b488'], [.7, '#f0e4c8'], [1, '#f8f0e0']]); x.fillStyle = 'rgba(40,32,20,.75)'; for (let i = 0; i < 120; i++) { const xx = rnd(40, 250), yy = rnd(8, mid + 16); x.beginPath(); x.arc(xx, yy, rnd(1.5, 3.2), 0, 7); x.fill(); } x.fillStyle = 'rgba(30,24,16,.6)'; x.fillRect(18, mid - 30, 14, 44); eye(34, mid - 14, 10, '#d8c890'); x.strokeStyle = '#8a7a58'; x.lineWidth = 3; x.beginPath(); x.moveTo(6, mid + 14); x.lineTo(0, mid + 30); x.stroke(); }
+    else if (sp === 'betta') { const c = [['#1a2a8a', '#2a5af0', '#7a1a2a'], ['#8a1418', '#e8262a', '#2a1a5a'], ['#e8e4f0', '#b8d0f8', '#f090b0']][v % 3]; grad([[0, c[0]], [.5, c[1]], [1, c[0]]]); x.fillStyle = c[2]; x.globalAlpha = .55; x.fillRect(0, 0, 70, H); x.globalAlpha = 1; scales(.22, 8); x.fillStyle = 'rgba(160,220,255,.25)'; for (let i = 0; i < 60; i++) { x.beginPath(); x.arc(rnd(70, 250), rnd(H), 2, 0, 7); x.fill(); } eye(30, mid - 6, 9, '#202028'); gill(58); }
+    else if (sp === 'angel') { grad([[0, '#8a9098'], [.3, '#d0d6da'], [.7, '#eef0ee'], [1, '#d8dcd8']]); x.fillStyle = 'rgba(24,26,30,.88)'; for (const [bx, bw] of [[38, 9], [100, 16], [176, 18], [240, 12]]) { x.beginPath(); x.moveTo(bx, 0); x.quadraticCurveTo(bx + bw * 1.2, mid, bx, H); x.lineTo(bx + bw, H); x.quadraticCurveTo(bx + bw * 2.2, mid, bx + bw, 0); x.fill(); } scales(.07, 9); x.fillStyle = 'rgba(240,200,80,.35)'; x.fillRect(0, 0, W, 22); eye(34, mid - 6, 9, '#c83a2a'); }
+    else if (sp === 'gold') { if (v % 2) { grad([[0, '#f0f0ec'], [1, '#fffdf8']]); x.fillStyle = '#f07a1a'; for (const [a, b, r] of [[60, 30, 46], [150, 90, 40], [220, 40, 36], [20, 80, 26]]) { x.beginPath(); x.ellipse(a, b, r, r * .7, .4, 0, 7); x.fill(); } } else grad([[0, '#e86a10'], [.45, '#f89a2a'], [.8, '#fcc870'], [1, '#fde8c0']]); scales(.2, 11); x.fillStyle = 'rgba(255,255,255,.12)'; for (let yy = 4; yy < H; yy += 11) for (let xx = 44; xx < W; xx += 11) x.fillRect(xx, yy, 3, 2); eye(30, mid - 8, 10, '#f0d8a0'); gill(66); x.strokeStyle = 'rgba(120,40,0,.4)'; x.lineWidth = 2; x.beginPath(); x.moveTo(2, mid + 4); x.lineTo(14, mid + 6); x.stroke(); } });
+  const gt = new THREE.CanvasTexture(glow); return [tex, gt]; }
+
+const FISHV = `attribute float aT, aK, aF; attribute vec4 aC; uniform float uPh, uAmp, uBend, uTime, uL, uSeed; varying vec2 vU; varying vec3 vN, vW; varying vec4 vC; varying float vK;
+void main(){ vec3 p = position; float t = aT; float env = .05 + t*t*.75; if (aK > 1.5 && aK < 2.5) env *= 1.25;
+  p.z += (sin(uPh - t*4.6) * uAmp * env + uBend * (t - .22) * abs(t - .22) * 1.4) * uL;
+  if (aK > 2.5 && aK < 4.5) { float s = aK < 3.5 ? 1. : -1.; p.z += s * aF * (.05 + .1*(.5 + .5*sin(uTime*7. + uSeed + s))) * uL * 1.2; p.y += aF * sin(uTime*7. + uSeed)*.02*uL; }
+  if (aK > .5 && aK < 2.5) p.z += sin(uTime*2.2 + uSeed + aF*3. + t*5.) * aF * aF * .035 * uL;   /* 鰭的邊邊飄動 */
+  vec3 n = normal; vU = uv; vC = aC; vK = aK; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const FISHF = `uniform sampler2D uMap, uGlow; uniform float uTime, uLight, uSick, uFogD, uDead; uniform vec3 uFogC, uGlowC, uTip; uniform float uPat; varying vec2 vU; varying vec3 vN, vW; varying vec4 vC; varying float vK; ${CAUSTIC}
+float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){ vec3 V = normalize(cameraPosition - vW); vec3 col; float a = 1.; float ca = caustic(vW.xz*.32 + vW.y*.07, uTime*.55);
+  if (vK < .5) { vec3 N = normalize(vN); vec4 tx = texture2D(uMap, vU); float top = clamp(N.y*.5 + .55, 0., 1.); col = tx.rgb * (.32 + .9*top);
+    float spec = pow(max(dot(N, normalize(vec3(.15,.85,.45) + V)), 0.), 26.); float fres = pow(1. - max(dot(N, V), 0.), 3.); col += (spec*.42 + fres*.14) * vec3(.95,1.,1.);
+    col += ca * max(N.y, 0.) * .3; col *= (.18 + .82*uLight); col += texture2D(uGlow, vU).r * uGlowC * (.5 + .7*uLight);
+    if (uSick > .01) { vec2 g = floor(vU*vec2(46., 24.)); float d = length(fract(vU*vec2(46., 24.)) - .5); if (hsh(g) > 1. - uSick*.22 && d < .3) col = mix(col, vec3(.96), .9); }
+  } else { float rays = .5 + .5*sin(vU.y*90.); rays = .55 + .45*rays; float s = vU.x; vec3 base = vC.rgb; if (uPat > .5) { base = mix(base, uTip, smoothstep(.25, .95, s)); vec2 gq = vec2(s*16., vU.y*20.); float sp = hsh(floor(gq)); float dd = length(fract(gq) - .5); if (uPat > 1.5 && sp > .6) base *= mix(.3, 1., smoothstep(.25, .48, dd)); }
+    col = base * (.78 + .22*rays) * (.35 + .65*uLight) + ca*.12*uLight; a = vC.a * (.72 + .28*rays) * smoothstep(1., .9, s + hsh(floor(vec2(vU.y*40., 3.)))*.08); if (vK > 2.5) a *= .8; }
+  col = mix(col, vec3(dot(col, vec3(.33))) * 1.1, uDead*.7);
+  float fd = length(cameraPosition - vW); col = mix(col, uFogC*(.25 + .75*uLight), 1. - exp(-fd*fd*uFogD*uFogD)); gl_FragColor = vec4(col, a); }`;
+const GEO = {}, TEX = {};
+function makeFishMesh(f) { const S = SP[f.sp]; GEO[f.sp] = GEO[f.sp] || fishGeo(S); const k = f.sp + (f.v || 0); TEX[k] = TEX[k] || paintFish(f.sp, f.v || 0);
+  const tipc = { guppy: ['#f8c020', '#10e0f0', '#f06010', '#f8d0f0'][(f.v || 0) % 4], betta: ['#8a1a3a', '#3a1a6a', '#f0a0c0'][(f.v || 0) % 3] }[f.sp] || '#ffffff';
+  const un = { uMap: { value: TEX[k][0] }, uGlow: { value: TEX[k][1] }, uGlowC: { value: new THREE.Color(f.sp === 'neon' ? '#30d8ff' : '#000') }, uPh: { value: rnd(6) }, uAmp: { value: .1 }, uBend: { value: 0 }, uL: { value: S.body.L }, uSeed: { value: rnd(20) }, uSick: { value: 0 }, uDead: { value: 0 }, uTip: { value: new THREE.Color(tipc) }, uPat: { value: f.sp === 'guppy' ? 2 : f.sp === 'betta' ? 1 : S.tail.spots ? 2 : 0 }, uTime: U.uTime, uLight: U.uLight, uFogC: U.uFogC, uFogD: U.uFogD };
+  const mb = new THREE.ShaderMaterial({ uniforms: un, vertexShader: FISHV, fragmentShader: FISHF }), mf = new THREE.ShaderMaterial({ uniforms: un, vertexShader: FISHV, fragmentShader: FISHF, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(GEO[f.sp], [mb, mf]); m.userData.un = un;
+  // 孔雀魚、鬥魚每隻顏色不同：把鰭的底色換掉
+  if (f.sp === 'guppy' || f.sp === 'betta' || f.sp === 'gold') { const g = GEO[f.sp].clone(), c = g.attributes.aC, K = g.attributes.aK, base = new THREE.Color({ guppy: ['#e84a2a', '#2a5ae8', '#f0b020', '#b02ad0'], betta: ['#2a4ad8', '#d82a30', '#e8e0f4'], gold: ['#f08a2a', '#fff4ea'] }[f.sp][(f.v || 0) % (S.vars || 1)]);
+    for (let i = 0; i < c.count; i++) if (K.getX(i) > .5 && (f.sp !== 'guppy' || K.getX(i) < 2.5 && c.getW(i) > .7)) c.setXYZ(i, base.r, base.g, base.b); m.geometry = g; }
+  return m; }
+
+/* ================= 魚怎麼游 ================= */
+const FISH = [];   // { d 存檔資料, m 模型, p, v, tgt, ... }
+function spawn(d, fresh) { const S = SP[d.sp], m = makeFishMesh(d); scene.add(m);
+  const o = { d, m, S, p: new THREE.Vector3(rnd(-TW + .5, TW - .5), fresh ? SURF - .3 : rnd(S.zone[0], S.zone[1]), rnd(-TD + .3, TD - .3)), v: new THREE.Vector3(rnd(-.2, .2), 0, rnd(-.05, .05)), tgt: new THREE.Vector3(), tT: 0, yaw: rnd(6), pitch: 0, spd: 0, burst: 0, idle: 0, act: '', actT: rnd(5, 20), seed: rnd(100), fear: 0 };
+  o.tgt.copy(o.p); FISH.push(o); return o; }
+function despawn(o) { scene.remove(o.m); o.m.material.forEach(x => x.dispose()); FISH.splice(FISH.indexOf(o), 1); }
+const FOOD = [];   // 飼料 { p, vy, state, t, m }
+const foodG = new THREE.CircleGeometry(.022, 6), foodM = new THREE.MeshBasicMaterial({ color: '#b8742a', side: THREE.DoubleSide });
+function dropFood(x, z) { for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(foodG, foodM.clone()); m.material.color.setHSL(rnd(.05, .1), .6, rnd(.3, .5)); const f = { p: new THREE.Vector3(clamp(x + rnd(-.25, .25), -TW + .1, TW - .1), SURF - .01, clamp(z + rnd(-.2, .2), -TD + .1, TD - .1)), t: 0, fl: rnd(1.5, 5), ph: rnd(6), m, st: 0 }; m.rotation.x = Math.PI / 2; scene.add(m); FOOD.push(f); } }
+const _v = new THREE.Vector3(), _d = new THREE.Vector3();
+let night = false, tapAt = null;
+function tickFish(dt, t) {
+  for (const f of FOOD) { f.t += dt; if (f.st === 0 && f.t > f.fl) f.st = 1; if (f.st === 1) { f.p.y -= .13 * dt; f.p.x += Math.sin(t * 2 + f.ph) * .05 * dt; f.m.rotation.x = Math.PI / 2 + Math.sin(t * 3 + f.ph) * .8; f.m.rotation.z += dt; const fl = sandH(f.p.x, f.p.z) + .02; if (f.p.y <= fl) { f.p.y = fl; f.st = 2; f.t = 0; f.m.rotation.x = Math.PI / 2; } } else if (f.st === 0) { f.p.x += Math.sin(t + f.ph) * .01 * dt; } if (f.st === 2 && f.t > 240) { f.gone = 1; T.rot++; } f.m.position.copy(f.p); }
+  for (let i = FOOD.length - 1; i >= 0; i--) if (FOOD[i].gone) { scene.remove(FOOD[i].m); FOOD.splice(i, 1); }
+  const N = FISH.length;
+  for (let i = 0; i < N; i++) { const o = FISH[i], S = o.S, d = o.d, un = o.m.userData.un, sc = .55 + .45 * d.size; o.m.scale.setScalar(sc);
+    if (window.__freeze && o.fix) { o.p.set(...o.fix); un.uPh.value += dt * 4; un.uAmp.value = .1; un.uBend.value = 0; o.m.position.copy(o.p); o.m.rotation.set(0, o.fixYaw || 0, 0); continue; }
+    if (d.dead) { // 死掉：翻肚浮到水面
+      o.p.y += (SURF - .06 - o.p.y) * Math.min(1, dt * .4); o.roll = lerp(o.roll || 0, Math.PI * .5, Math.min(1, dt)); un.uAmp.value = 0; un.uDead.value = Math.min(1, un.uDead.value + dt * .3); o.m.position.copy(o.p); o.m.rotation.set(o.roll, o.yaw, 0, 'YZX'); continue; }
+    const sick = d.sick ? 1 : 0, hungry = d.hunger > .12; o.fear = Math.max(0, o.fear - dt * .5); o.burst = Math.max(0, o.burst - dt);
+    // 目標點：平常在自己那一層閒晃
+    o.tT -= dt; o.actT -= dt; const zone = night ? [Math.max(.25, S.zone[0] * .5), Math.max(.6, S.zone[0] + .3)] : S.zone;
+    if (o.tT <= 0) { o.tT = rnd(2.5, 7) / (S.calm ? 1 : 1.8); o.tgt.set(rnd(-TW + .35, TW - .35), rnd(zone[0], Math.min(zone[1], SURF - .15)), rnd(-TD + .25, TD - .25)); o.idle = !night && Math.random() < (S.calm ? .3 : .08) ? rnd(1, 3) : 0; if (night) o.idle = rnd(3, 8);
+      if (sick) o.tgt.y = rnd(.3, .7); }
+    // 特別的動作：鼠魚、鬥魚上去吸氣；鼠魚翻沙
+    if (o.actT <= 0 && !night) { o.actT = rnd(18, 50); if (d.sp === 'cory' && Math.random() < .5) { o.act = 'air'; } else if (d.sp === 'betta') o.act = 'air'; else if (d.sp === 'gold' || d.sp === 'cory') { o.act = 'dig'; o.actD = rnd(2, 5); o.tgt.set(clamp(o.p.x + rnd(-.6, .6), -TW + .3, TW - .3), .2, clamp(o.p.z + rnd(-.3, .3), -TD + .3, TD - .3)); } }
+    if (o.act === 'air') { o.tgt.set(o.p.x, SURF - .04, o.p.z); o.idle = 0; o.tT = 1; if (o.p.y > SURF - .12) { o.act = ''; o.tT = 0; if (d.sp === 'cory') o.burst = .8; } }
+    if (o.act === 'dig') { o.actD -= dt; o.idle = 0; if (o.actD <= 0) o.act = ''; }
+    _d.copy(o.tgt).sub(o.p); let want = S.speed * (o.idle > 0 ? .08 : 1) * (sick ? .45 : 1) * (night ? .35 : 1);
+    if (o.idle > 0) o.idle -= dt;
+    // 成群：跟同種的靠在一起、方向一致、不要撞在一起
+    if (S.school > 1) { let cx = 0, cy = 0, cz = 0, ax = 0, ay = 0, az = 0, n = 0; for (let j = 0; j < N; j++) { const q = FISH[j]; if (q === o || q.d.sp !== d.sp || q.d.dead) continue; const dx = q.p.x - o.p.x, dy = q.p.y - o.p.y, dz = q.p.z - o.p.z, r2 = dx * dx + dy * dy + dz * dz; if (r2 > 2.6) continue; n++; cx += dx; cy += dy; cz += dz; ax += q.v.x; ay += q.v.y; az += q.v.z; if (r2 < .05) { _d.x -= dx / (r2 + .01) * .04; _d.y -= dy / (r2 + .01) * .04; _d.z -= dz / (r2 + .01) * .04; } }
+      if (n) { const k = (d.sp === 'neon' ? 1.1 : .6) * (1 + o.fear * 2); _d.x += cx / n * k + ax / n * 1.2; _d.y += cy / n * k + ay / n; _d.z += cz / n * k + az / n * 1.2; } }
+    // 飼料：餓的魚會去搶
+    if (hungry && FOOD.length && !night) { let best = null, bd = 1e9; for (const fd of FOOD) { if (fd.gone) continue; if (S.bottom ? fd.st < 1 && fd.p.y > 1 : false) continue; const dd = fd.p.distanceToSquared(o.p) * (S.bottom && fd.st === 2 ? .3 : 1); if (dd < bd) { bd = dd; best = fd; } }
+      if (best) { _d.copy(best.p).sub(o.p); want = S.speed * 2.2; o.idle = 0; if (bd < (.06 * sc + .03) ** 2 * 4) { best.gone = 1; d.hunger = Math.max(0, d.hunger - .16 / (S.bio ** .5)); un.uAmp.value = .5; } } }
+    // 被嚇到（敲玻璃）：往反方向衝、躲到水草後面
+    if (o.fear > 0 && tapAt) { _v.copy(o.p).sub(tapAt); _v.y *= .3; _d.addScaledVector(_v.normalize(), 3 * o.fear); want = S.speed * (1.5 + 2.5 * o.fear); o.idle = 0; }
+    // 鬥魚追另一隻公鬥魚；神仙魚追日光燈
+    if (d.sp === 'betta' || (d.sp === 'angel' && d.size > .7)) { const prey = d.sp === 'betta' ? 'betta' : 'neon'; for (let j = 0; j < N; j++) { const q = FISH[j]; if (q === o || q.d.sp !== prey || q.d.dead) continue; const r2 = q.p.distanceToSquared(o.p); if (r2 < (d.sp === 'betta' ? 9 : .5)) { _d.copy(q.p).sub(o.p); want = S.speed * (d.sp === 'betta' ? 2.6 : 1.8); o.idle = 0; if (r2 < .6) q.fear = Math.max(q.fear, .6), q.fearFrom = o; break; } } }
+    if (o.fearFrom && o.fear > 0 && !tapAt) { _v.copy(o.p).sub(o.fearFrom.p); _d.addScaledVector(_v.normalize(), 2); want = S.speed * 2.5; }
+    // 不要撞牆、石頭；不要游出水面
+    const mg = .32; if (o.p.x > TW - mg) _d.x -= (o.p.x - TW + mg) * 9; if (o.p.x < -TW + mg) _d.x += (-TW + mg - o.p.x) * 9; if (o.p.z > TD - mg * .7) _d.z -= (o.p.z - TD + mg * .7) * 9; if (o.p.z < -TD + mg * .7) _d.z += (-TD + mg * .7 - o.p.z) * 9;
+    const fl = sandH(o.p.x, o.p.z) + .07 * sc + S.body.H * S.body.L; if (o.p.y < fl + .1) _d.y += (fl + .1 - o.p.y) * 8; if (o.p.y > SURF - .1) _d.y -= (o.p.y - SURF + .1) * 12;
+    for (const ob of OBST) { const dx = o.p.x - ob[0], dy = o.p.y - ob[1], dz = o.p.z - ob[2], r = Math.sqrt(dx * dx + dy * dy + dz * dz), R0 = ob[3] + .18; if (r < R0) { const k = (R0 - r) / r * 6; _d.x += dx * k; _d.y += dy * k; _d.z += dz * k; } }
+    // 轉向：魚只能慢慢轉彎，不會倒退、不會直上直下
+    const dl = _d.length() || 1; _d.multiplyScalar(1 / dl); _d.y = clamp(_d.y, -.5, .5);
+    if (dl < .12 && !o.act) want *= .2;
+    const wantYaw = Math.atan2(-_d.z, _d.x); let dy = wantYaw - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const tr = (S.calm ? 2.2 : 3.6) * (1 + o.fear * 2 + (want > S.speed * 1.5 ? 1 : 0)); const turn = clamp(dy, -tr * dt, tr * dt); o.yaw += turn;
+    o.pitch += (clamp(Math.asin(_d.y), -.5, .5) * (d.sp === 'angel' || d.sp === 'betta' ? .45 : 1) * (o.act === 'dig' ? 0 : 1) + (o.act === 'dig' ? -.5 : 0) - o.pitch) * Math.min(1, dt * 2.5);
+    // 速度：一下一下擺尾前進（擺一下衝一下、滑行）
+    const facing = Math.max(0, Math.cos(dy)); o.spd += (want * (.35 + .65 * facing) - o.spd) * Math.min(1, dt * (o.fear > 0 || o.burst > 0 ? 5 : 1.6)); if (o.burst > 0) o.spd = Math.max(o.spd, S.speed * 3);
+    const pulse = S.calm ? .75 + .35 * Math.sin(un.uPh.value * .5) : 1, sp = o.spd * pulse;
+    o.v.set(Math.cos(o.yaw) * Math.cos(o.pitch), Math.sin(o.pitch), -Math.sin(o.yaw) * Math.cos(o.pitch)).multiplyScalar(sp);
+    o.p.addScaledVector(o.v, dt); if (o.act === 'dig') o.p.y = Math.max(fl - .02, o.p.y - dt * .2); o.p.y += Math.sin(t * .9 + o.seed) * .012 * dt * (o.spd < .08 ? 3 : 1);
+    o.p.x = clamp(o.p.x, -TW + .08, TW - .08); o.p.z = clamp(o.p.z, -TD + .08, TD - .08); o.p.y = clamp(o.p.y, .12, SURF - .02);
+    // 身體擺動：游越快擺越快越大，轉彎時身體會彎
+    const rel = o.spd / S.speed; un.uPh.value += dt * (3.2 + rel * (S.calm ? 6 : 9) + (d.sp === 'gold' ? 1.5 : 0)); un.uAmp.value += ((.07 + rel * .16 + (d.sp === 'gold' ? .08 : 0) + (o.act === 'dig' ? .1 : 0)) * (sick ? .6 : 1) - un.uAmp.value) * Math.min(1, dt * 4); un.uBend.value += (clamp(turn / dt * .09, -.5, .5) - un.uBend.value) * Math.min(1, dt * 5); un.uSick.value = sick ? clamp((.6 - d.health) * 3, .3, 1) : 0;
+    o.m.position.copy(o.p); o.m.rotation.set(0, o.yaw, o.pitch + (sick ? Math.sin(t * .5 + o.seed) * .15 : 0), 'YZX'); }
+  if (tapAt && (tapAt.t -= dt) <= 0) tapAt = null; }
+
+/* ================= 青苔（長在前玻璃上，可以擦掉）================= */
+const AW = 256, AH = 128, algC = document.createElement('canvas'); algC.width = AW; algC.height = AH; const algX = algC.getContext('2d'), algT = new THREE.CanvasTexture(algC); algT.colorSpace = THREE.SRGBColorSpace;
+const algM = new THREE.Mesh(new THREE.PlaneGeometry(TW * 2, SURF), new THREE.MeshBasicMaterial({ map: algT, transparent: true, depthWrite: false, fog: false })); algM.position.set(0, SURF / 2, TD + .01); algM.renderOrder = 5; scene.add(algM);
+let wiped = [];   // 擦過的地方（青苔長回來時會慢慢補上）
+function drawAlgae() { algX.clearRect(0, 0, AW, AH); const a = T.algae; if (a < .02) { algT.needsUpdate = true; return; } const im = algX.createImageData(AW, AH), d = im.data;
+  for (let y = 0; y < AH; y++) for (let x = 0; x < AW; x++) { const n = fbm(x / 30 + 4, y / 22 + 9) * .6 + fbm(x / 7, y / 7) * .4, edge = 1 - Math.min(1, Math.min(x, AW - x, y * 2.5, (AH - y) * 1.1) / 60), v = clamp((n + edge * .7 - (1.25 - a * .95)) * 2.6, 0, 1), sp = fbm(x / 2.2, y / 2.2), o = (y * AW + x) * 4; d[o] = 34 + sp * 30; d[o + 1] = 78 + n * 50; d[o + 2] = 26; d[o + 3] = v * (70 + sp * 80) * Math.min(1, a * 1.5); }
+  algX.putImageData(im, 0, 0); algX.globalCompositeOperation = 'destination-out'; for (const [x, y] of wiped) { algX.beginPath(); algX.arc(x, y, 12, 0, 7); algX.fill(); } algX.globalCompositeOperation = 'source-over'; algT.needsUpdate = true; }
+function wipeAt(u, v) { const x = u * AW, y = (1 - v) * AH; wiped.push([x, y]); algX.globalCompositeOperation = 'destination-out'; algX.beginPath(); algX.arc(x, y, 12, 0, 7); algX.fill(); algX.globalCompositeOperation = 'source-over'; algT.needsUpdate = true; }
+
+/* ================= 鏡頭、每一格 ================= */
+let CW = 1, CH = 1, par = [0, 0], parT = [0, 0], waterK = 1;
+function resize() { CW = innerWidth; CH = innerHeight; R.setSize(CW, CH, false); cam.aspect = CW / CH; cam.updateProjectionMatrix(); bub.material.uniforms.uH.value = CH * R.getPixelRatio() * 1.6; }
+addEventListener('resize', resize);
+function updCam(dt) { par[0] += (parT[0] - par[0]) * Math.min(1, dt * 3); par[1] += (parT[1] - par[1]) * Math.min(1, dt * 3);
+  const th = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), dist = Math.max((TH / 2 + .42) / th, (TW + .2) / (th * cam.aspect)) + TD;
+  cam.position.set(par[0] * .5, TH / 2 + .1 + par[1] * .25, dist); cam.lookAt(par[0] * .12, TH / 2 + .04, 0); }
+let lightK = 1;
+function updLight(dt) { const on = lightOn(); night = !on; lightK += ((on ? 1 : .13) - lightK) * Math.min(1, dt * 1.2); U.uLight.value = lightK; sun.intensity = 1.6 * lightK; hemi.intensity = .25 + .85 * lightK; FOGC.set('#1d5868').multiplyScalar(.2 + .8 * lightK); scene.background.set('#061318'); AIRM.color.set('#16282e').multiplyScalar(.35 + .65 * lightK); for (const k of ['wall', 'cab']) if (U[k]) U[k].color.setScalar(.45 + .55 * lightK); for (const k of ['side1', 'side-1', 'sandFront']) if (U[k]) U[k].color.setScalar(.2 + .8 * lightK); if (U.heater) U.heater.emissiveIntensity = T.heatOn && T.temp < T.heatSet - .2 ? .9 : 0; }
+function tickBubbles(dt, t) { const on = T.filtOn; for (let i = 0; i < NB; i++) { const b = bubD[i]; b.y += dt * (.9 + b.s * 9); if (b.y > SURF * waterK) { b.y = on ? .25 : -9; b.x0 = AIR[0] + rnd(-.06, .06); } bubP[i * 3] = b.x0 + Math.sin(t * 3 + b.ph + b.y * 2) * .05 * (b.y / SURF + .3); bubP[i * 3 + 1] = b.y; bubP[i * 3 + 2] = b.z0 + Math.cos(t * 2.3 + b.ph) * .04; bubS[i] = b.s * (.7 + b.y / SURF * .6); } bubG.attributes.position.needsUpdate = true; bubG.attributes.aS.needsUpdate = true;
+  for (let i = 0; i < NPt; i++) { const v = ptV[i]; ptP[i * 3] += (v[0] + Math.sin(t * .3 + v[2]) * .01 + (on ? .012 : 0)) * dt; ptP[i * 3 + 1] += v[1] * dt; if (ptP[i * 3] > TW) ptP[i * 3] = -TW; if (ptP[i * 3] < -TW) ptP[i * 3] = TW; if (ptP[i * 3 + 1] < .15) ptP[i * 3 + 1] = SURF - .05; if (ptP[i * 3 + 1] > SURF) ptP[i * 3 + 1] = .2; } ptG.attributes.position.needsUpdate = true; }
+let simAcc = 0, last = performance.now(), tSec = 0;
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; tSec += dt; U.uTime.value = tSec;
+  updLight(dt); updCam(dt); tickFish(dt, tSec); tickBubbles(dt, tSec);
+  setWater(waterK);
+  simAcc += dt; if (simAcc > 60) { simAcc = 0; catchUp(); hud(); save(); }
+  R.render(scene, cam); requestAnimationFrame(loop); }
+// 現實過了多久，水質就算多久（離開遊戲的時間也算，最多補 14 天）
+function catchUp() { const now = Date.now(); T.simAt = T.simAt || T.at; let h = Math.floor((now - T.simAt) / 3.6e6); if (h <= 0) return 0; h = Math.min(h, 24 * 14); const before = T.fish.filter(f => !f.dead).length; if (now - T.simAt > 24 * 14 * 3.6e6) T.simAt = now - h * 3.6e6; simHour(h); syncFish(); if (h >= 3) drawAlgae(); return h; }
+function syncFish() { for (const o of [...FISH]) if (!T.fish.includes(o.d)) despawn(o); for (const d of T.fish) if (!FISH.find(o => o.d === d)) spawn(d); }
+
+/* ================= 畫面上的字：現在該做什麼 ================= */
+function advice() { const live = T.fish.filter(f => !f.dead), dead = T.fish.filter(f => f.dead).length, hungry = live.filter(f => f.hunger > .35).length;
+  if (dead) return ['有魚死了，點牠撈起來（不撈會讓水更髒）', 2];
+  if (!live.length) return ['這是新缸。按「🐟 魚」先放 3～5 隻好養的（斑馬魚、孔雀魚）開始養水', 1];
+  if (T.nh3 > 1 || T.no2 > 1) return ['水很毒了，快按「💧 換水」換 50%', 2];
+  if (T.nh3 > .3 || T.no2 > .3) return ['水裡的毒素偏高，換 30% 的水，這幾天少餵一點', 1];
+  if (live.some(f => f.sick)) return ['有魚生病了（身上有白點、游得慢），點牠看原因', 2];
+  if (hungry > live.length / 2) return ['魚餓了，按「🍽 餵飼料」再點水面', 1];
+  if (T.no3 > 40) return ['硝酸鹽累積太多了，換 30% 的水', 1];
+  if (T.clog > .7) return ['過濾器塞住了，到「⚙ 設備」用缸裡的水洗一下', 1];
+  if (T.algae > .55) return ['玻璃長青苔了，按「🧽 擦玻璃」擦掉', 0];
+  if (T.A < .25 && live.length) return ['還在養水（硝化菌還不夠），每天測水，先不要加太多魚', 0];
+  return ['', 0]; }
+function hud() { $('hT').textContent = `🌡 ${T.temp.toFixed(1)}°C`; $('hD').textContent = `第 ${Math.floor((Date.now() - T.born) / 8.64e7) + 1} 天`; $('hL').textContent = lightOn() ? '☀ 開燈' : '🌙 關燈';
+  const [a, lv] = advice(); $('adv').style.display = a ? '' : 'none'; $('adv').textContent = a; $('adv').style.background = lv === 2 ? 'rgba(170,50,36,.85)' : lv === 1 ? 'rgba(160,110,20,.85)' : 'rgba(8,22,30,.62)'; }
+
+/* ================= 操作 ================= */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let mode = '', drag = null;
+function setMode(m, txt) { mode = m; $('mode').style.display = m ? 'flex' : 'none'; $('modeT').textContent = txt || ''; $('bFeed').classList.toggle('on', m === 'feed'); $('bWipe').classList.toggle('on', m === 'wipe'); if (m) Kit.back.open(endMode); }
+function endMode() { if (mode === 'wipe') { const cells = new Set(wiped.map(([x, y]) => Math.floor(x / 16) + ',' + Math.floor(y / 16))); T.algae = Math.max(0, T.algae * (1 - Math.min(1, cells.size / (AW / 16 * AH / 16 * .8)))); wiped = []; drawAlgae(); save(); hud(); } mode = ''; $('mode').style.display = 'none'; $('bFeed').classList.remove('on'); $('bWipe').classList.remove('on'); }
+$('modeX').onclick = () => { Kit.back.close(endMode); endMode(); };
+function pick(e) { ndc.set(e.clientX / CW * 2 - 1, -(e.clientY / CH) * 2 + 1); ray.setFromCamera(ndc, cam); return ray; }
+function hitPlaneZ(z) { const o = ray.ray.origin, d = ray.ray.direction, k = (z - o.z) / d.z; return new THREE.Vector3(o.x + d.x * k, o.y + d.y * k, z); }
+function fishAt() { let best = null, bd = 1e9; for (const o of FISH) { _v.copy(o.p).sub(ray.ray.origin); const along = _v.dot(ray.ray.direction), d2 = _v.lengthSq() - along * along, r = Math.max(.16, o.S.body.L * .55 * (.55 + .45 * o.d.size)); if (d2 < r * r && along < bd) { bd = along; best = o; } } return best; }
+cv.addEventListener('pointerdown', e => { pick(e); drag = [e.clientX, e.clientY, 0];
+  if (mode === 'wipe') { const p = hitPlaneZ(TD); wipeAt((p.x + TW) / (TW * 2), p.y / SURF); return; }
+  if (mode === 'feed') { const o = ray.ray.origin, d = ray.ray.direction, k = (SURF - o.y) / d.y; let x = o.x + d.x * k, z = o.z + d.z * k; if (!(k > 0) || Math.abs(z) > TD) { const p = hitPlaneZ(0); x = p.x; z = rnd(-.4, .4); } dropFood(clamp(x, -TW + .2, TW - .2), clamp(z, -TD + .2, TD - .2)); if (SND.on) SND.noise(.08, .05, 2500, 1500, 2); T.fedAt = Date.now(); return; }
+  const f = fishAt(); if (f) return showInfo(f); hideInfo(); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag[2] += Math.abs(dx) + Math.abs(dy);
+  if (mode === 'wipe') { pick(e); const p = hitPlaneZ(TD); wipeAt((p.x + TW) / (TW * 2), p.y / SURF); return; }
+  if (!mode) { parT[0] = clamp(parT[0] - dx * .004, -1, 1); parT[1] = clamp(parT[1] + dy * .004, -1, 1); drag[0] = e.clientX; drag[1] = e.clientY; } });
+addEventListener('pointerup', e => { if (!drag) return; const moved = drag[2]; drag = null; if (mode || moved > 8 || e.target !== cv) return;
+  // 點玻璃沒點到魚：敲玻璃，魚會嚇到（真的不要常敲）
+  pick(e); if (fishAt()) return; const p = hitPlaneZ(TD * .6); tapAt = p; tapAt.t = 1.2; let n = 0; for (const o of FISH) { const r = o.p.distanceTo(p); if (r < 2.2 && !o.d.dead) { o.fear = Math.max(o.fear, 1 - r / 2.4); o.fearFrom = null; o.d.health = Math.max(0, o.d.health - .003); n++; } } if (SND.on) SND.beep(180, .05, .2, 'sine'); if (n && !store.get('tapTip', 0)) { store.set('tapTip', 1); Kit.toast('敲玻璃會嚇到魚，常敲牠們會緊迫生病', 3200); } parT = [0, 0]; });
+let infoF = null;
+function showInfo(o) { infoF = o; const d = o.d, S = o.S, el = $('info'); el.style.display = 'block';
+  if (d.dead) { el.innerHTML = `<b>${S.n}</b>　已經死了<br><button class="btn bad" id="net">🥅 撈起來</button>`; $('net').onclick = () => { T.fish.splice(T.fish.indexOf(d), 1); despawn(o); hideInfo(); save(); hud(); }; return; }
+  const mood = d.sick ? '生病了' : d.stress > .3 ? '很緊迫' : d.stress > .1 ? '有點不舒服' : d.hunger > .4 ? '餓了' : '狀況很好';
+  el.innerHTML = `<b>${S.n}</b>　${(S.cm * (.55 + .45 * d.size)).toFixed(1)} 公分　${mood}<br>飽足<div class="bar"><i style="width:${(1 - d.hunger) * 100}%;background:#e9b24a"></i></div>健康<div class="bar"><i style="width:${d.health * 100}%;background:${d.health > .6 ? '#5ac87a' : d.health > .35 ? '#e8b03a' : '#d8503a'}"></i></div>${(d.why || []).length ? '<span style="color:#ffb38a">原因：' + d.why.join('、') + '</span>' : '<span class="small">適合水溫 ' + S.t[0] + '～' + S.t[1] + '°C</span>'}`; }
+function hideInfo() { infoF = null; $('info').style.display = 'none'; }
+setInterval(() => { if (infoF) { if (!FISH.includes(infoF)) hideInfo(); else if (!infoF.d.dead || !$('net')) showInfo(infoF); } }, 1500);
+
+let openP = null;
+function openPanel(n) { if (openP) $(openP).style.display = 'none'; else Kit.back.open(closeTop); $(n).style.display = 'flex'; openP = n; hideInfo(); }
+function closePanel() { if (!openP) return; $(openP).style.display = 'none'; openP = null; Kit.back.close(closeTop); }
+function closeTop() { if (openP) { $(openP).style.display = 'none'; openP = null; } }
+document.querySelectorAll('[data-x]').forEach(b => b.onclick = closePanel);
+function msg(t, html) { $('msgT').textContent = t; $('msgB').innerHTML = html; openPanel('pMsg'); }
+$('bFeed').onclick = () => { if (mode === 'feed') return $('modeX').onclick(); if (mode) endMode(); setMode('feed', '點水面撒飼料。魚兩三分鐘吃得完的量就好，吃剩的會爛掉讓水變毒'); };
+$('bWipe').onclick = () => { if (mode === 'wipe') return $('modeX').onclick(); if (mode) endMode(); wiped = []; setMode('wipe', '用手指在玻璃上來回擦'); };
+$('bTest').onclick = () => { const pos = (v, mx) => clamp(Math.sqrt(v / mx), 0, 1) * 100 + '%'; $('m1').style.left = pos(T.nh3, 4); $('m2').style.left = pos(T.no2, 5); $('m3').style.left = pos(T.no3, 160);
+  $('v1').textContent = T.nh3.toFixed(2) + ' ppm'; $('v2').textContent = T.no2.toFixed(2) + ' ppm'; $('v3').textContent = T.no3.toFixed(0) + ' ppm';
+  const bad = T.nh3 > 1 || T.no2 > 1, warn = T.nh3 > .25 || T.no2 > .25; $('tSay').innerHTML = bad ? '<b style="color:#ff8a70">很危險：</b>阿摩尼亞或亞硝酸超過 1，魚撐不了幾天。馬上換一半的水，先不要餵。' : warn ? '<b style="color:#ffc870">要注意：</b>毒素偏高（超過 0.25 就會傷魚）。換 30% 的水、少餵一點。' : T.no3 > 40 ? '<b style="color:#ffc870">該換水了：</b>硝酸鹽超過 40，換 30% 的水。' : '<b style="color:#8ae0a0">水質很好。</b>阿摩尼亞和亞硝酸都接近 0。';
+  const mat = Math.min(1, T.A / Math.max(.05, bioload() * .02)) * Math.min(1, T.B / Math.max(.05, bioload() * .054)); $('tBact').textContent = `硝化菌：${mat > .95 ? '夠用了，這缸水養好了' : mat > .5 ? '長到一半了，再幾天' : '還很少，新缸要養一兩個禮拜'}${T.filtOn ? '' : '（過濾器沒開，菌會死掉！）'}`; openPanel('pTest'); };
+const wcSay = () => { const p = +$('wcR').value; $('wcV').textContent = p; $('wcSay').textContent = p >= 70 ? '一次換太多，水質、水溫變太快，魚會嚇到（只有水很毒的時候才這樣換）。' : p >= 40 ? '水裡毒素高的時候用。' : '平常每個禮拜換 20～30% 最剛好。'; }; $('wcR').oninput = wcSay;
+$('bWater').onclick = () => { wcSay(); openPanel('pWater'); };
+$('wcGo').onclick = () => { const p = +$('wcR').value / 100; closePanel(); let t0 = performance.now(); const an = () => { const k = (performance.now() - t0) / 1000; if (window.__holdWater) { waterK = 1 - p * .9; requestAnimationFrame(an); return; } waterK = k < 3 ? 1 - p * .9 * sm(0, 3, k) : 1 - p * .9 * (1 - sm(4, 7.5, k)); for (const o of FISH) if (!o.d.dead) o.p.y = Math.min(o.p.y, SURF * waterK - .08); if (k < 7.5) requestAnimationFrame(an); else waterK = 1; }; an();   /* 先抽水、再慢慢加回來 */
+  T.nh3 *= 1 - p; T.no2 *= 1 - p; T.no3 *= 1 - p; T.temp += (roomTemp() - 1 - T.temp) * p * .6; if (p >= .7) for (const f of T.fish) f.health = Math.max(.05, f.health - .08); for (const o of FISH) o.fear = .5; if (SND.on) SND.noise(7, .1, 600, 1400, 1); save(); hud(); Kit.toast(`換了 ${Math.round(p * 100)}% 的水`); };
+function fishPanel() { const cnt = {}; for (const f of T.fish) if (!f.dead) cnt[f.sp] = (cnt[f.sp] || 0) + 1; const bl = bioload();
+  $('fCap').innerHTML = `80 公分缸（${LITERS} 公升）。現在的負擔：<b style="color:${bl > BIOCAP ? '#ff8a70' : bl > BIOCAP * .75 ? '#ffc870' : '#8ae0a0'}">${Math.round(bl / BIOCAP * 100)}%</b>　${T.A < .25 ? '新缸一次只加幾隻，等硝化菌長出來再加。' : ''}`;
+  const L = $('fList'); L.innerHTML = ''; for (const k in SP) { const s = SP[k], c = cnt[k] || 0, d = document.createElement('div'); d.className = 'sp'; const warn = [];
+    if (k === 'betta' && c >= 1) warn.push('已經有一隻公鬥魚，再加會打架'); if (k === 'neon' && cnt.angel) warn.push('神仙魚會吃牠'); if (k === 'angel' && cnt.neon) warn.push('牠長大會吃日光燈'); if (k === 'guppy' && (cnt.betta || cnt.angel)) warn.push('尾巴會被咬'); if ((k === 'betta' || k === 'angel') && cnt.guppy) warn.push('會咬孔雀魚的尾巴');
+    if (k === 'gold' && Object.keys(cnt).some(x => x !== 'gold' && x !== 'danio')) warn.push('金魚要冷水，跟熱帶魚的水溫合不來'); if (k !== 'gold' && k !== 'danio' && cnt.gold) warn.push('缸裡有金魚（冷水），水溫合不來');
+    if (bl + s.bio * .6 > BIOCAP) warn.push('加了會太擠');
+    d.innerHTML = `<h3>${s.n}<span>${c} 隻</span></h3>${s.cm} 公分・${s.t[0]}～${s.t[1]}°C${s.school > 1 ? '・要 ' + s.school + ' 隻以上' : ''}<br><span class="small">${s.info}</span>${warn.length ? '<br><span class="w">⚠ ' + warn.join('；') + '</span>' : ''}<div class="row"><button class="btn" data-add="${k}">＋ 加一隻</button>${c ? `<button class="btn sec" data-rm="${k}">送人一隻</button>` : ''}</div>`; L.appendChild(d); }
+  L.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { addFish(b.dataset.add); fishPanel(); }); L.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const i = T.fish.findIndex(f => f.sp === b.dataset.rm && !f.dead); if (i >= 0) { const d = T.fish[i]; T.fish.splice(i, 1); const o = FISH.find(o => o.d === d); if (o) despawn(o); save(); hud(); fishPanel(); } }); }
+function addFish(sp) { const S = SP[sp], d = { id: T.id++, sp, v: Math.floor(rnd(S.vars || 1)), size: .55, hunger: .3, health: .9, stress: 0, age: 0, why: [] }; T.fish.push(d); spawn(d, true); save(); hud(); if (SND.on) SND.noise(.2, .1, 900, 400, 2); return d; }
+$('bFish').onclick = () => { fishPanel(); openPanel('pFish'); };
+function gearPanel() { $('gL').textContent = T.light === 'auto' ? '自動' : T.light === 'on' ? '一直開' : '關'; $('gH').textContent = T.heatOn ? '開' : '關'; $('gHt').textContent = T.heatSet + '°C'; $('gHo').textContent = T.heatOn ? '關掉' : '打開';
+  $('gHs').textContent = `現在水溫 ${T.temp.toFixed(1)}°C，室溫大約 ${roomTemp()}°C。熱帶魚大多要 24～27°C；金魚不用加熱器。加熱器只會加熱，不會降溫。`;
+  $('gF').textContent = T.filtOn ? '運轉中' : '關著'; $('gFo').textContent = T.filtOn ? '關掉' : '打開'; $('gFs').textContent = `濾材髒的程度：${Math.round(T.clog * 100)}%。太髒水流會變小。硝化菌住在濾材裡：用自來水洗，氯會殺掉大部分的菌，水質會壞掉好幾天；要用缸裡的水輕輕洗。`; }
+$('bGear').onclick = () => { gearPanel(); openPanel('pGear'); };
+$('gLa').onclick = () => { T.light = 'auto'; gearPanel(); save(); hud(); }; $('gL1').onclick = () => { T.light = 'on'; gearPanel(); save(); hud(); }; $('gL0').onclick = () => { T.light = 'off'; gearPanel(); save(); hud(); };
+$('gHm').onclick = () => { T.heatSet = Math.max(18, T.heatSet - 1); gearPanel(); save(); }; $('gHp').onclick = () => { T.heatSet = Math.min(32, T.heatSet + 1); gearPanel(); save(); }; $('gHo').onclick = () => { T.heatOn = !T.heatOn; gearPanel(); save(); };
+$('gFo').onclick = () => { T.filtOn = !T.filtOn; gearPanel(); save(); }; $('gFa').onclick = () => { T.clog = 0; T.A *= .92; T.B *= .92; gearPanel(); save(); hud(); Kit.toast('濾材洗好了，硝化菌幾乎都還在'); };
+$('gFb').onclick = () => { T.clog = 0; T.A *= .12; T.B *= .12; gearPanel(); save(); hud(); Kit.toast('濾材很乾淨，但自來水的氯把硝化菌殺掉大半了…這幾天要常測水', 4000); };
+$('gReset').onclick = () => { if (!$('gReset').dataset.sure) { $('gReset').dataset.sure = 1; $('gReset').textContent = '再按一次：真的整缸重來'; return; } store.del('tank'); location.reload(); };
+
+/* ================= 開始 ================= */
+Kit.back.init({ isHome: () => !mode && !openP });
+Kit.landscape({ bg: '#0b1a22', fg: '#eaf6f8' });
+resize();
+for (const d of T.fish) spawn(d);
+const away = catchUp(); drawAlgae(); hud();
+if (away >= 6 && T.fish.length) { const lg = T.log.splice(0); msg(`你離開了 ${away >= 48 ? Math.round(away / 24) + ' 天' : away + ' 小時'}`, `<p>水溫 ${T.temp.toFixed(1)}°C。${lg.length ? lg.map(x => '・' + x).join('<br>') : '魚都還在。'}</p><p class="small">${advice()[0]}</p>`); } else T.log = [];
+if (!store.get('intro', 0)) { store.set('intro', 1); msg('歡迎來到你的新魚缸', '<p>這缸照真的來養：</p><p>・新缸沒有硝化菌，魚的大便會讓水變毒。<b>先放幾隻耐養的魚</b>，每天「測水」，毒素高就「換水」，一兩個禮拜後水就養好了。<br>・飼料<b>不要餵太多</b>，吃剩的會爛掉。<br>・每種魚要的水溫、同伴數量都不一樣，「🐟 魚」裡面有寫。<br>・時間跟現實一樣快，關掉遊戲魚也在過日子。</p>'); }
+$('load').style.display = 'none'; requestAnimationFrame(loop); save();
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { catchUp(); hud(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__aq = { get waterK() { return waterK; }, get T() { return T; }, set T(v) { T = v; }, FISH, FOOD, simHour, addFish, dropFood, syncFish, drawAlgae, hud, advice, cam, scene, U, SP, par, setPar: (a, b) => { parT[0] = a; parT[1] = b; } };
+</script>
+</body></html>
