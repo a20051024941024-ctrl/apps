@@ -98,7 +98,7 @@ input[type=range]{width:100%}
 <script src="../kit/v1/kit.js"></script>
 <script type="module">
 import * as THREE from 'three';
-const VER = '1796958976';
+const VER = '1796959380';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('aq_reload_' + v)) { sessionStorage.setItem('aq_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const sm = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
@@ -372,7 +372,7 @@ void main(){ vec3 V = normalize(cameraPosition - vW); vec3 col; float a = 1.; fl
 const GEO = {}, TEX = {};
 /* ---- 用真實感的側面圖做的魚：照圖的輪廓長出厚度（身體是鼓的、鰭是薄片），兩面都貼同一張圖 ---- */
 const IMGF = {};   // 魚種 → { tex, geo, asp }
-const IMG_LIST = { neon: 1.12 };   // 有圖的魚種：全長是「公分數/10」的幾倍（含尾巴）
+const IMG_LIST = { neon: 1.12, gold: 1.2 };   // 有圖的魚種：全長是「公分數/10」的幾倍（含尾巴）
 function loadIm(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 async function loadImgFish(sp) { const [im, hm] = await Promise.all([loadIm(`fish/${sp}.png`), loadIm(`fish/${sp}_h.png`)]);
   const tex = new THREE.Texture(im); tex.colorSpace = THREE.SRGBColorSpace; tex.premultiplyAlpha = false; tex.anisotropy = 4; tex.needsUpdate = true;
