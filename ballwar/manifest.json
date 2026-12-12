@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "國旗球大亂鬥",
+  "short_name": "國旗球",
+  "description": "選一顆國旗球，點一下派兵，把整張世界地圖搶下來。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#7fc4e8",
+  "theme_color": "#7fc4e8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

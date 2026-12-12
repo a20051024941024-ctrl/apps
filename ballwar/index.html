@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>國旗球大亂鬥</title>
+<meta name="description" content="選一顆國旗球，點一下派兵，把整張世界地圖搶下來。">
+<meta property="og:title" content="國旗球大亂鬥"><meta property="og:description" content="25 顆國旗球搶地盤。點一下就派兵，一局幾分鐘。">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/ballwar/og.png">
+<meta name="theme-color" content="#7fc4e8">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#7fc4e8;color:#2b2118;font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;left:max(8px,env(safe-area-inset-left));top:6px;display:none;gap:6px;align-items:center;z-index:2;pointer-events:none}
+.pill{background:rgba(255,253,246,.9);border:2px solid #2b2118;border-radius:14px;padding:3px 10px;font:800 13px system-ui}
+#btns{position:fixed;right:max(8px,env(safe-area-inset-right));top:6px;display:none;gap:6px;z-index:3}
+#btns button{min-width:44px;height:40px;border-radius:13px;border:2px solid #2b2118;background:rgba(255,253,246,.92);font:800 14px system-ui;color:#2b2118;padding:0 8px}
+#feed{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:6px;z-index:2;pointer-events:none;font:800 12px system-ui;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+#feed div{background:rgba(255,253,246,.88);border:2px solid #2b2118;border-radius:11px;padding:2px 9px;transition:opacity .6s}
+.panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,70,90,.5);z-index:6;padding:8px}
+.card{background:#fffdf6;border:3px solid #2b2118;border-radius:20px;padding:12px 14px;max-width:760px;width:100%;max-height:96vh;overflow:auto;box-shadow:0 5px 0 #2b2118}
+.card h2{margin:0 0 2px;font-size:20px}.card p{margin:4px 0;line-height:1.45;font-size:14px}.small{font-size:12px;opacity:.7}
+#pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;margin-top:6px}
+#pick button{border:2px solid #2b2118;border-radius:14px;background:#fff;padding:3px 1px 2px;font:800 11px system-ui;color:#2b2118;display:flex;flex-direction:column;align-items:center;gap:1px}
+#pick button canvas{width:38px;height:38px}
+#pick button i{font-style:normal;font-size:10px;letter-spacing:1px;color:#c8782a}
+.btn{font:800 16px system-ui;padding:9px 18px;border-radius:14px;border:2px solid #2b2118;background:#ffd35a;color:#2b2118;min-height:46px;box-shadow:0 3px 0 #2b2118}
+.btn.sec{background:#fff}
+.rowc{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+#endC{text-align:center}#endC canvas{width:96px;height:96px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud"><span class="pill" id="hLand"></span><span class="pill" id="hTime"></span></div>
+<div id="btns"><button id="bSpd">×1</button><button id="bSnd">🔊</button><button id="bMenu">☰</button></div>
+<div id="feed"></div>
+
+<div class="panel" id="pPick"><div class="card"><h2>國旗球大亂鬥</h2>
+<p>選一顆球。<b>點哪裡，旁邊的自己人就派一半的兵過去</b>（連點兩下派更多）：點別人是打他，點自己是補兵。整張地圖都是你的就贏了。<span class="small">　★ 越多越難</span></p>
+<div id="pick"></div></div></div>
+
+<div class="panel" id="pEnd"><div class="card" id="endC"><canvas id="endB" width="192" height="192"></canvas><h2 id="endT"></h2><p id="endP"></p>
+<div class="rowc"><button class="btn" id="eAgain">再來一局</button><button class="btn sec" id="eWatch">看他們打完</button></div></div></div>
+
+<div class="panel" id="pMenu"><div class="card" style="max-width:360px;text-align:center"><h2>暫停</h2>
+<div class="rowc"><button class="btn" id="mGo">繼續</button><button class="btn sec" id="mNew">換一個國家重來</button></div></div></div>
+
+<script src="../kit/v1/kit.js"></script>
+<script>
+'use strict';
+const VER = '1797094148';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('bw_reload_' + v)) { sessionStorage.setItem('bw_reload_' + v, 1); location.reload(); } }).catch(() => {});
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), TAU = Math.PI * 2;
+const store = Kit.store('ballwar'), SND = Kit.sound.init({ key: 'ballwar' });
+const INK = '#2b2118';
+
+/* ================= 國旗：都畫在 -1～1 的方塊裡，外面再用歪歪的圓剪下來 ================= */
+const hs = (g, cols, w) => { const s = (w || cols.map(() => 1)), tot = s.reduce((a, b) => a + b, 0); let y = -1; cols.forEach((c, i) => { const h = 2 * s[i] / tot; g.fillStyle = c; g.fillRect(-1.1, y - .01, 2.2, h + .02); y += h; }); };
+const vs = (g, cols, w) => { const s = (w || cols.map(() => 1)), tot = s.reduce((a, b) => a + b, 0); let x = -1; cols.forEach((c, i) => { const h = 2 * s[i] / tot; g.fillStyle = c; g.fillRect(x - .01, -1.1, h + .02, 2.2); x += h; }); };
+const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+const star = (g, x, y, r, c, n = 5, k = .4, rot = -Math.PI / 2) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, R = i % 2 ? r * k : r; g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } g.closePath(); g.fill(); };
+const poly = (g, pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(p => g.lineTo(p[0], p[1])); g.closePath(); g.fill(); };
+const band = (g, x0, y0, x1, y1, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+function jack(g, x0, y0, x1, y1) { g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); g.fillStyle = '#1f3a8a'; g.fillRect(x0, y0, x1 - x0, y1 - y0); const w = (y1 - y0); band(g, x0, y0, x1, y1, w * .2, '#fff'); band(g, x0, y1, x1, y0, w * .2, '#fff'); band(g, x0, y0, x1, y1, w * .07, '#cf2233'); band(g, x0, y1, x1, y0, w * .07, '#cf2233'); const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; band(g, cx, y0, cx, y1, w * .3, '#fff'); band(g, x0, cy, x1, cy, w * .3, '#fff'); band(g, cx, y0, cx, y1, w * .17, '#cf2233'); band(g, x0, cy, x1, cy, w * .17, '#cf2233'); g.restore(); }
+const FLAG = {
+  CA(g) { vs(g, ['#d8262c', '#fff', '#d8262c'], [1, 1.7, 1]); poly(g, [[0, -.46], [.09, -.28], [.22, -.34], [.17, -.1], [.36, -.2], [.3, -.02], [.42, .04], [.2, .2], [.24, .3], [.03, .27], [.03, .5], [-.03, .5], [-.03, .27], [-.24, .3], [-.2, .2], [-.42, .04], [-.3, -.02], [-.36, -.2], [-.17, -.1], [-.22, -.34], [-.09, -.28]], '#d8262c'); },
+  US(g) { hs(g, ['#c8283a', '#fff', '#c8283a', '#fff', '#c8283a', '#fff', '#c8283a', '#fff', '#c8283a', '#fff', '#c8283a', '#fff', '#c8283a']); g.fillStyle = '#2a3b7c'; g.fillRect(-1.1, -1.1, 1.12, 1.18); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) star(g, -.78 + i * .21 + (j % 2) * .1, -.72 + j * .2, .065, '#fff'); },
+  MX(g) { vs(g, ['#17734a', '#fff', '#cf2a2f']); disc(g, 0, 0, .17, '#8a5a2a'); disc(g, 0, .03, .09, '#4f7a3a'); },
+  BR(g) { g.fillStyle = '#1f9a4a'; g.fillRect(-1.1, -1.1, 2.2, 2.2); poly(g, [[-.82, 0], [0, -.6], [.82, 0], [0, .6]], '#f8d22c'); disc(g, 0, 0, .34, '#22408f'); g.strokeStyle = '#fff'; g.lineWidth = .07; g.beginPath(); g.arc(0, .55, .62, -2.05, -1.09); g.stroke(); },
+  AR(g) { hs(g, ['#7ab8e6', '#fff', '#7ab8e6']); star(g, 0, 0, .24, '#f2b72c', 12, .62); disc(g, 0, 0, .13, '#f6c63a'); },
+  GB(g) { jack(g, -1.1, -1.1, 1.1, 1.1); },
+  FR(g) { vs(g, ['#23408f', '#fff', '#dc2f3c']); },
+  DE(g) { hs(g, ['#1c1c1c', '#d8262c', '#f6c81e']); },
+  IT(g) { vs(g, ['#1f9150', '#fff', '#d02c37']); },
+  PL(g) { hs(g, ['#fff', '#d91f3c']); },
+  UA(g) { hs(g, ['#2a62c8', '#f8d42c']); },
+  TR(g) { g.fillStyle = '#dc1f2a'; g.fillRect(-1.1, -1.1, 2.2, 2.2); disc(g, -.16, 0, .42, '#fff'); disc(g, -.05, 0, .34, '#dc1f2a'); star(g, .3, 0, .17, '#fff', 5, .4, Math.PI); },
+  RU(g) { hs(g, ['#fff', '#2346a8', '#d62a2c']); },
+  EG(g) { hs(g, ['#cc2330', '#fff', '#1c1c1c']); poly(g, [[-.12, -.16], [.12, -.16], [.08, .16], [0, .2], [-.08, .16]], '#c9a02c'); },
+  NG(g) { vs(g, ['#1a8a4f', '#fff', '#1a8a4f']); },
+  ZA(g) { hs(g, ['#dc3a2c', '#1f3a9a']); band(g, -1.2, -1.2, -.1, 0, .62, '#fff'); band(g, -1.2, 1.2, -.1, 0, .62, '#fff'); band(g, -.2, 0, 1.2, 0, .62, '#fff'); band(g, -1.2, -1.2, -.1, 0, .38, '#1a8a4f'); band(g, -1.2, 1.2, -.1, 0, .38, '#1a8a4f'); band(g, -.2, 0, 1.2, 0, .38, '#1a8a4f'); poly(g, [[-1.2, -.78], [-.42, 0], [-1.2, .78]], '#f2b72c'); poly(g, [[-1.2, -.6], [-.6, 0], [-1.2, .6]], '#1c1c1c'); },
+  IN(g) { hs(g, ['#f59a2c', '#fff', '#178a3a']); g.strokeStyle = '#1f2f8a'; g.lineWidth = .045; g.beginPath(); g.arc(0, 0, .22, 0, TAU); g.stroke(); g.lineWidth = .025; for (let i = 0; i < 12; i++) { const a = i * TAU / 24 * 2; g.beginPath(); g.moveTo(Math.cos(a) * .2, Math.sin(a) * .2); g.lineTo(-Math.cos(a) * .2, -Math.sin(a) * .2); g.stroke(); } },
+  CN(g) { g.fillStyle = '#de2a1c'; g.fillRect(-1.1, -1.1, 2.2, 2.2); star(g, -.42, -.34, .27, '#fadc2c'); [[-.06, -.62], [.1, -.44], [.1, -.2], [-.06, -.04]].forEach((p, i) => star(g, p[0], p[1], .09, '#fadc2c', 5, .4, i)); },
+  KR(g) { g.fillStyle = '#fff'; g.fillRect(-1.1, -1.1, 2.2, 2.2); const R = .36; g.save(); g.rotate(.55); g.fillStyle = '#cf2e3a'; g.beginPath(); g.arc(0, 0, R, Math.PI, 0); g.fill(); g.fillStyle = '#1f4a9c'; g.beginPath(); g.arc(0, 0, R, 0, Math.PI); g.fill(); disc(g, -R / 2, 0, R / 2, '#cf2e3a'); disc(g, R / 2, 0, R / 2, '#1f4a9c'); g.restore(); g.fillStyle = '#1c1c1c'; [[-.58, -.42, .98], [.58, .42, .98], [.58, -.42, -.98], [-.58, .42, -.98]].forEach((p, k) => { g.save(); g.translate(p[0], p[1]); g.rotate(p[2] + Math.PI / 2); for (let i = -1; i <= 1; i++) { if (k === 0 || i !== 0 || k === 3) g.fillRect(-.16, i * .09 - .03, .32, .06); else { g.fillRect(-.16, i * .09 - .03, .14, .06); g.fillRect(.02, i * .09 - .03, .14, .06); } } g.restore(); }); },
+  JP(g) { g.fillStyle = '#fff'; g.fillRect(-1.1, -1.1, 2.2, 2.2); disc(g, 0, 0, .4, '#c8102e'); },
+  TW(g) { g.fillStyle = '#e0202c'; g.fillRect(-1.1, -1.1, 2.2, 2.2); g.fillStyle = '#12309a'; g.fillRect(-1.1, -1.1, 1.14, 1.1); star(g, -.47, -.47, .3, '#fff', 12, .62); disc(g, -.47, -.47, .185, '#12309a'); disc(g, -.47, -.47, .15, '#fff'); },
+  VN(g) { g.fillStyle = '#da251d'; g.fillRect(-1.1, -1.1, 2.2, 2.2); star(g, 0, 0, .4, '#fbe11c'); },
+  TH(g) { hs(g, ['#cf2a3a', '#fff', '#2a2f6a', '#fff', '#cf2a3a'], [1, 1, 2, 1, 1]); },
+  ID(g) { hs(g, ['#e0222c', '#fff']); },
+  AU(g) { g.fillStyle = '#1f3a8a'; g.fillRect(-1.1, -1.1, 2.2, 2.2); jack(g, -1.1, -1.1, .0, -.1); star(g, -.45, .38, .2, '#fff', 7, .5); [[.5, -.5, .1], [.26, -.08, .1], [.72, -.14, .1], [.5, .46, .11], [.62, .12, .055]].forEach(p => star(g, p[0], p[1], p[2], '#fff', 7, .5)); },
+};
+
+/* ================= 地圖：位置是自己排的（歐洲放大），s＝大小 1～3 ================= */
+const C = [   // id, 名字, x, y, s
+  ['CA', '加拿大', 150, 98, 3], ['US', '美國', 178, 196, 3], ['MX', '墨西哥', 150, 292, 2], ['BR', '巴西', 292, 356, 3], ['AR', '阿根廷', 262, 448, 2],
+  ['GB', '英國', 398, 112, 2], ['FR', '法國', 424, 204, 2], ['DE', '德國', 492, 128, 2], ['IT', '義大利', 500, 222, 1], ['PL', '波蘭', 566, 108, 1], ['UA', '烏克蘭', 622, 170, 2], ['TR', '土耳其', 594, 250, 2],
+  ['RU', '俄羅斯', 728, 86, 3], ['EG', '埃及', 548, 330, 2], ['NG', '奈及利亞', 446, 352, 2], ['ZA', '南非', 536, 446, 2],
+  ['IN', '印度', 690, 312, 3], ['CN', '中國', 788, 206, 3], ['KR', '韓國', 872, 176, 1], ['JP', '日本', 946, 222, 2], ['TW', '台灣', 878, 280, 1], ['VN', '越南', 812, 338, 1], ['TH', '泰國', 746, 388, 1], ['ID', '印尼', 838, 432, 2], ['AU', '澳洲', 934, 452, 3],
+];
+const LINKS = ['CA-US', 'US-MX', 'MX-BR', 'BR-AR', 'CA-GB~', 'US-FR~', 'BR-NG~', 'AR-ZA~', 'GB-FR', 'GB-DE', 'FR-DE', 'FR-IT', 'DE-IT', 'DE-PL', 'PL-UA', 'IT-TR', 'UA-TR', 'UA-RU', 'PL-RU', 'FR-NG~', 'IT-EG~', 'TR-EG', 'EG-NG', 'NG-ZA', 'EG-ZA', 'EG-IN~', 'TR-IN', 'RU-CN', 'RU-KR', 'CN-IN', 'CN-KR', 'KR-JP', 'CN-TW~', 'JP-TW~', 'TW-VN~', 'CN-VN', 'VN-TH', 'TH-IN', 'TH-ID', 'VN-ID~', 'ID-AU', 'TW-ID~'];
+const LAND = [['CA', 'US', 'MX'], ['BR', 'AR'], ['GB'], ['FR', 'DE', 'IT', 'PL', 'UA', 'TR', 'RU', 'IN', 'CN', 'KR', 'VN', 'TH'], ['EG', 'NG', 'ZA'], ['JP'], ['TW'], ['ID'], ['AU']];
+const RAD = [0, 21, 25, 30], GROW = [0, .55, .8, 1.1], CAP = [0, 32, 50, 75];
+const W = 1000, H = 500, CFG = { pg: 1.4, am: 1.8, aa: 1.2, peace: 45 };   /* 玩家長兵快一點、電腦要更有把握才打玩家、開場 45 秒電腦不打玩家 */
+let N = [], BY = {}, L = [], U = [], FX = [], me = null, T = 0, speed = 1, running = false, over = false, watch = false, paused = false;
+
+/* 歪歪的圓：像用手畫的 */
+function wob(seed) { const a = []; let s = seed * 9301 + 49297; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; const p1 = r() * TAU, p2 = r() * TAU, k1 = .035 + r() * .03, k2 = .02 + r() * .02; for (let i = 0; i < 28; i++) { const t = i / 28 * TAU; a.push(1 + Math.sin(t * 2 + p1) * k1 + Math.sin(t * 3 + p2) * k2); } return a; }
+function wobPath(g, w, r) { g.beginPath(); for (let i = 0; i <= 28; i++) { const t = i / 28 * TAU, R = w[i % 28] * r; g.lineTo(Math.cos(t) * R, Math.sin(t) * R); } g.closePath(); }
+const SPR = {};
+function sprite(id) { if (SPR[id]) return SPR[id]; const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'), w = wob(id.charCodeAt(0) * 31 + id.charCodeAt(1)); g.translate(80, 80); g.save(); wobPath(g, w, 70); g.clip(); g.scale(74, 74); FLAG[id](g); g.restore(); g.save(); wobPath(g, w, 70); g.clip(); const sh = g.createRadialGradient(-22, -28, 10, 0, 0, 78); sh.addColorStop(0, 'rgba(255,255,255,.2)'); sh.addColorStop(.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = sh; g.fillRect(-80, -80, 160, 160); g.restore(); wobPath(g, w, 70); g.strokeStyle = INK; g.lineWidth = 7; g.lineJoin = 'round'; g.stroke(); return SPR[id] = c; }
+/* 眼睛：只有白眼睛、沒有瞳孔；表情靠眼皮 */
+function eyes(g, r, mood, blink) { const ex = r * .34, ey = -r * .1, rw = r * .21, rh = r * (blink ? .03 : .27); for (const s of [-1, 1]) { g.save(); g.translate(s * ex, ey); if (mood === 'joy') { g.strokeStyle = INK; g.lineWidth = r * .1; g.lineCap = 'round'; g.beginPath(); g.arc(0, rh * .5, rw, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); g.restore(); continue; } g.beginPath(); if (mood === 'mad') { g.moveTo(-s * rw * 1.5, -rh * .1); g.lineTo(s * rw * 1.5, -rh * 1.25); g.lineTo(s * rw * 1.5, rh * 2); g.lineTo(-s * rw * 1.5, rh * 2); } else if (mood === 'sad') { g.moveTo(s * rw * 1.5, -rh * .05); g.lineTo(-s * rw * 1.5, -rh * 1.2); g.lineTo(-s * rw * 1.5, rh * 2); g.lineTo(s * rw * 1.5, rh * 2); } else g.rect(-rw * 2, -rh * 2, rw * 4, rh * 4); g.closePath(); g.save(); g.clip(); const k = mood === 'wow' ? 1.22 : 1; g.beginPath(); g.ellipse(0, 0, rw * k, rh * k, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = INK; g.lineWidth = r * .09; g.stroke(); g.restore(); if (mood === 'mad' || mood === 'sad') { g.strokeStyle = INK; g.lineWidth = r * .075; g.lineCap = 'round'; g.stroke(); } g.restore(); }
+  if (mood === 'sad') { g.fillStyle = '#6fc3f2'; g.strokeStyle = INK; g.lineWidth = r * .04; g.beginPath(); g.ellipse(ex + rw * .7, ey + rh * 1.5, r * .07, r * .11, 0, 0, TAU); g.fill(); g.stroke(); } }
+function drawBall(g, id, x, y, r, mood, blink) { g.drawImage(sprite(id), x - r * 80 / 70, y - r * 80 / 70, r * 160 / 70, r * 160 / 70); if (mood) { g.save(); g.translate(x, y); eyes(g, r, mood, blink); g.restore(); } }
+
+/* ================= 開局 ================= */
+function setup(pick) { N = C.map((c, i) => ({ i, id: c[0], name: c[1], x: c[2], y: c[3], s: c[4], r: RAD[c[4]], owner: c[0], n: 10, adj: [], mood: 'ok', mt: 0, bl: rnd(2, 6), hit: 0, pop: 0, say: '', st: 0, think: rnd(2, 5), bold: rnd(.75, 1.25) })); BY = {}; N.forEach(n => BY[n.id] = n);
+  L = LINKS.map(s => { const sea = s.endsWith('~'), [a, b] = s.replace('~', '').split('-'); BY[a].adj.push(BY[b]); BY[b].adj.push(BY[a]); return { a: BY[a], b: BY[b], sea }; });
+  U = []; FX = []; me = pick; T = 0; over = false; watch = false; paused = false; running = true; alive = new Set(N.map(n => n.id)); $('feed').innerHTML = ''; $('hud').style.display = 'flex'; $('btns').style.display = 'flex'; hud(); }
+let alive = new Set();
+const mine = n => n.owner === me;
+function setMood(n, m, t = 1.2) { n.mood = m; n.mt = t; }
+function say(n, s, t = 1.4) { n.say = s; n.st = t; }
+
+/* 點一個球：旁邊「同一國」的球各派一半過去 */
+function order(owner, tgt, frac = .5) { let sent = 0; for (const a of tgt.adj) if (a.owner === owner && a !== tgt) { const k = Math.floor(a.n * frac); if (k < 1) continue; a.n -= k; sent += k; const d = Math.hypot(tgt.x - a.x, tgt.y - a.y); for (let i = 0; i < k; i++) U.push({ o: owner, a, b: tgt, t: -i * .07, d, off: rnd(-1, 1) }); if (tgt.owner !== owner) setMood(a, 'mad', 1.6); a.pop = .25; } return sent; }
+function land(u) { const b = u.b; if (b.owner === u.o) { b.n += 1; return; } b.n -= 1; b.hit = .18; if (b.mood !== 'sad') setMood(b, 'wow', .5);
+  if (b.n < 0) { const old = b.owner; b.owner = u.o; b.n = 1; b.pop = .5; setMood(b, 'joy', 2); FX.push({ x: b.x, y: b.y, t: 0, k: 'boom' }); if (u.o === me) { beep(660, .07); beep(880, .1, .08); say(b, pickS(['是我的了', '耶', '收下'])); } else if (old === me) { beep(220, .2); } checkOut(old, u.o); hud(); } }
+const pickS = a => a[Math.floor(rnd(a.length))];
+function beep(f, d, w = 0) { if (SND.on && !watch) SND.beep(f, d, .13, 'triangle', w); }
+function checkOut(old, by) { if (N.some(n => n.owner === old)) return; alive.delete(old); feed(`${BY[old].name} 被 ${BY[by].name} 吃掉了`); if (old === me && !over) end(false, by); const own = new Set(N.map(n => n.owner)); if (own.size === 1 && !over) end([...own][0] === me, by); else if (own.size === 1 && watch) feed(`${BY[[...own][0]].name} 統一世界了`); }
+function feed(s) { const f = $('feed'), d = document.createElement('div'); d.textContent = s; f.appendChild(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 4200); }
+
+/* 電腦：打得過才打；後方的球把兵往前線送 */
+function think(n) { const o = n.owner; if (o === me && !watch) return; if (n.n < 6) return; const foes = n.adj.filter(a => a.owner !== o);
+  if (!foes.length) { if (n.n < 12) return; let best = null, bd = 1e9; for (const a of n.adj) { const d = frontDist(a, o); if (d < bd) { bd = d; best = a; } } if (best) { const k = Math.floor(n.n / 2); n.n -= k; const d = Math.hypot(best.x - n.x, best.y - n.y); for (let i = 0; i < k; i++) U.push({ o, a: n, b: best, t: -i * .07, d, off: rnd(-1, 1) }); } return; }
+  let tgt = null, bs = -1e9; for (const f of foes) { let pow = 0; for (const a of f.adj) if (a.owner === o) pow += Math.floor(a.n * .75); const need = f.n + 2 + GROW[f.s] * 2; if (f.owner === me && !watch && T < CFG.peace) continue; const sc = pow - need * (f.owner === me && !watch ? CFG.am : CFG.aa) / n.bold; if (sc > bs) { bs = sc; tgt = f; } }
+  if (tgt && bs > 0) { order(o, tgt, .75); for (const a of tgt.adj) if (a.owner === o) a.think = rnd(2.5, 5); } }
+function frontDist(s, o) { const seen = new Set([s]); let q = [s], d = 0; while (q.length && d < 8) { const nq = []; for (const x of q) { if (x.adj.some(a => a.owner !== o)) return d; for (const a of x.adj) if (a.owner === o && !seen.has(a)) { seen.add(a); nq.push(a); } } q = nq; d++; } return 99; }
+
+/* ================= 每一格 ================= */
+function step(dt) { T += dt; for (const n of N) { const cap = CAP[n.s]; if (n.n < cap) n.n = Math.min(cap, n.n + GROW[n.s] * dt * (n.owner === me && !watch ? CFG.pg : 1)); else if (n.n > cap) n.n = Math.max(cap, n.n - dt * 1.5); n.mt -= dt; if (n.mt <= 0) n.mood = n.n < 4 && n.adj.some(a => a.owner !== n.owner && a.n > 12) ? 'sad' : 'ok'; n.bl -= dt; if (n.bl < -.12) n.bl = rnd(2, 6); n.hit = Math.max(0, n.hit - dt); n.pop = Math.max(0, n.pop - dt); n.st -= dt; n.think -= dt; if (n.think <= 0) { n.think = rnd(2.4, 4.6); think(n); } }
+  for (let i = U.length - 1; i >= 0; i--) { const u = U[i]; u.t += dt; if (u.t * 95 >= u.d - u.b.r * .6) { land(u); U[i] = U[U.length - 1]; U.pop(); } }
+  for (let i = FX.length - 1; i >= 0; i--) { FX[i].t += dt; if (FX[i].t > .5) FX.splice(i, 1); } }
+function hud() { if (!running) return; const k = N.filter(mine).length; $('hLand').textContent = watch ? `還剩 ${new Set(N.map(n => n.owner)).size} 國` : `${BY[me].name}　${k} / ${N.length}`; }
+function end(win, by) { over = true; const g = $('endB').getContext('2d'); g.clearRect(0, 0, 192, 192); drawBall(g, win ? me : by, 96, 96, 76, win ? 'joy' : 'mad'); const s = Math.round(T), tm = `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+  if (win) { const k = 'best_' + me, b = store.get(k, 0), nb = !b || s < b; if (nb) store.set(k, s); $('endT').textContent = `${BY[me].name}統一世界了！`; $('endP').textContent = `花了 ${tm}` + (nb ? '（這個國家的最快紀錄）' : `（最快 ${Math.floor(b / 60)} 分 ${b % 60} 秒）`); beep(523, .1); beep(659, .1, .1); beep(784, .2, .2); }
+  else { $('endT').textContent = `${BY[me].name}被${BY[by].name}吃掉了`; $('endP').textContent = `撐了 ${tm}。`; }
+  $('eWatch').style.display = win ? 'none' : ''; show('pEnd'); }
+
+/* ================= 畫 ================= */
+const cv = $('cv'), g = cv.getContext('2d'); let SC = 1, OX = 0, OY = 0, DPR = 1, landCv = null;
+function fit() { DPR = Math.min(2.5, devicePixelRatio || 1); const w = innerWidth, h = innerHeight; cv.width = w * DPR; cv.height = h * DPR; SC = Math.min(w / (W + 30), h / (H + 40)); OX = (w - W * SC) / 2; OY = (h - H * SC) / 2 + 6 * SC; landCv = null; }
+addEventListener('resize', fit); fit();
+function buildLand() { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'), k = SC * DPR; x.setTransform(k, 0, 0, k, OX * DPR, OY * DPR);
+  const blob = (col, grow, lw) => { for (const grp of LAND) { x.beginPath(); const ns = grp.map(id => BY[id]); for (const n of ns) { x.moveTo(n.x + n.r + grow, n.y); x.arc(n.x, n.y + 4, n.r + grow, 0, TAU); } x.fillStyle = col; x.fill(); x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round'; for (const l of L) if (!l.sea && grp.includes(l.a.id) && grp.includes(l.b.id)) { x.beginPath(); x.moveTo(l.a.x, l.a.y + 4); x.lineTo(l.b.x, l.b.y + 4); x.stroke(); } } };
+  blob('#5aa7cf', 30, 74); blob('#f3e7b9', 25, 64); blob('#bfe08a', 20, 54); x.fillStyle = '#bfe08a'; x.beginPath(); ['EG', 'NG', 'ZA'].forEach(id => x.lineTo(BY[id].x, BY[id].y + 4)); x.fill(); landCv = c; }
+function draw(now) { const k = SC * DPR; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#7fc4e8'; g.fillRect(0, 0, cv.width, cv.height); if (!N.length) return; if (!landCv) buildLand(); g.drawImage(landCv, 0, 0); g.setTransform(k, 0, 0, k, OX * DPR, OY * DPR);
+  for (const l of L) { g.strokeStyle = l.sea ? 'rgba(255,255,255,.75)' : 'rgba(120,96,60,.5)'; g.lineWidth = l.sea ? 3 : 4; g.setLineDash(l.sea ? [3, 8] : [1, 9]); g.lineCap = 'round'; g.beginPath(); g.moveTo(l.a.x, l.a.y); g.lineTo(l.b.x, l.b.y); g.stroke(); } g.setLineDash([]);
+  if (running && !watch && !over) for (const n of N) if (!mine(n) && n.adj.some(mine)) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; g.setLineDash([5, 6]); g.lineDashOffset = -now / 60; g.beginPath(); g.arc(n.x, n.y, n.r + 6, 0, TAU); g.stroke(); } g.setLineDash([]);
+  for (const u of U) { if (u.t < 0) continue; const p = u.t * 95 / u.d, dx = u.b.x - u.a.x, dy = u.b.y - u.a.y, nx = -dy / u.d, ny = dx / u.d, w = Math.sin(p * Math.PI) * 9 * u.off + Math.sin(u.t * 14 + u.off * 9) * 1.5; drawBall(g, u.o, u.a.x + dx * p + nx * w, u.a.y + dy * p + ny * w - Math.abs(Math.sin(u.t * 11 + u.off * 5)) * 3, 6.5, null); }
+  for (const n of N) { const sq = 1 + n.pop * .5 * Math.sin(n.pop * 20) + (n.hit ? .06 : 0), r = n.r * sq, bob = Math.sin(now / 600 + n.i) * 1.2;
+    g.fillStyle = 'rgba(60,50,30,.22)'; g.beginPath(); g.ellipse(n.x, n.y + n.r * .98, n.r * .8, n.r * .2, 0, 0, TAU); g.fill();
+    if (mine(n) && !watch) { g.strokeStyle = '#ffe24a'; g.lineWidth = 4.5; g.beginPath(); g.arc(n.x, n.y + bob, r + 4.5, 0, TAU); g.stroke(); g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.arc(n.x, n.y + bob, r + 7, 0, TAU); g.stroke(); }
+    drawBall(g, n.owner, n.x + (n.hit ? rnd(-1.5, 1.5) : 0), n.y + bob, r, n.mood, n.bl < 0);
+    const t = String(Math.floor(n.n)); g.font = '800 13px system-ui'; const tw = g.measureText(t).width + 12, ty = n.y + n.r + 4; g.fillStyle = mine(n) && !watch ? '#ffe24a' : '#fffdf6'; g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.roundRect(n.x - tw / 2, ty, tw, 17, 8); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, n.x, ty + 9);
+    if (n.owner !== n.id) { g.font = '700 9px system-ui'; g.fillStyle = 'rgba(43,33,24,.75)'; g.fillText(n.name, n.x, ty + 25); }
+    if (n.st > 0 && n.say) { g.font = '800 12px system-ui'; const w = g.measureText(n.say).width + 14, bx = n.x - w / 2, by = n.y - n.r - 27; g.globalAlpha = Math.min(1, n.st * 3); g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.roundRect(bx, by, w, 20, 9); g.fill(); g.stroke(); g.beginPath(); g.moveTo(n.x - 4, by + 19.5); g.lineTo(n.x, by + 26); g.lineTo(n.x + 4, by + 19.5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(n.x - 3.4, by + 17, 6.8, 3); g.fillStyle = INK; g.fillText(n.say, n.x, by + 10.5); g.globalAlpha = 1; } }
+  for (const f of FX) { const p = f.t / .5; g.strokeStyle = `rgba(255,255,255,${1 - p})`; g.lineWidth = 4 * (1 - p); g.beginPath(); g.arc(f.x, f.y, 20 + p * 34, 0, TAU); g.stroke(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + .3, d = 26 + p * 30; star(g, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 5 * (1 - p), `rgba(255,226,74,${1 - p})`, 4, .4); } } }
+let last = 0;
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (running && !paused && !(over && !watch) && !window.__hold) { const n = speed; for (let i = 0; i < n; i++) step(dt); if (!over || watch) { const s = Math.floor(T); $('hTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (Math.floor(T * 2) !== Math.floor((T - dt * n) * 2)) hud(); } } draw(now); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+/* ================= 點 ================= */
+cv.addEventListener('pointerdown', e => { if (!running || over || watch || paused) return; const x = (e.clientX - OX) / SC, y = (e.clientY - OY) / SC; let best = null, bd = 1e9; for (const n of N) { const d = Math.hypot(n.x - x, n.y - y) - n.r; if (d < bd) { bd = d; best = n; } } if (!best || bd > 22) return;
+  if (!best.adj.some(mine)) { if (mine(best)) Kit.toast('旁邊沒有自己人可以派兵過來'); else Kit.toast('太遠了，要先打下隔壁的'); return; }
+  const k = order(me, best); if (!k) { Kit.toast('旁邊的兵太少，等一下再派'); return; } beep(mine(best) ? 520 : 400, .05); if (!mine(best)) say(best.adj.find(mine), pickS(['衝啊', '上', '出發']), 1); });
+
+/* ================= 選國家、視窗 ================= */
+let openP = null; const closeTop = () => { if (openP === 'pMenu') { hide(); paused = false; } };
+function show(id) { if (openP) $(openP).style.display = 'none'; openP = id; $(id).style.display = 'flex'; }
+function hide() { if (openP) $(openP).style.display = 'none'; openP = null; }
+function pickScreen() { running = false; $('hud').style.display = 'none'; $('btns').style.display = 'none'; const box = $('pick'); box.innerHTML = ''; const deg = {}; LINKS.forEach(s => s.replace('~', '').split('-').forEach(a => deg[a] = (deg[a] || 0) + 1));
+  for (const c of C) { const b = document.createElement('button'), cc = document.createElement('canvas'); cc.width = cc.height = 92; drawBall(cc.getContext('2d'), c[0], 46, 46, 40, 'ok'); const hard = clamp(4 - c[4] + (deg[c[0]] >= 4 ? 1 : 0) - (deg[c[0]] <= 2 ? 1 : 0), 1, 4), bt = store.get('best_' + c[0], 0); b.append(cc, c[1]); const i = document.createElement('i'); i.textContent = '★'.repeat(hard) + (bt ? ' ✓' : ''); b.append(i); b.onclick = () => { hide(); setup(c[0]); landCv = null; beep(600, .08); }; box.appendChild(b); }
+  show('pPick'); }
+$('eAgain').onclick = pickScreen; $('eWatch').onclick = () => { hide(); watch = true; speed = 3; $('bSpd').textContent = '×3'; hud(); };
+$('bSpd').onclick = () => { speed = speed % 3 + 1; $('bSpd').textContent = '×' + speed; };
+$('bSnd').onclick = () => { SND.toggle(); $('bSnd').textContent = SND.on ? '🔊' : '🔇'; }; $('bSnd').textContent = SND.on ? '🔊' : '🔇';
+$('bMenu').onclick = () => { if (over && !watch) return; paused = true; show('pMenu'); Kit.back.open(closeTop); };
+$('mGo').onclick = () => { Kit.back.close(closeTop); hide(); paused = false; }; $('mNew').onclick = () => { Kit.back.close(closeTop); paused = false; pickScreen(); };
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+Kit.back.init({ isHome: () => openP === 'pPick', goHome: () => { if (running && !over && !paused) { paused = true; show('pMenu'); Kit.back.open(closeTop); } else pickScreen(); } });
+Kit.landscape({ bg: '#7fc4e8', fg: '#2b2118' });
+window.__bw = { CFG, get N() { return N; }, get U() { return U; }, get me() { return me; }, get T() { return T; }, get over() { return over; }, order, step, setup, BY: () => BY, set speed(v) { speed = v; }, FLAG, drawBall, C };
+/* 先擺一張地圖當背景 */
+setup('TW'); running = false; $('hud').style.display = 'none'; $('btns').style.display = 'none'; pickScreen();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>
