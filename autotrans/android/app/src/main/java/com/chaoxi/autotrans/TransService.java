@@ -63,8 +63,7 @@ public class TransService extends Service {
     private static final String CH = "autotrans";
 
     private static final int TICK = 300;        // 多久看一次畫面有沒有變（毫秒）
-    private static final int MIN_GAP = 1100;    // 兩次重新翻譯至少隔多久
-    private static final int FORCE = 3500;      // 有蓋中文時，每隔多久強制重看一次
+    private static final int MIN_GAP = 800;     // 兩次認字至少隔多久
     private static final int GW = 48;           // 比對畫面用的格子寬
 
     private MediaProjection mp;
@@ -85,7 +84,7 @@ public class TransService extends Service {
     private float scale;
     private volatile boolean paused;
     private volatile boolean dirty = true;
-    private boolean busy, skipCmp;
+    private boolean skipCmp;
     private volatile boolean pokeSeen;
     private long lastRun;
     private volatile long pokeAt;
@@ -93,7 +92,6 @@ public class TransService extends Service {
     private Bitmap lastBmp;
     private volatile List<Rect> maskRects = new ArrayList<>(); // 擷取圖座標
     private volatile int shown;
-    private String lastKey = "";
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -186,8 +184,8 @@ public class TransService extends Service {
         // Android 12 以後，蓋在別的 App 上面的東西太不透明的話，手指會點不穿。系統規定最多 0.8。
         if (Build.VERSION.SDK_INT >= 31) {
             android.hardware.input.InputManager im = getSystemService(android.hardware.input.InputManager.class);
-            lp.alpha = im != null ? im.getMaximumObscuringOpacityForTouch() : 0.8f;
-        }
+            lp.alpha = Math.min(0.8f, im != null ? im.getMaximumObscuringOpacityForTouch() : 0.8f);
+        } else lp.alpha = 0.8f;   // 舊版也用 8 成，這樣才看得出中文底下有沒有變
         if (Build.VERSION.SDK_INT >= 30)
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         else if (Build.VERSION.SDK_INT >= 28)
@@ -260,29 +258,54 @@ public class TransService extends Service {
     private void togglePause() {
         paused = !paused;
         paintBubble();
-        if (paused) {
-            ov.setBoxes(new ArrayList<>());
-            maskRects = new ArrayList<>();
-            shown = 0;
-            lastKey = "";
-        } else {
-            dirty = true;
-            lastSig = null;
-        }
+        if (bg != null) bg.post(this::clearAll);
         Toast.makeText(this, paused ? "先不翻（再點一下繼續）" : "繼續自動翻譯", Toast.LENGTH_SHORT).show();
     }
 
     // ───────── 背景迴圈 ─────────
+    // 做法：蓋上去的中文是 8 成不透明，所以從擷取到的畫面還是看得出「下面有沒有變」。
+    // 每一塊中文各自盯著自己下面：下面變了才把那一塊拿掉重翻，其他塊不動。整個過程不用把中文藏起來，所以不會閃。
+
+    private static class Kept {
+        Rect cr;                 // 擷取圖座標
+        OverlayView.Box box;
+        int[] base;              // 剛蓋上去時，這一塊在擷取圖裡的樣子
+        long born;
+        int sticky;              // 同一句被拿掉又翻回來幾次（越多次越不容易被拿掉）
+    }
+
+    private static class Gone { String src; Rect cr; int sticky; long at; }
+
+    private final List<Kept> cur = new ArrayList<>();
+    private final List<Gone> gone = new ArrayList<>();
+    private boolean needFresh;
+    private long removedAt;
 
     private void tick() {
         if (!running) return;
         try {
-            if (!paused && !busy) step();
+            if (!paused) step();
         } catch (Throwable e) {
             lastError = String.valueOf(e);
-            busy = false;
         }
         if (running) bg.postDelayed(this::tick, TICK);
+    }
+
+    private void clearAll() {
+        cur.clear();
+        gone.clear();
+        publish();
+        lastSig = null;
+        dirty = true;
+    }
+
+    private void publish() {
+        List<Rect> m = new ArrayList<>();
+        List<OverlayView.Box> bs = new ArrayList<>();
+        for (Kept k : cur) { m.add(k.cr); bs.add(k.box); }
+        maskRects = m;
+        shown = bs.size();
+        ui.post(() -> ov.setBoxes(bs));
     }
 
     private void step() {
@@ -292,44 +315,75 @@ public class TransService extends Service {
         }
         long now = SystemClock.uptimeMillis();
         Bitmap b = grab();
-        if (b != null) {
+        boolean fresh = b != null;
+        if (fresh) { setLast(b); needFresh = false; }
+        else b = lastBmp;
+        if (b == null) return;
+
+        // 1. 每一塊中文看自己下面有沒有變
+        boolean removed = false;
+        for (int i = cur.size() - 1; i >= 0; i--) {
+            Kept k = cur.get(i);
+            if (now - k.born < 450) continue;          // 等我們畫的中文真的出現在擷取圖裡
+            if (k.base == null) { k.base = boxSig(b, k.cr); continue; }
+            if (!fresh) continue;
+            if (boxDiffers(boxSig(b, k.cr), k.base, k.sticky)) {
+                Gone g = new Gone();
+                g.src = k.box.src; g.cr = k.cr; g.sticky = k.sticky; g.at = now;
+                gone.add(g);
+                cur.remove(i);
+                removed = true;
+            }
+        }
+        if (removed) {
+            publish();
+            removedAt = now;
+            needFresh = true;          // 要等一張「中文已經拿掉」的新畫面才能重新認字
+            dirty = true;
+            lastSig = null;
+            skipCmp = true;
+            return;
+        }
+
+        // 2. 中文以外的地方有沒有變（有沒有新的字跑出來）
+        if (fresh) {
             int[] sig = signature(b);
             if (lastSig == null) { if (!skipCmp) dirty = true; }
             else if (differs(sig, lastSig)) dirty = true;
             skipCmp = false;
             lastSig = sig;
-            setLast(b);
         }
         if (pokeAt != 0 && now - pokeAt > 350) { pokeAt = 0; dirty = true; }
-        // 收得到「手指碰螢幕」的手機，就不用那麼常強制重看
-        if (shown > 0 && now - lastRun > (pokeSeen ? FORCE * 3 : FORCE)) dirty = true;
-        if (!dirty || now - lastRun < MIN_GAP) return;
+        if (!dirty || needFresh || now - lastRun < MIN_GAP || now - removedAt < 250) return;
         dirty = false;
         lastRun = now;
-        if (shown > 0) {
-            // 先把蓋上去的中文藏起來，才看得到下面的原文
-            ov.hidden = true;
-            ov.postInvalidate();
-            busy = true;
-            bg.postDelayed(() -> {
-                try {
-                    Bitmap c = null;
-                    for (int i = 0; i < 4 && c == null; i++) {
-                        c = grab();
-                        if (c == null) SystemClock.sleep(50);
-                    }
-                    if (c != null) { setLast(c); process(c); }
-                } catch (Throwable e) {
-                    lastError = String.valueOf(e);
-                } finally {
-                    ov.hidden = false;
-                    ov.postInvalidate();
-                    busy = false;
-                }
-            }, 140);
-        } else if (lastBmp != null) {
-            process(lastBmp);
+        process(b, now);
+    }
+
+    /** 一塊中文底下的樣子：切成 16×6 格記亮度。 */
+    private static int[] boxSig(Bitmap bmp, Rect r) {
+        final int NX = 16, NY = 6;
+        int W = bmp.getWidth(), H = bmp.getHeight();
+        int[] s = new int[NX * NY];
+        float cw = r.width() / (float) NX, chh = r.height() / (float) NY;
+        for (int y = 0; y < NY; y++) for (int x = 0; x < NX; x++) {
+            int sum = 0;
+            for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+                int px = clamp((int) (r.left + (x + 0.25f + 0.5f * i) * cw), 0, W - 1);
+                int py = clamp((int) (r.top + (y + 0.25f + 0.5f * j) * chh), 0, H - 1);
+                int c = bmp.getPixel(px, py);
+                sum += Color.red(c) * 3 + Color.green(c) * 6 + Color.blue(c);
+            }
+            s[y * NX + x] = sum / 40;
         }
+        return s;
+    }
+
+    private static boolean boxDiffers(int[] a, int[] b, int sticky) {
+        int n = 0;
+        for (int i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 5) n++;
+        float need = Math.min(0.45f, 0.15f + 0.1f * sticky);
+        return n > a.length * need;
     }
 
     private void setLast(Bitmap b) {
@@ -347,12 +401,9 @@ public class TransService extends Service {
             lastError = String.valueOf(e);
         }
         if (old != null) old.close();
-        lastSig = null;
-        dirty = true;
-        lastKey = "";
-        maskRects = new ArrayList<>();
-        shown = 0;
-        ui.post(() -> ov.setBoxes(new ArrayList<>()));
+        setLast(null);
+        needFresh = true;
+        clearAll();
     }
 
     private Bitmap grab() {
@@ -407,7 +458,16 @@ public class TransService extends Service {
 
     // ───────── 認字＋翻譯 ─────────
 
-    private void process(Bitmap bmp) {
+    private static boolean overlaps(Rect a, Rect b) {
+        Rect i = new Rect();
+        if (!i.setIntersect(a, b)) return false;
+        long ia = (long) i.width() * i.height();
+        long aa = Math.max(1, (long) a.width() * a.height()), ba = Math.max(1, (long) b.width() * b.height());
+        return ia * 5 > aa || ia * 5 > ba;
+    }
+
+    /** 只加「還沒蓋中文的地方」新認到的字；已經蓋著的不動。 */
+    private void process(Bitmap bmp, long now) {
         Text text;
         try {
             text = Tasks.await(rec.process(InputImage.fromBitmap(bmp, 0)), 4, TimeUnit.SECONDS);
@@ -415,16 +475,18 @@ public class TransService extends Service {
             lastError = "認字失敗：" + e.getMessage();
             return;
         }
-        List<OverlayView.Box> out = new ArrayList<>();
-        List<Rect> masks = new ArrayList<>();
-        StringBuilder key = new StringBuilder();
+        for (int i = gone.size() - 1; i >= 0; i--) if (now - gone.get(i).at > 6000) gone.remove(i);
+        boolean added = false;
         int n = 0;
         for (Text.TextBlock blk : text.getTextBlocks()) {
             Rect r = blk.getBoundingBox();
-            if (r == null) continue;
+            if (r == null || r.width() < 8 || r.height() < 8) continue;
+            boolean covered = false;
+            for (Kept k : cur) if (overlaps(r, k.cr)) { covered = true; break; }
+            if (covered) continue;
             String src = blk.getText().replace('\n', ' ').trim();
             if (!worth(src)) continue;
-            if (++n > 40) break;
+            if (++n > 40 || cur.size() >= 60) break;
             String zh = cache.get(src);
             if (zh == null) {
                 try {
@@ -437,23 +499,23 @@ public class TransService extends Service {
                 cache.put(src, zh);
             }
             if (zh.isEmpty() || zh.equalsIgnoreCase(src)) continue;
-            OverlayView.Box b = new OverlayView.Box();
-            b.src = src;
-            b.text = zh;
-            b.r = new RectF(r.left / scale, r.top / scale, r.right / scale, r.bottom / scale);
-            pickColors(bmp, r, b);
-            out.add(b);
-            masks.add(new Rect(r));
-            key.append(src).append('@').append(r.left / 12).append(',').append(r.top / 12).append('|');
+            Kept k = new Kept();
+            k.cr = new Rect(r);
+            k.box = new OverlayView.Box();
+            k.box.src = src;
+            k.box.text = zh;
+            k.box.r = new RectF(r.left / scale, r.top / scale, r.right / scale, r.bottom / scale);
+            pickColors(bmp, r, k.box);
+            for (Gone g : gone) if (g.src.equals(src) && overlaps(g.cr, r)) k.sticky = Math.max(k.sticky, g.sticky + 1);
+            cur.add(k);
+            added = true;
         }
-        String k = key.toString();
-        if (k.equals(lastKey)) return;      // 跟上次一樣，不用重畫
-        lastKey = k;
-        maskRects = masks;
-        shown = out.size();
+        if (!added) return;
+        long t = SystemClock.uptimeMillis();
+        for (Kept k : cur) if (k.born == 0) k.born = t;
+        publish();
         lastSig = null;                     // 遮住的格子變了，下次重新記（不算畫面有變）
         skipCmp = true;
-        ui.post(() -> ov.setBoxes(out));
     }
 
     /** 值不值得翻：至少要有一個兩個字母以上的英文字，而且字母要佔一半以上。 */

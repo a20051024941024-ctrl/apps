@@ -35,7 +35,7 @@ class OverlayView extends View {
     }
 
     void setBoxes(List<Box> b) {
-        for (Box x : b) layout(x);
+        for (Box x : b) if (x.lay == null) layout(x);
         boxes = b;
         invalidate();
     }
