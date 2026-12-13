@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>窗外</title>
+<meta name="description" content="懶得走到窗邊？打開就看到外面現在有沒有下雨。">
+<meta property="og:title" content="窗外"><meta property="og:description" content="懶得走到窗邊？打開就看到外面現在有沒有下雨。">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/window/og.png">
+<meta name="theme-color" content="#2a2622">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2a2622;color:#f4ede2;font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#info{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);text-align:center;z-index:2;padding:0 16px;pointer-events:none}
+#big{font-size:30px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+#sub{font-size:15px;margin-top:4px;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#upd{font-size:12px;margin-top:3px;opacity:.6}
+#btns{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:8px;z-index:3}
+#btns button{width:46px;height:46px;border-radius:50%;border:0;background:rgba(20,18,16,.55);color:#f4ede2;font-size:20px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#btns button.off{opacity:.55}
+.panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,13,11,.72);z-index:6;padding:16px}
+.card{background:#f6f0e4;color:#2a2622;border-radius:22px;padding:20px 18px;max-width:420px;width:100%;max-height:92vh;overflow:auto}
+.card h2{margin:0 0 6px;font-size:22px}.card p{margin:6px 0;line-height:1.55;font-size:15px}.small{font-size:12.5px;opacity:.7}
+.main{display:block;width:100%;font:800 18px system-ui;padding:15px;border-radius:16px;border:0;background:#2f6f8f;color:#fff;margin:12px 0 6px}
+#cities{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#cities button{font:700 15px system-ui;padding:11px 0;border-radius:13px;border:1.5px solid #cfc5b4;background:#fff;color:#2a2622}
+.x{float:right;border:0;background:none;font-size:22px;color:#2a2622;padding:0 4px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="btns"><button id="bSnd" class="off" aria-label="雨聲">♪</button><button id="bRef" aria-label="重新看一次">↻</button><button id="bLoc" aria-label="換地點">⌖</button></div>
+<div id="info"><div id="big"></div><div id="sub"></div><div id="upd"></div></div>
+<div class="panel" id="pLoc"><div class="card">
+  <button class="x" id="locX" aria-label="關掉">×</button>
+  <h2>要看哪裡的窗外？</h2>
+  <p>懶得走到窗邊的時候，打開這裡看一眼。</p>
+  <button class="main" id="useGps">用我現在的位置</button>
+  <p class="small">或是直接選一個地方：</p>
+  <div id="cities"></div>
+  <p class="small" style="margin-top:12px">位置只用來查那一帶的天氣，會存在這支手機裡，下次不用再選。天氣資料是一整區的（大約幾公里一格、十幾分鐘更新一次），所以跟你家巷口可能差一點。</p>
+</div></div>
+<script src="../kit/v1/kit.js"></script>
+<script>
+'use strict';
+const VER = '1797169025';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('win_reload_' + v)) { sessionStorage.setItem('win_reload_' + v, 1); location.reload(); } }).catch(() => {});
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
+const store = Kit.store('win');
+const cv = $('cv'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; layout(); }
+
+/* ================= 天氣狀態 ================= */
+// kind: clear 晴 / cloud 多雲 / over 陰 / fog 霧 / rain 雨 / snow 雪 / thunder 雷雨；lvl 0～3 雨或雪的大小
+let wx = { kind: 'over', lvl: 0, day: 1, cloud: 60, temp: null, wind: 5, at: 0, ok: false };
+let place = store.get('place', null);   // { la, lo, nm }
+const CITIES = [['台北', 25.04, 121.56], ['新北', 25.01, 121.46], ['基隆', 25.13, 121.74], ['桃園', 24.99, 121.31], ['新竹', 24.81, 120.97], ['苗栗', 24.56, 120.82], ['台中', 24.15, 120.67], ['彰化', 24.08, 120.54], ['嘉義', 23.48, 120.45], ['台南', 22.99, 120.21], ['高雄', 22.63, 120.30], ['屏東', 22.67, 120.49], ['宜蘭', 24.75, 121.75], ['花蓮', 23.98, 121.60], ['台東', 22.76, 121.14], ['澎湖', 23.57, 119.58]];
+
+// 把天氣代碼和雨量換成畫面用的狀態。mm 是這 15 分鐘下的毫米數。
+function parse(c) {
+  const code = c.weather_code, mm = (c.precipitation || 0), snow = (c.snowfall || 0) > 0 || (code >= 71 && code <= 77) || code === 85 || code === 86;
+  const o = { day: c.is_day ? 1 : 0, cloud: c.cloud_cover == null ? 50 : c.cloud_cover, temp: c.temperature_2m, wind: c.wind_speed_10m || 0, at: Date.now(), ok: true, lvl: 0 };
+  const wet = mm > 0.02 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+  if (snow) { o.kind = 'snow'; o.lvl = code === 75 || code === 86 ? 3 : code === 73 ? 2 : 1; }
+  else if (wet) {
+    o.kind = code >= 95 ? 'thunder' : 'rain';
+    const hr = mm * 4;   // 換成一小時大概幾毫米
+    o.lvl = hr >= 15 || code === 65 || code === 82 ? 3 : hr >= 4 || code === 63 || code === 81 ? 2 : hr >= 1 || code === 61 || code === 80 ? 1 : 0;
+    if (code >= 95 && o.lvl < 2) o.lvl = 2;
+  }
+  else if (code === 45 || code === 48) o.kind = 'fog';
+  else if (code === 0 || (code === 1 && o.cloud < 30)) o.kind = 'clear';
+  else if (code === 3 || o.cloud >= 80) o.kind = 'over';
+  else o.kind = 'cloud';
+  return o;
+}
+function words(w) {
+  const r = ['毛毛雨', '小雨', '中雨', '大雨'], s = ['飄小雪', '下雪', '下雪', '下大雪'];
+  if (w.kind === 'rain') return ['外面在下' + r[w.lvl], r[w.lvl]];
+  if (w.kind === 'thunder') return ['外面在打雷下雨', '雷雨'];
+  if (w.kind === 'snow') return ['外面在' + s[w.lvl], s[w.lvl]];
+  const t = { clear: w.day ? '晴天' : '晴朗的晚上', cloud: '多雲', over: '陰天', fog: '起霧' }[w.kind];
+  return ['外面沒下雨', t];
+}
+function showInfo(note) {
+  if (!wx.ok) { $('big').textContent = note || '正在看窗外…'; $('sub').textContent = place ? place.nm : ''; $('upd').textContent = ''; return; }
+  const [big, small] = words(wx), d = new Date(wx.at), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  $('big').textContent = big;
+  $('sub').textContent = [place && place.nm, small, wx.temp == null ? '' : Math.round(wx.temp) + '°'].filter(Boolean).join('　');
+  $('upd').textContent = (note ? note + '　' : '') + hm + ' 看的';
+}
+
+let loading = false;
+async function refresh(manual) {
+  if (FAKE || !place || loading) return;
+  loading = true; if (!wx.ok) showInfo();
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${place.la}&longitude=${place.lo}&current=temperature_2m,precipitation,snowfall,weather_code,cloud_cover,is_day,wind_speed_10m&timezone=auto`;
+    const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw 0;
+    const j = await r.json(); if (!j.current) throw 0;
+    wx = parse(j.current); store.set('last', { c: j.current, at: wx.at }); applyWx(); showInfo(); if (manual) Kit.toast('看好了');
+  } catch (e) {
+    const last = store.get('last', null);
+    if (!wx.ok && last) { wx = parse(last.c); wx.at = last.at; applyWx(); }
+    showInfo('連不上網路'); if (manual) Kit.toast('連不上網路，等一下再試');
+  }
+  loading = false;
+}
+async function nameOf(la, lo) {
+  try {
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=zh`); const j = await r.json();
+    return j.locality || j.city || j.principalSubdivision || '';
+  } catch (e) { return ''; }
+}
+function setPlace(la, lo, nm) { place = { la: +(+la).toFixed(2), lo: +(+lo).toFixed(2), nm: nm || '這裡' }; store.set('place', place); wx.ok = false; closeLoc(); showInfo(); refresh(); }
+
+/* ================= 選地點 ================= */
+let locOpen = false;
+function openLoc() { locOpen = true; $('pLoc').style.display = 'flex'; $('locX').style.display = place ? '' : 'none'; Kit.back.open(closeLoc); }
+function closeLoc() { if (!locOpen) return; locOpen = false; $('pLoc').style.display = 'none'; Kit.back.close(closeLoc); }
+$('cities').innerHTML = CITIES.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
+$('cities').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = CITIES[+b.dataset.i]; setPlace(c[1], c[2], c[0]); };
+$('locX').onclick = closeLoc;
+$('useGps').onclick = () => {
+  if (!navigator.geolocation) { Kit.toast('這支手機拿不到位置，直接選一個地方吧'); return; }
+  $('useGps').textContent = '正在找位置…';
+  navigator.geolocation.getCurrentPosition(async p => {
+    const la = p.coords.latitude, lo = p.coords.longitude, nm = await nameOf(la.toFixed(2), lo.toFixed(2));
+    $('useGps').textContent = '用我現在的位置'; setPlace(la, lo, nm);
+  }, () => { $('useGps').textContent = '用我現在的位置'; Kit.toast('沒拿到位置，直接選一個地方吧', 2600); }, { timeout: 12000, maximumAge: 600000 });
+};
+$('bLoc').onclick = openLoc;
+$('bRef').onclick = () => refresh(true);
+
+/* ================= 雨聲（程式做的，沒有音檔） ================= */
+let ac = null, rainGain = null, sndOn = store.get('snd', false);
+function sndInit() {
+  if (ac) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ac = new AC(); const n = ac.sampleRate * 3, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+  rainGain = ac.createGain(); rainGain.gain.value = 0;
+  src.connect(hp); hp.connect(lp); lp.connect(rainGain); rainGain.connect(ac.destination); src.start();
+}
+function sndLevel() {
+  if (!rainGain) return; const wet = wx.kind === 'rain' || wx.kind === 'thunder';
+  const v = sndOn && wet && !document.hidden ? [0.035, 0.07, 0.13, 0.2][wx.lvl] : 0;
+  rainGain.gain.setTargetAtTime(v, ac.currentTime, 0.4);
+}
+function thunderSnd() {
+  if (!ac || !sndOn || document.hidden) return; const t = ac.currentTime + rnd(0.3, 1.2), n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  let v = 0; for (let i = 0; i < n; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.015; d[i] = v * 14 * Math.pow(1 - i / n, 1.6); }
+  const s = ac.createBufferSource(); s.buffer = buf; const gg = ac.createGain(); gg.gain.value = 0.5; s.connect(gg); gg.connect(ac.destination); s.start(t);
+}
+function sndBtn() { $('bSnd').classList.toggle('off', !sndOn); }
+$('bSnd').onclick = () => {
+  sndOn = !sndOn; store.set('snd', sndOn); sndBtn();
+  if (sndOn) { sndInit(); if (ac && ac.state === 'suspended') ac.resume(); }
+  sndLevel();
+  const wet = wx.kind === 'rain' || wx.kind === 'thunder';
+  Kit.toast(sndOn ? (wet ? '雨聲開了' : '雨聲開了（現在沒下雨，所以很安靜）') : '雨聲關了', 2200);
+};
+addEventListener('pointerdown', () => { if (sndOn) { sndInit(); if (ac && ac.state === 'suspended') ac.resume(); sndLevel(); } }, { passive: true });
+
+/* ================= 畫面 ================= */
+let win = { x: 0, y: 0, w: 0, h: 0 }, fr = 14;
+let streaks = [], drops = [], clouds = [], flakes = [], blds = [], stars = [], flash = 0, nextFlash = 5, T = 0;
+function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function layout() {
+  const m = Math.max(18, W * 0.07), top = Math.max(70, H * 0.1), bot = Math.max(150, H * 0.2);
+  win.w = Math.min(W - m * 2, (H - top - bot) * 0.78); win.h = Math.min(H - top - bot, win.w * 1.5);
+  win.x = (W - win.w) / 2; win.y = top + (H - top - bot - win.h) / 2; fr = Math.max(10, win.w * 0.04);
+  // 遠處的房子（固定的亂數，每次打開長一樣）
+  const R = seeded(77); blds = [];
+  for (let layer = 0; layer < 2; layer++) { let x = -10; while (x < win.w + 10) { const w = lerp(26, 60, R()) * win.w / 320, h = lerp(layer ? 0.12 : 0.2, layer ? 0.26 : 0.4, R()) * win.h; const lit = []; for (let i = 0; i < 14; i++) lit.push(R() < 0.33); blds.push({ layer, x, w, h, lit, roof: R() < 0.3, tank: R() < 0.35 }); x += w + lerp(-2, 8, R()) * win.w / 320; } }
+  stars = []; for (let i = 0; i < 46; i++) stars.push([R(), R() * 0.6, R()]);
+  clouds = []; for (let i = 0; i < 9; i++) clouds.push({ x: R() * 1.4 - 0.2, y: 0.04 + R() * 0.34, s: 0.5 + R() * 0.9, v: 0.004 + R() * 0.006 });
+  applyWx();
+}
+function applyWx() {
+  const wet = wx.kind === 'rain' || wx.kind === 'thunder', n = wet ? [28, 70, 150, 260][wx.lvl] : 0;
+  streaks.length = 0; for (let i = 0; i < n; i++) streaks.push(newStreak(true));
+  flakes.length = 0; if (wx.kind === 'snow') for (let i = 0; i < [30, 70, 110, 170][wx.lvl]; i++) flakes.push({ x: rnd(win.w), y: rnd(win.h), r: rnd(1, 2.8), v: rnd(18, 46), p: rnd(6.28) });
+  if (!wet) drops.length = 0;
+  sndLevel();
+}
+function slant() { return clamp(wx.wind / 60, 0.03, 0.42); }
+function newStreak(any) { const far = Math.random(); return { x: rnd(-win.w * 0.3, win.w), y: any ? rnd(win.h) : -rnd(40), far, len: lerp(9, 26, far) * (1 + wx.lvl * 0.25), v: lerp(520, 1050, far) }; }
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const SKY = {   // [上, 下]
+  d_clear: ['#3f97dc', '#c4e6f8'], d_cloud: ['#6aa6d6', '#d3e6f0'], d_over: ['#8a96a2', '#c8cfd4'], d_rain: ['#5e6974', '#929ca4'], d_fog: ['#aeb5ba', '#d4d8da'], d_snow: ['#9aa5b0', '#dfe5ea'],
+  n_clear: ['#081228', '#24345c'], n_cloud: ['#0d1626', '#2a3550'], n_over: ['#12171f', '#2b323c'], n_rain: ['#0e1218', '#262c35'], n_fog: ['#1a1e24', '#3a4048'], n_snow: ['#161b24', '#3c4552'],
+};
+function skyKey() { const k = wx.kind === 'thunder' ? 'rain' : wx.kind; return (wx.day ? 'd_' : 'n_') + k; }
+
+function draw(dt) {
+  T += dt; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const night = !wx.day, wet = wx.kind === 'rain' || wx.kind === 'thunder';
+  // 房間的牆
+  const wall = g.createLinearGradient(0, 0, 0, H); if (night) { wall.addColorStop(0, '#231f1c'); wall.addColorStop(1, '#2e2925'); } else { wall.addColorStop(0, '#d9cfbf'); wall.addColorStop(1, '#c4b8a5'); }
+  g.fillStyle = wall; g.fillRect(0, 0, W, H);
+  // ---- 窗外 ----
+  g.save(); rr(win.x, win.y, win.w, win.h, 6); g.clip(); g.translate(win.x, win.y);
+  const sk = SKY[skyKey()], sky = g.createLinearGradient(0, 0, 0, win.h); sky.addColorStop(0, sk[0]); sky.addColorStop(1, sk[1]); g.fillStyle = sky; g.fillRect(0, 0, win.w, win.h);
+  if (night && (wx.kind === 'clear' || wx.kind === 'cloud')) for (const s of stars) { g.globalAlpha = (0.35 + 0.65 * Math.abs(Math.sin(T * (0.6 + s[2]) + s[2] * 9))) * (wx.kind === 'cloud' ? 0.5 : 1); g.fillStyle = '#fff'; g.fillRect(s[0] * win.w, s[1] * win.h, 1.6, 1.6); }
+  g.globalAlpha = 1;
+  if (wx.kind === 'clear' || wx.kind === 'cloud') {   // 太陽或月亮
+    const cx = win.w * 0.72, cy = win.h * 0.17, r = win.w * 0.085;
+    if (!night) { const gl = g.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 3.4); gl.addColorStop(0, 'rgba(255,244,200,.85)'); gl.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = gl; g.fillRect(0, 0, win.w, win.h * 0.6); g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
+    else { g.fillStyle = '#f2efdc'; g.beginPath(); g.arc(cx, cy, r * 0.8, 0, 7); g.fill(); g.fillStyle = sk[0]; g.beginPath(); g.arc(cx + r * 0.36, cy - r * 0.16, r * 0.7, 0, 7); g.fill(); }
+  }
+  // 雲
+  const nC = wx.kind === 'clear' ? 0 : wx.kind === 'cloud' ? 4 : 9, cc = night ? (wet || wx.kind === 'over' ? '#2f3640' : '#3a4560') : (wet ? '#7c8791' : wx.kind === 'over' || wx.kind === 'fog' || wx.kind === 'snow' ? '#b9c1c8' : '#ffffff');
+  g.fillStyle = cc;
+  for (let i = 0; i < nC; i++) { const c = clouds[i]; c.x += c.v * dt * (0.4 + wx.wind / 25); if (c.x > 1.3) c.x = -0.4; const x = c.x * win.w, y = c.y * win.h, s = c.s * win.w * 0.2; g.globalAlpha = wx.kind === 'cloud' ? 0.92 : 0.75; g.beginPath(); g.ellipse(x, y, s, s * 0.42, 0, 0, 7); g.ellipse(x + s * 0.6, y + s * 0.08, s * 0.7, s * 0.34, 0, 0, 7); g.ellipse(x - s * 0.55, y + s * 0.1, s * 0.62, s * 0.3, 0, 0, 7); g.ellipse(x + s * 0.1, y - s * 0.22, s * 0.55, s * 0.32, 0, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  // 遠處的房子
+  const haze = wet ? 0.35 + wx.lvl * 0.12 : wx.kind === 'fog' ? 0.75 : wx.kind === 'snow' ? 0.4 : 0;
+  for (const b of blds) {
+    const base = win.h * (b.layer ? 1 : 0.93), x = b.x, y = base - b.h;
+    const col = night ? (b.layer ? '#151a22' : '#1e2530') : (b.layer ? '#59626c' : '#8b949c');
+    g.fillStyle = col; g.fillRect(x, y, b.w, b.h + 40);
+    if (b.roof) { g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x + b.w / 2, y - b.w * 0.22); g.lineTo(x + b.w + 2, y); g.fill(); }
+    if (b.tank) g.fillRect(x + b.w * 0.55, y - b.w * 0.2, b.w * 0.26, b.w * 0.2);
+    const cols = Math.max(2, Math.round(b.w / (win.w * 0.045))), rows = Math.max(2, Math.floor(b.h / (win.w * 0.07))), cw = b.w / cols, ch = b.h / rows;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const on = b.lit[(r * 3 + c * 5) % 14]; if (night ? !on : !b.layer) continue; g.fillStyle = night ? (on ? 'rgba(255,214,130,.9)' : 'transparent') : 'rgba(40,50,60,.28)'; g.fillRect(x + c * cw + cw * 0.28, y + r * ch + ch * 0.28, cw * 0.44, ch * 0.42); }
+  }
+  if (haze) { const c = night ? '30,36,44' : '190,198,204', a = night ? haze * 0.7 : haze, hz = g.createLinearGradient(0, win.h * 0.2, 0, win.h * 0.62); hz.addColorStop(0, `rgba(${c},0)`); hz.addColorStop(1, `rgba(${c},${a})`); g.fillStyle = hz; g.fillRect(0, win.h * 0.2, win.w, win.h * 0.8); }
+  // 雪
+  if (wx.kind === 'snow') { g.fillStyle = 'rgba(255,255,255,.92)'; for (const f of flakes) { f.y += f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 10 * dt + wx.wind * 0.3 * dt; if (f.y > win.h) { f.y = -4; f.x = rnd(win.w); } if (f.x > win.w) f.x = 0; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); } }
+  // 雨絲
+  if (wet) { const sl = slant(); g.lineCap = 'round'; for (let i = 0; i < streaks.length; i++) { const s = streaks[i]; s.y += s.v * dt; s.x += s.v * sl * dt; if (s.y - s.len > win.h) streaks[i] = newStreak(false); g.strokeStyle = night ? `rgba(200,215,235,${0.16 + s.far * 0.3})` : `rgba(235,242,248,${0.25 + s.far * 0.4})`; g.lineWidth = 0.8 + s.far * 1.1; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.len * sl, s.y - s.len); g.stroke(); } }
+  // 打雷
+  if (wx.kind === 'thunder') { nextFlash -= dt; if (nextFlash <= 0) { flash = 1; nextFlash = rnd(5, 14); thunderSnd(); } }
+  if (flash > 0) { g.fillStyle = `rgba(255,255,255,${flash * 0.55})`; g.fillRect(0, 0, win.w, win.h); flash = Math.max(0, flash - dt * 3.2); }
+  // 玻璃上的水珠
+  if (wet) {
+    const want = [14, 26, 44, 60][wx.lvl];
+    if (drops.length < want && Math.random() < dt * (3 + wx.lvl * 4)) drops.push({ x: rnd(win.w), y: rnd(win.h * 0.85), r: rnd(1.6, 3.6), vy: 0, tr: [] });
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i]; d.r += dt * rnd(0.1, 0.5) * (1 + wx.lvl);
+      if (d.r > 4.4 && d.vy === 0 && Math.random() < dt * 2) d.vy = rnd(30, 90);
+      if (d.vy) { d.vy += 160 * dt; d.tr.push(d.y); if (d.tr.length > 26) d.tr.shift(); d.y += d.vy * dt; d.x += Math.sin(d.y * 0.11) * 8 * dt; if (Math.random() < dt * 1.5) d.vy *= 0.35; }
+      if (d.y > win.h + 6) { drops.splice(i, 1); continue; }
+      if (d.tr.length > 2) { g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = d.r * 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(d.x, d.tr[0]); g.lineTo(d.x, d.y); g.stroke(); }
+      g.fillStyle = night ? 'rgba(190,205,225,.3)' : 'rgba(255,255,255,.38)'; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * 1.18, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(d.x - d.r * 0.3, d.y - d.r * 0.38, d.r * 0.26, 0, 7); g.fill();
+    }
+  }
+  // 玻璃反光
+  const sh = g.createLinearGradient(0, 0, win.w, win.h); sh.addColorStop(0, 'rgba(255,255,255,.09)'); sh.addColorStop(0.35, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.04)'); g.fillStyle = sh; g.fillRect(0, 0, win.w, win.h);
+  g.restore();
+  // ---- 窗框 ----
+  const wood = night ? '#5a4634' : '#f7f3ea', woodDk = night ? '#3d2f23' : '#cfc7b8';
+  g.lineJoin = 'round'; g.strokeStyle = woodDk; g.lineWidth = fr + 4; rr(win.x, win.y, win.w, win.h, 8); g.stroke();
+  g.strokeStyle = wood; g.lineWidth = fr; rr(win.x, win.y, win.w, win.h, 8); g.stroke();
+  g.fillStyle = woodDk; g.fillRect(win.x + win.w / 2 - fr * 0.36 - 1.5, win.y, fr * 0.72 + 3, win.h); g.fillRect(win.x, win.y + win.h * 0.46 - fr * 0.36 - 1.5, win.w, fr * 0.72 + 3);
+  g.fillStyle = wood; g.fillRect(win.x + win.w / 2 - fr * 0.36, win.y, fr * 0.72, win.h); g.fillRect(win.x, win.y + win.h * 0.46 - fr * 0.36, win.w, fr * 0.72);
+  // 窗台
+  const sy = win.y + win.h + fr * 0.5, sx = win.x - fr * 1.6, sw = win.w + fr * 3.2, shh = fr * 1.3;
+  g.fillStyle = woodDk; rr(sx, sy + 3, sw, shh, 5); g.fill(); g.fillStyle = wood; rr(sx, sy, sw, shh * 0.8, 5); g.fill();
+  // 窗台上的馬克杯和小盆栽
+  const u = win.w / 320, mx = win.x + win.w * 0.2, my = sy;
+  g.fillStyle = night ? '#8c5a4a' : '#c8402b'; rr(mx - 13 * u, my - 26 * u, 26 * u, 26 * u, 4 * u); g.fill();
+  g.strokeStyle = night ? '#8c5a4a' : '#c8402b'; g.lineWidth = 4 * u; g.beginPath(); g.arc(mx + 14 * u, my - 13 * u, 7 * u, -1.3, 1.3); g.stroke();
+  g.strokeStyle = night ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.6)'; g.lineWidth = 2 * u; g.lineCap = 'round';
+  for (let i = 0; i < 2; i++) { const ox = mx + (i ? 5 : -5) * u, ph = T * 1.4 + i * 2; g.beginPath(); g.moveTo(ox, my - 30 * u); g.bezierCurveTo(ox + Math.sin(ph) * 6 * u, my - 40 * u, ox - Math.sin(ph) * 6 * u, my - 48 * u, ox + Math.sin(ph + 1) * 4 * u, my - 58 * u); g.stroke(); }
+  const px = win.x + win.w * 0.8; g.fillStyle = night ? '#6b4a36' : '#b5724a'; g.beginPath(); g.moveTo(px - 15 * u, my - 22 * u); g.lineTo(px + 15 * u, my - 22 * u); g.lineTo(px + 11 * u, my); g.lineTo(px - 11 * u, my); g.closePath(); g.fill();
+  g.fillStyle = night ? '#2f4a36' : '#4f8a55'; for (const [dx, dy, a] of [[-9, -36, -0.5], [0, -44, 0], [9, -36, 0.5], [-4, -30, -0.2], [5, -30, 0.25]]) { g.beginPath(); g.ellipse(px + dx * u, my + dy * u, 6 * u, 13 * u, a, 0, 7); g.fill(); }
+  // 晚上讓字清楚一點
+  const fade = g.createLinearGradient(0, H * 0.72, 0, H); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, night ? 'rgba(0,0,0,.45)' : 'rgba(40,30,20,.42)'); g.fillStyle = fade; g.fillRect(0, H * 0.72, W, H * 0.28);
+}
+
+/* ================= 跑起來 ================= */
+let last = 0;
+function loop(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; if (!window.__hold) draw(dt); requestAnimationFrame(loop); }
+const qs = new URLSearchParams(location.search), FAKE = qs.get('w');   // 測試用：?w=rain2 之類
+function fake(s, n) { const m = /^([a-z]+)(\d)?$/.exec(s) || []; wx = { kind: m[1] || 'over', lvl: +(m[2] || 0), day: (n === undefined ? qs.get('n') : n) ? 0 : 1, cloud: 70, temp: 18, wind: +(qs.get('wind') || 12), at: Date.now(), ok: true }; applyWx(); showInfo(); }
+addEventListener('resize', resize); resize(); sndBtn();
+Kit.back.init({ isHome: () => !locOpen, goHome: closeLoc });
+if (FAKE) { place = { la: 0, lo: 0, nm: '測試' }; fake(FAKE); }
+else if (place) { const l = store.get('last', null); if (l && Date.now() - l.at < 3 * 3600e3) { wx = parse(l.c); wx.at = l.at; applyWx(); } showInfo(); refresh(); }
+else { showInfo('先選一個地方'); openLoc(); }
+setInterval(() => { if (!document.hidden) refresh(); }, 10 * 60e3);
+document.addEventListener('visibilitychange', () => { sndLevel(); if (!document.hidden && Date.now() - wx.at > 5 * 60e3) refresh(); });
+window.__win = { get wx() { return wx; }, fake, parse, words, setPlace, get place() { return place; } };
+requestAnimationFrame(loop);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>
