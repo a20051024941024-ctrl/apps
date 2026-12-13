@@ -2,8 +2,8 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>國旗球大亂鬥</title>
-<meta name="description" content="選一顆國旗球，點一下派兵，把整張世界地圖搶下來。">
-<meta property="og:title" content="國旗球大亂鬥"><meta property="og:description" content="25 顆國旗球搶地盤。點一下就派兵，一局幾分鐘。">
+<meta name="description" content="選一顆國旗球，拖一下派兵，把整張世界地圖搶下來。">
+<meta property="og:title" content="國旗球大亂鬥"><meta property="og:description" content="25 顆國旗球搶地盤。拖一下就派兵，一局幾分鐘。">
 <meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/ballwar/og.png">
 <meta name="theme-color" content="#7fc4e8">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
@@ -35,7 +35,7 @@ html,body{margin:0;height:100%;background:#7fc4e8;color:#2b2118;font-family:syst
 <div id="feed"></div>
 
 <div class="panel" id="pPick"><div class="card"><h2>國旗球大亂鬥</h2>
-<p>選一顆球。<b>點哪裡，旁邊的自己人就派一半的兵過去</b>（連點兩下派更多）：點別人是打他，點自己是補兵。整張地圖都是你的就贏了。<span class="small">　★ 越多越難</span></p>
+<p>選一顆球。<b>按住自己的球，拖到隔壁的球放開</b>，那一顆就派一半的兵過去：拖到別人是打他，拖到自己人是補兵。也可以先點自己的球、再點要打的。整張地圖都是你的就贏了。<span class="small">　★ 越多越難</span></p>
 <div id="pick"></div></div></div>
 
 <div class="panel" id="pEnd"><div class="card" id="endC"><canvas id="endB" width="192" height="192"></canvas><h2 id="endT"></h2><p id="endP"></p>
@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#7fc4e8;color:#2b2118;font-family:syst
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1797094148';
+const VER = '1797171413';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('bw_reload_' + v)) { sessionStorage.setItem('bw_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), TAU = Math.PI * 2;
 const store = Kit.store('ballwar'), SND = Kit.sound.init({ key: 'ballwar' });
@@ -99,7 +99,7 @@ const C = [   // id, 名字, x, y, s
 const LINKS = ['CA-US', 'US-MX', 'MX-BR', 'BR-AR', 'CA-GB~', 'US-FR~', 'BR-NG~', 'AR-ZA~', 'GB-FR', 'GB-DE', 'FR-DE', 'FR-IT', 'DE-IT', 'DE-PL', 'PL-UA', 'IT-TR', 'UA-TR', 'UA-RU', 'PL-RU', 'FR-NG~', 'IT-EG~', 'TR-EG', 'EG-NG', 'NG-ZA', 'EG-ZA', 'EG-IN~', 'TR-IN', 'RU-CN', 'RU-KR', 'CN-IN', 'CN-KR', 'KR-JP', 'CN-TW~', 'JP-TW~', 'TW-VN~', 'CN-VN', 'VN-TH', 'TH-IN', 'TH-ID', 'VN-ID~', 'ID-AU', 'TW-ID~'];
 const LAND = [['CA', 'US', 'MX'], ['BR', 'AR'], ['GB'], ['FR', 'DE', 'IT', 'PL', 'UA', 'TR', 'RU', 'IN', 'CN', 'KR', 'VN', 'TH'], ['EG', 'NG', 'ZA'], ['JP'], ['TW'], ['ID'], ['AU']];
 const RAD = [0, 21, 25, 30], GROW = [0, .55, .8, 1.1], CAP = [0, 32, 50, 75];
-const W = 1000, H = 500, CFG = { pg: 1.4, am: 1.8, aa: 1.2, peace: 45 };   /* 玩家長兵快一點、電腦要更有把握才打玩家、開場 45 秒電腦不打玩家 */
+const W = 1000, H = 500, CFG = { pg: 1.7, am: 2.4, aa: 1.2, peace: 75 };   /* 玩家長兵快一點、電腦要更有把握才打玩家、開場 75 秒電腦不打玩家 */
 let N = [], BY = {}, L = [], U = [], FX = [], me = null, T = 0, speed = 1, running = false, over = false, watch = false, paused = false;
 
 /* 歪歪的圓：像用手畫的 */
@@ -113,7 +113,7 @@ function eyes(g, r, mood, blink) { const ex = r * .34, ey = -r * .1, rw = r * .2
 function drawBall(g, id, x, y, r, mood, blink) { g.drawImage(sprite(id), x - r * 80 / 70, y - r * 80 / 70, r * 160 / 70, r * 160 / 70); if (mood) { g.save(); g.translate(x, y); eyes(g, r, mood, blink); g.restore(); } }
 
 /* ================= 開局 ================= */
-function setup(pick) { N = C.map((c, i) => ({ i, id: c[0], name: c[1], x: c[2], y: c[3], s: c[4], r: RAD[c[4]], owner: c[0], n: 10, adj: [], mood: 'ok', mt: 0, bl: rnd(2, 6), hit: 0, pop: 0, say: '', st: 0, think: rnd(2, 5), bold: rnd(.75, 1.25) })); BY = {}; N.forEach(n => BY[n.id] = n);
+function setup(pick) { sel = null; drag = null; N = C.map((c, i) => ({ i, id: c[0], name: c[1], x: c[2], y: c[3], s: c[4], r: RAD[c[4]], owner: c[0], n: 10, adj: [], mood: 'ok', mt: 0, bl: rnd(2, 6), hit: 0, pop: 0, say: '', st: 0, think: rnd(2, 5), bold: rnd(.75, 1.25) })); BY = {}; N.forEach(n => BY[n.id] = n);
   L = LINKS.map(s => { const sea = s.endsWith('~'), [a, b] = s.replace('~', '').split('-'); BY[a].adj.push(BY[b]); BY[b].adj.push(BY[a]); return { a: BY[a], b: BY[b], sea }; });
   U = []; FX = []; me = pick; T = 0; over = false; watch = false; paused = false; running = true; alive = new Set(N.map(n => n.id)); $('feed').innerHTML = ''; $('hud').style.display = 'flex'; $('btns').style.display = 'flex'; hud(); }
 let alive = new Set();
@@ -123,6 +123,8 @@ function say(n, s, t = 1.4) { n.say = s; n.st = t; }
 
 /* 點一個球：旁邊「同一國」的球各派一半過去 */
 function order(owner, tgt, frac = .5) { let sent = 0; for (const a of tgt.adj) if (a.owner === owner && a !== tgt) { const k = Math.floor(a.n * frac); if (k < 1) continue; a.n -= k; sent += k; const d = Math.hypot(tgt.x - a.x, tgt.y - a.y); for (let i = 0; i < k; i++) U.push({ o: owner, a, b: tgt, t: -i * .07, d, off: rnd(-1, 1) }); if (tgt.owner !== owner) setMood(a, 'mad', 1.6); a.pop = .25; } return sent; }
+/* 玩家用：只有 a 這一顆派一半到隔壁的 tgt */
+function sendFrom(a, tgt, frac = .5) { const k = Math.floor(a.n * frac); if (k < 1) return 0; a.n -= k; const d = Math.hypot(tgt.x - a.x, tgt.y - a.y); for (let i = 0; i < k; i++) U.push({ o: a.owner, a, b: tgt, t: -i * .07, d, off: rnd(-1, 1) }); if (tgt.owner !== a.owner) setMood(a, 'mad', 1.6); a.pop = .25; return k; }
 function land(u) { const b = u.b; if (b.owner === u.o) { b.n += 1; return; } b.n -= 1; b.hit = .18; if (b.mood !== 'sad') setMood(b, 'wow', .5);
   if (b.n < 0) { const old = b.owner; b.owner = u.o; b.n = 1; b.pop = .5; setMood(b, 'joy', 2); FX.push({ x: b.x, y: b.y, t: 0, k: 'boom' }); if (u.o === me) { beep(660, .07); beep(880, .1, .08); say(b, pickS(['是我的了', '耶', '收下'])); } else if (old === me) { beep(220, .2); } checkOut(old, u.o); hud(); } }
 const pickS = a => a[Math.floor(rnd(a.length))];
@@ -156,7 +158,8 @@ function buildLand() { const c = document.createElement('canvas'); c.width = cv.
   blob('#5aa7cf', 30, 74); blob('#f3e7b9', 25, 64); blob('#bfe08a', 20, 54); x.fillStyle = '#bfe08a'; x.beginPath(); ['EG', 'NG', 'ZA'].forEach(id => x.lineTo(BY[id].x, BY[id].y + 4)); x.fill(); landCv = c; }
 function draw(now) { const k = SC * DPR; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#7fc4e8'; g.fillRect(0, 0, cv.width, cv.height); if (!N.length) return; if (!landCv) buildLand(); g.drawImage(landCv, 0, 0); g.setTransform(k, 0, 0, k, OX * DPR, OY * DPR);
   for (const l of L) { g.strokeStyle = l.sea ? 'rgba(255,255,255,.75)' : 'rgba(120,96,60,.5)'; g.lineWidth = l.sea ? 3 : 4; g.setLineDash(l.sea ? [3, 8] : [1, 9]); g.lineCap = 'round'; g.beginPath(); g.moveTo(l.a.x, l.a.y); g.lineTo(l.b.x, l.b.y); g.stroke(); } g.setLineDash([]);
-  if (running && !watch && !over) for (const n of N) if (!mine(n) && n.adj.some(mine)) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; g.setLineDash([5, 6]); g.lineDashOffset = -now / 60; g.beginPath(); g.arc(n.x, n.y, n.r + 6, 0, TAU); g.stroke(); } g.setLineDash([]);
+  if (sel && (!mine(sel) || over || watch)) { sel = null; drag = null; }
+  if (running && !watch && !over) for (const n of N) { const can = sel ? sel.adj.includes(n) : (!mine(n) && n.adj.some(mine)); if (!can) continue; g.strokeStyle = sel && mine(n) ? 'rgba(255,226,74,.95)' : 'rgba(255,255,255,.9)'; g.lineWidth = sel ? 3.2 : 2.5; g.setLineDash([5, 6]); g.lineDashOffset = -now / 60; g.beginPath(); g.arc(n.x, n.y, n.r + (sel ? 8 : 6), 0, TAU); g.stroke(); } g.setLineDash([]);
   for (const u of U) { if (u.t < 0) continue; const p = u.t * 95 / u.d, dx = u.b.x - u.a.x, dy = u.b.y - u.a.y, nx = -dy / u.d, ny = dx / u.d, w = Math.sin(p * Math.PI) * 9 * u.off + Math.sin(u.t * 14 + u.off * 9) * 1.5; drawBall(g, u.o, u.a.x + dx * p + nx * w, u.a.y + dy * p + ny * w - Math.abs(Math.sin(u.t * 11 + u.off * 5)) * 3, 6.5, null); }
   for (const n of N) { const sq = 1 + n.pop * .5 * Math.sin(n.pop * 20) + (n.hit ? .06 : 0), r = n.r * sq, bob = Math.sin(now / 600 + n.i) * 1.2;
     g.fillStyle = 'rgba(60,50,30,.22)'; g.beginPath(); g.ellipse(n.x, n.y + n.r * .98, n.r * .8, n.r * .2, 0, 0, TAU); g.fill();
@@ -165,15 +168,31 @@ function draw(now) { const k = SC * DPR; g.setTransform(1, 0, 0, 1, 0, 0); g.fil
     const t = String(Math.floor(n.n)); g.font = '800 13px system-ui'; const tw = g.measureText(t).width + 12, ty = n.y + n.r + 4; g.fillStyle = mine(n) && !watch ? '#ffe24a' : '#fffdf6'; g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.roundRect(n.x - tw / 2, ty, tw, 17, 8); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, n.x, ty + 9);
     if (n.owner !== n.id) { g.font = '700 9px system-ui'; g.fillStyle = 'rgba(43,33,24,.75)'; g.fillText(n.name, n.x, ty + 25); }
     if (n.st > 0 && n.say) { g.font = '800 12px system-ui'; const w = g.measureText(n.say).width + 14, bx = n.x - w / 2, by = n.y - n.r - 27; g.globalAlpha = Math.min(1, n.st * 3); g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.roundRect(bx, by, w, 20, 9); g.fill(); g.stroke(); g.beginPath(); g.moveTo(n.x - 4, by + 19.5); g.lineTo(n.x, by + 26); g.lineTo(n.x + 4, by + 19.5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(n.x - 3.4, by + 17, 6.8, 3); g.fillStyle = INK; g.fillText(n.say, n.x, by + 10.5); g.globalAlpha = 1; } }
+  if (sel && running && !over) { const pr = 1 + Math.sin(now / 160) * .06; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(sel.x, sel.y, (sel.r + 10) * pr, 0, TAU); g.stroke(); g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.arc(sel.x, sel.y, (sel.r + 12.5) * pr, 0, TAU); g.stroke();
+    if (drag && drag.moved) { const t = pick(drag.x, drag.y), ok = t && t !== sel && sel.adj.includes(t), ex = ok ? t.x : drag.x, ey = ok ? t.y : drag.y, a = Math.atan2(ey - sel.y, ex - sel.x), sx = sel.x + Math.cos(a) * (sel.r + 6), sy = sel.y + Math.sin(a) * (sel.r + 6), tx = ex - Math.cos(a) * (ok ? t.r + 8 : 0), ty = ey - Math.sin(a) * (ok ? t.r + 8 : 0);
+      if (Math.hypot(tx - sx, ty - sy) > 6) { for (const [c, w] of [[INK, 9], [ok ? '#ffe24a' : 'rgba(255,255,255,.75)', 5.5]]) { g.strokeStyle = c; g.fillStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(tx, ty); g.stroke(); const h = w * 1.9; g.beginPath(); g.moveTo(tx + Math.cos(a) * h * .7, ty + Math.sin(a) * h * .7); g.lineTo(tx - Math.cos(a - .5) * h, ty - Math.sin(a - .5) * h); g.lineTo(tx - Math.cos(a + .5) * h, ty - Math.sin(a + .5) * h); g.closePath(); g.fill(); } } } }
   for (const f of FX) { const p = f.t / .5; g.strokeStyle = `rgba(255,255,255,${1 - p})`; g.lineWidth = 4 * (1 - p); g.beginPath(); g.arc(f.x, f.y, 20 + p * 34, 0, TAU); g.stroke(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + .3, d = 26 + p * 30; star(g, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 5 * (1 - p), `rgba(255,226,74,${1 - p})`, 4, .4); } } }
 let last = 0;
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (running && !paused && !(over && !watch) && !window.__hold) { const n = speed; for (let i = 0; i < n; i++) step(dt); if (!over || watch) { const s = Math.floor(T); $('hTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (Math.floor(T * 2) !== Math.floor((T - dt * n) * 2)) hud(); } } draw(now); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 
 /* ================= 點 ================= */
-cv.addEventListener('pointerdown', e => { if (!running || over || watch || paused) return; const x = (e.clientX - OX) / SC, y = (e.clientY - OY) / SC; let best = null, bd = 1e9; for (const n of N) { const d = Math.hypot(n.x - x, n.y - y) - n.r; if (d < bd) { bd = d; best = n; } } if (!best || bd > 22) return;
-  if (!best.adj.some(mine)) { if (mine(best)) Kit.toast('旁邊沒有自己人可以派兵過來'); else Kit.toast('太遠了，要先打下隔壁的'); return; }
-  const k = order(me, best); if (!k) { Kit.toast('旁邊的兵太少，等一下再派'); return; } beep(mine(best) ? 520 : 400, .05); if (!mine(best)) say(best.adj.find(mine), pickS(['衝啊', '上', '出發']), 1); });
+let sel = null, drag = null;   // sel：現在選到自己的哪一顆；drag：手指正在拖
+function pick(x, y) { let best = null, bd = 1e9; for (const n of N) { const d = Math.hypot(n.x - x, n.y - y) - n.r; if (d < bd) { bd = d; best = n; } } return best && bd <= 22 ? best : null; }
+function go(a, t) {   // a 這一顆派兵到 t
+  if (!a.adj.includes(t)) { Kit.toast(mine(t) ? '太遠了，只能派到隔壁的球' : '太遠了，要用它隔壁的球來打'); return false; }
+  const k = sendFrom(a, t); if (!k) { Kit.toast('這顆的兵太少，等一下再派'); return false; }
+  beep(mine(t) ? 520 : 400, .05); if (!mine(t)) say(a, pickS(['衝啊', '上', '出發']), 1); return true; }
+const pos = e => [(e.clientX - OX) / SC, (e.clientY - OY) / SC];
+cv.addEventListener('pointerdown', e => { if (!running || over || watch || paused) return; const [x, y] = pos(e), n = pick(x, y);
+  if (!n) { sel = null; return; }
+  if (mine(n)) { sel = n; drag = { x, y, sx: e.clientX, sy: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} beep(600, .03); return; }
+  // 點別人：有選就用選的那顆打；沒選就用它旁邊兵最多的那一顆
+  let from = sel; if (!from) { for (const a of n.adj) if (mine(a) && (!from || a.n > from.n)) from = a; if (!from) { Kit.toast('太遠了，要先打下隔壁的'); return; } sel = from; }
+  go(from, n); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const [x, y] = pos(e); drag.x = x; drag.y = y; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 12) drag.moved = true; });
+const dragEnd = e => { if (!drag) return; const d = drag; drag = null; if (!d.moved || !sel || e.type === 'pointercancel') return; const t = pick(d.x, d.y); if (t && t !== sel) go(sel, t); };
+cv.addEventListener('pointerup', dragEnd); cv.addEventListener('pointercancel', dragEnd);
 
 /* ================= 選國家、視窗 ================= */
 let openP = null; const closeTop = () => { if (openP === 'pMenu') { hide(); paused = false; } };
@@ -190,7 +209,7 @@ $('mGo').onclick = () => { Kit.back.close(closeTop); hide(); paused = false; }; 
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 Kit.back.init({ isHome: () => openP === 'pPick', goHome: () => { if (running && !over && !paused) { paused = true; show('pMenu'); Kit.back.open(closeTop); } else pickScreen(); } });
 Kit.landscape({ bg: '#7fc4e8', fg: '#2b2118' });
-window.__bw = { CFG, get N() { return N; }, get U() { return U; }, get me() { return me; }, get T() { return T; }, get over() { return over; }, order, step, setup, BY: () => BY, set speed(v) { speed = v; }, FLAG, drawBall, C };
+window.__bw = { CFG, get N() { return N; }, get U() { return U; }, get me() { return me; }, get T() { return T; }, get over() { return over; }, order, sendFrom, step, setup, get sel() { return sel; }, BY: () => BY, set speed(v) { speed = v; }, FLAG, drawBall, C };
 /* 先擺一張地圖當背景 */
 setup('TW'); running = false; $('hud').style.display = 'none'; $('btns').style.display = 'none'; pickScreen();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

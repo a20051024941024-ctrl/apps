@@ -2,7 +2,7 @@
   "id": "./",
   "name": "國旗球大亂鬥",
   "short_name": "國旗球",
-  "description": "選一顆國旗球，點一下派兵，把整張世界地圖搶下來。",
+  "description": "選一顆國旗球，拖一下派兵，把整張世界地圖搶下來。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
