@@ -41,7 +41,7 @@ html,body{margin:0;height:100%;background:#2a2622;color:#f4ede2;font-family:syst
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1797169025';
+const VER = '1797169327';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('win_reload_' + v)) { sessionStorage.setItem('win_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
 const store = Kit.store('win');
@@ -179,14 +179,14 @@ function layout() {
   applyWx();
 }
 function applyWx() {
-  const wet = wx.kind === 'rain' || wx.kind === 'thunder', n = wet ? [28, 70, 150, 260][wx.lvl] : 0;
+  const wet = wx.kind === 'rain' || wx.kind === 'thunder', n = wet ? [20, 34, 110, 250][wx.lvl] : 0;
   streaks.length = 0; for (let i = 0; i < n; i++) streaks.push(newStreak(true));
   flakes.length = 0; if (wx.kind === 'snow') for (let i = 0; i < [30, 70, 110, 170][wx.lvl]; i++) flakes.push({ x: rnd(win.w), y: rnd(win.h), r: rnd(1, 2.8), v: rnd(18, 46), p: rnd(6.28) });
   if (!wet) drops.length = 0;
   sndLevel();
 }
 function slant() { return clamp(wx.wind / 60, 0.03, 0.42); }
-function newStreak(any) { const far = Math.random(); return { x: rnd(-win.w * 0.3, win.w), y: any ? rnd(win.h) : -rnd(40), far, len: lerp(9, 26, far) * (1 + wx.lvl * 0.25), v: lerp(520, 1050, far) }; }
+function newStreak(any) { const far = Math.random(); return { x: rnd(-win.w * 0.3, win.w), y: any ? rnd(win.h) : -rnd(40), far, len: lerp(9, 26, far) * [0.55, 0.75, 1.3, 1.75][wx.lvl], v: lerp(520, 1050, far) * [0.75, 0.85, 1, 1.1][wx.lvl] }; }
 function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 const SKY = {   // [上, 下]
   d_clear: ['#3f97dc', '#c4e6f8'], d_cloud: ['#6aa6d6', '#d3e6f0'], d_over: ['#8a96a2', '#c8cfd4'], d_rain: ['#5e6974', '#929ca4'], d_fog: ['#aeb5ba', '#d4d8da'], d_snow: ['#9aa5b0', '#dfe5ea'],
@@ -230,17 +230,17 @@ function draw(dt) {
   // 雪
   if (wx.kind === 'snow') { g.fillStyle = 'rgba(255,255,255,.92)'; for (const f of flakes) { f.y += f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 10 * dt + wx.wind * 0.3 * dt; if (f.y > win.h) { f.y = -4; f.x = rnd(win.w); } if (f.x > win.w) f.x = 0; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); } }
   // 雨絲
-  if (wet) { const sl = slant(); g.lineCap = 'round'; for (let i = 0; i < streaks.length; i++) { const s = streaks[i]; s.y += s.v * dt; s.x += s.v * sl * dt; if (s.y - s.len > win.h) streaks[i] = newStreak(false); g.strokeStyle = night ? `rgba(200,215,235,${0.16 + s.far * 0.3})` : `rgba(235,242,248,${0.25 + s.far * 0.4})`; g.lineWidth = 0.8 + s.far * 1.1; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.len * sl, s.y - s.len); g.stroke(); } }
+  if (wet) { const sl = slant(); g.lineCap = 'round'; for (let i = 0; i < streaks.length; i++) { const s = streaks[i]; s.y += s.v * dt; s.x += s.v * sl * dt; if (s.y - s.len > win.h) streaks[i] = newStreak(false); const ra = [0.7, 0.8, 1, 1][wx.lvl]; g.strokeStyle = night ? `rgba(200,215,235,${(0.16 + s.far * 0.3) * ra})` : `rgba(235,242,248,${(0.25 + s.far * 0.4) * ra})`; g.lineWidth = (0.8 + s.far * 1.1) * [0.7, 0.85, 1, 1.15][wx.lvl]; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.len * sl, s.y - s.len); g.stroke(); } }
   // 打雷
   if (wx.kind === 'thunder') { nextFlash -= dt; if (nextFlash <= 0) { flash = 1; nextFlash = rnd(5, 14); thunderSnd(); } }
   if (flash > 0) { g.fillStyle = `rgba(255,255,255,${flash * 0.55})`; g.fillRect(0, 0, win.w, win.h); flash = Math.max(0, flash - dt * 3.2); }
   // 玻璃上的水珠
   if (wet) {
-    const want = [14, 26, 44, 60][wx.lvl];
-    if (drops.length < want && Math.random() < dt * (3 + wx.lvl * 4)) drops.push({ x: rnd(win.w), y: rnd(win.h * 0.85), r: rnd(1.6, 3.6), vy: 0, tr: [] });
+    const want = [5, 10, 34, 60][wx.lvl], big = [2.4, 3, 4.4, 4.4][wx.lvl];
+    if (drops.length < want && Math.random() < dt * (1 + wx.lvl * 4)) drops.push({ x: rnd(win.w), y: rnd(win.h * 0.85), r: rnd(1.2, big * 0.8), vy: 0, tr: [] });
     for (let i = drops.length - 1; i >= 0; i--) {
-      const d = drops[i]; d.r += dt * rnd(0.1, 0.5) * (1 + wx.lvl);
-      if (d.r > 4.4 && d.vy === 0 && Math.random() < dt * 2) d.vy = rnd(30, 90);
+      const d = drops[i]; d.r += dt * rnd(0.1, 0.5) * (0.4 + wx.lvl);
+      if (d.r > big && d.vy === 0 && Math.random() < dt * (0.5 + wx.lvl * 0.6)) d.vy = rnd(30, 90);
       if (d.vy) { d.vy += 160 * dt; d.tr.push(d.y); if (d.tr.length > 26) d.tr.shift(); d.y += d.vy * dt; d.x += Math.sin(d.y * 0.11) * 8 * dt; if (Math.random() < dt * 1.5) d.vy *= 0.35; }
       if (d.y > win.h + 6) { drops.splice(i, 1); continue; }
       if (d.tr.length > 2) { g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = d.r * 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(d.x, d.tr[0]); g.lineTo(d.x, d.y); g.stroke(); }
