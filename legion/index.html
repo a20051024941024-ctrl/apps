@@ -416,6 +416,9 @@ arch: { hp:58,  dmg:6, range:258, speed:58,  cd:1.6,  color:"#a08a4e", r:12 },
 spear:{ hp:86,  dmg:8, range:82,  speed:64,  cd:1.15, color:"#7d6a8a", r:12 },
 cav:  { hp:74,  dmg:9, range:50,  speed:122, cd:1.05, color:"#8a4a3d", r:14 }
 };
+/* 難度：敵兵血量、傷害的倍數，和每一戰再加多少；lead 是敵將 */
+var DIFF = { hp:6, gHp:0.18, dmg:2.4, gDmg:0.2, lead:8, leadDmg:2.5 };
+var totalTime = 0;
 var WAVES = [
 { name:"黃巾賊來襲", leader:"張角",   comp:{inf:14, arch:6} },
 { name:"山賊弓手埋伏", leader:"程遠志", comp:{sword:8, arch:12} },
@@ -581,8 +584,14 @@ $("intel").innerHTML = "<h3>敵軍情報</h3>" +
 "<button type='button' id='recommendBtn'>一鍵推薦陣形</button>";
 $("recommendBtn").addEventListener("click", function(){
 GENERALS.forEach(function(g){ g.on = true; g.row = g.ranged ? "back" : "front"; });
-squads[0].type = "sword"; squads[0].row = "front";
-squads[1].type = "arch"; squads[1].row = "back";
+/* 照這一戰的敵人挑：打他們最痛、又最不怕被他們打的兩種兵 */
+var sc = TYPE_ORDER.map(function(t){ var v = 0;
+Object.keys(w.comp).forEach(function(e){ v += w.comp[e] * (counterMul(t, e) - 0.5 * counterMul(e, t)); });
+return { t:t, v:v }; }).sort(function(x, y){ return y.v - x.v; });
+var pick = [sc[0].t, sc[1].t];
+if (pick[0] === "arch") pick.reverse();
+squads[0].type = pick[0]; squads[0].row = "front";
+squads[1].type = pick[1]; squads[1].row = pick[1] === "arch" ? "back" : "front";
 sfx.click(); renderFormation();
 });
 renderPreview();
@@ -754,7 +763,7 @@ hp:hp, maxHp:hp, attackCd:rand(0,.6), facing:0, flash:0, bob:rand(0,6.28), swing
 }
 });
 /* 敵軍站位：右側列陣，弓兵在最後 */
-var eScale = 1 + waveIdx * 0.16;
+var eScale = DIFF.hp * (1 + waveIdx * DIFF.gHp);
 var frontTypes = [], backTypes = [];
 Object.keys(w.comp).forEach(function(type){
 for (var n=0;n<w.comp[type];n++)
@@ -768,7 +777,7 @@ var col = Math.floor(i/7), rowI = i % 7;
 var hp = base.hp * eScale;
 enemies.push({ type:type, isLeader:false, name:TROOP_TYPES[type].name,
 x: baseX + col*34 + rand(-4,4), y: spreadY(rowI, Math.min(7,list.length), 272, 528) + rand(-4,4),
-hp:hp, maxHp:hp, dmg:base.dmg*(1+waveIdx*0.07), range:base.range,
+hp:hp, maxHp:hp, dmg:base.dmg*DIFF.dmg*(1+waveIdx*DIFF.gDmg), range:base.range,
 speed:base.speed*rand(.92,1.08), cd:base.cd, attackCd:rand(.4,1.1),
 color:base.color, r:base.r, facing:Math.PI, flash:0, stun:0, vx:0, vy:0,
 bob:rand(0,6.28), swing:0});
@@ -790,9 +799,9 @@ sfx.drum();
 updateHUD();
 }
 function spawnLeader(name, isBoss, y){
-var hp = isBoss? (waveIdx >= 9? 3200: 1900): 720 + waveIdx * 190;
+var hp = (isBoss? (waveIdx >= 9? 3200: 1900): 720 + waveIdx * 190) * DIFF.lead;
 var L = { type:"cav", isLeader:true, isBoss:isBoss, name:name, x:985, y:y,
-hp:hp, maxHp:hp, dmg:isBoss? 24: 15 + waveIdx, range:64,
+hp:hp, maxHp:hp, dmg:(isBoss? 24: 15 + waveIdx) * DIFF.leadDmg, range:64,
 speed:isBoss? 86: 74, cd:1.1, attackCd:1, r:isBoss? 27: 22,
 color:isBoss? "#7d1f2d": "#5d3a8a", facing:Math.PI, flash:0, stun:0, vx:0, vy:0,
 bob:rand(0,6.28), swing:0, chargeCd:rand(4.5,6.5), chargeT:0, teleT:0, cdx:-1, cdy:0};
@@ -1079,7 +1088,7 @@ b.x += dx*push; b.y += dy*push;
 }
 }
 function update(dt){
-elapsed += dt;
+elapsed += dt; totalTime += dt;
 var w = WAVES[waveIdx];
 if (w.boss){
 bossTimer -= dt;
@@ -1433,7 +1442,7 @@ var aliveSoldiers = soldiers.filter(function(s){ return !s.dead; }).length;
 $("endResult").innerHTML =
 "稱號：<b>" + titleFor(win) + "</b><br>" +
 "打到第 " + (waveIdx+1) + " 戰・" + WAVES[waveIdx].name +
-"　用時 " + fmtTime(elapsed) + "<br>" +
+"　總用時 " + fmtTime(totalTime) + "<br>" +
 "擊破敵軍 <b>" + kills + "</b> 人　殘存兵力 " + aliveSoldiers + " 人" +
 (bossUnit ? "<br>BOSS 總傷害 <b>" + Math.round(bossDamage).toLocaleString() + "</b>" : "");
 $("endOverlay").classList.add("show");
@@ -1447,7 +1456,7 @@ updateHUD();
 }
 function resetCampaign(){
 stats = newStats();
-waveIdx = 0; kills = 0;
+waveIdx = 0; kills = 0; totalTime = 0;
 squads = [
 { type:"sword", row:"front", count:18, mode:"group", stance:"attack" },
 { type:"arch",  row:"back",  count:18, mode:"group", stance:"attack" }
@@ -1913,7 +1922,7 @@ requestAnimationFrame(loop);
 </script>
 <script src="../kit/v1/kit.js"></script>
 <script>
-const VER = '1797266195';
+const VER = '1797267033';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('lg_reload_' + v)) { sessionStorage.setItem('lg_reload_' + v, 1); location.reload(); } }).catch(() => {});
 // 返回鍵：打到一半先暫停，暫停中再按就繼續；在布陣、選強化、結算畫面要連按兩次才離開
 Kit.back.init({ isHome: () => state !== 'playing' && state !== 'paused',
