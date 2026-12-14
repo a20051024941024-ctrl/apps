@@ -1,0 +1,1924 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta property="og:title" content="兵團小遊戲"><meta property="og:description" content="排好前後排，帶五個武將和兩隊兵連打十戰。">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/legion/og.png">
+<meta name="theme-color" content="#2a1b10">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<title>兵團小遊戲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#000;color:#f3ecd9;overflow:hidden;
+font-family:"Noto Sans TC",system-ui,sans-serif;
+display:flex;flex-direction:column;align-items:center;justify-content:center;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffe27a;outline-offset:2px}
+.frame{position:relative;flex:none;background:#20140a;overflow:hidden;
+width:min(100vw,calc(100dvh * 16 / 9),1440px);aspect-ratio:16/9;
+container-type:inline-size;box-shadow:0 0 80px rgba(0,0,0,.9)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rotate-hint{display:none;color:#9a8a6a;font-size:13px;margin-top:14px;letter-spacing:.1em}
+@media (prefers-reduced-motion:reduce){.gcard.ready{animation:none}.banner{transition:none}}
+
+/* 技能立繪對話框 */
+.cutin{position:absolute;left:13cqw;bottom:13.5cqw;z-index:6;width:52cqw;max-width:88%;
+display:flex;align-items:stretch;gap:0;pointer-events:none;
+transform:translateY(2.5cqw);opacity:0;transition:.22s ease-out}
+.cutin.show{transform:translateY(0);opacity:1}
+.cutin .face{flex:none;width:10.5cqw;aspect-ratio:.84;border-radius:1.2cqw;overflow:hidden;position:relative;
+border:.35cqw solid #ffe27a;box-shadow:0 .8cqw 2cqw rgba(0,0,0,.6);background:#2a1c0c}
+.cutin .face svg{position:absolute;inset:0;width:100%;height:100%}
+.cutin .talk{flex:1;margin-left:-.6cqw;align-self:center;
+background:linear-gradient(180deg,rgba(46,30,12,.96),rgba(30,19,7,.97));
+border:.3cqw solid #c9a24a;border-radius:1.2cqw;padding:1cqw 1.6cqw 1cqw 2.2cqw;
+box-shadow:0 .8cqw 2cqw rgba(0,0,0,.55)}
+.cutin .talk b{display:block;font-family:"Noto Serif TC",serif;font-size:2cqw;color:#ffe27a;letter-spacing:.12em}
+.cutin .talk span{font-size:1.75cqw;color:#fff;line-height:1.45}
+.cutin .talk .skillname{color:#ffb37a;font-weight:900}
+
+/* ===== 覆蓋面板 ===== */
+.overlay{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;
+padding:1.4cqw;background:rgba(16,9,2,.55)}
+.overlay.show{display:flex}
+.panel{background:linear-gradient(180deg,rgba(58,38,16,.97),rgba(38,24,10,.98));
+border:.35cqw solid #c9a24a;border-radius:2cqw;padding:1.8cqw 3cqw;max-width:84cqw;
+box-shadow:0 2.4cqw 6cqw rgba(0,0,0,.6);text-align:center;max-height:96%;overflow-y:auto}
+.panel h2{font-family:"Noto Serif TC",serif;margin:0;letter-spacing:.1em;color:#ffe9a8;font-size:3.7cqw}
+.sub{color:#e8dcc0;margin:.7cqw 0 0;line-height:1.6;font-size:1.55cqw}
+.sub b{color:#ffe27a}
+.big-btn{display:inline-block;margin-top:1.3cqw;border:0;border-radius:999px;padding:1.25cqw 4.4cqw;
+background:linear-gradient(180deg,#e86a4e,#a92f20);color:#fff;font-size:2.25cqw;font-weight:900;
+letter-spacing:.22em;box-shadow:0 .8cqw 2.2cqw rgba(0,0,0,.45)}
+.big-btn:active{transform:translateY(2px)}
+.big-btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;font-size:1.7cqw;padding:1cqw 3cqw;margin-left:1cqw}
+.result{font-size:1.9cqw;line-height:2;color:#e8dcc0;margin-top:1cqw}
+.result b{color:#ffe27a;font-size:2.3cqw}
+.up-row{display:flex;gap:1.2cqw;justify-content:center;margin-top:1.7cqw;flex-wrap:wrap}
+.up-card{width:19cqw;border:.3cqw solid #8a7a52;background:rgba(0,0,0,.32);
+border-radius:1.4cqw;color:#f3ecd9;padding:1.5cqw 1.4cqw;text-align:center}
+.up-card:hover,.up-card:active{border-color:#ffe27a;background:rgba(90,60,20,.55)}
+.up-card .glyph{width:5.4cqw;height:5.4cqw;min-width:38px;min-height:38px;margin:0 auto .8cqw;
+border-radius:1.2cqw;display:grid;place-items:center;font-family:"Noto Serif TC",serif;
+font-size:2.9cqw;font-weight:900;color:#fff}
+.up-card h3{margin:0 0 .5cqw;font-family:"Noto Serif TC",serif;font-size:2.05cqw;letter-spacing:.08em}
+.up-card p{margin:0;font-size:1.5cqw;line-height:1.6;color:#d8ccb0}
+
+/* ===== 戰前布陣 ===== */
+#formOverlay{background:rgba(14,8,2,.42);padding:1.1cqw}
+.form-panel{width:100%;height:100%;display:flex;flex-direction:column;gap:.8cqw;
+background:linear-gradient(180deg,rgba(52,34,14,.96),rgba(34,21,8,.97));
+border:.35cqw solid #c9a24a;border-radius:1.8cqw;padding:1.1cqw 1.6cqw;
+box-shadow:0 2.4cqw 6cqw rgba(0,0,0,.6)}
+.form-head{display:flex;align-items:center;gap:1.4cqw;flex:none}
+.form-head h1{font-family:"Noto Serif TC",serif;margin:0;font-size:3cqw;letter-spacing:.14em;color:#ffe9a8;white-space:nowrap}
+.form-head h1 .red{color:#ff8a5e}
+.form-head .wave-info{font-size:1.5cqw;color:#e8dcc0;line-height:1.45}
+.form-head .wave-info b{color:#ffb37a}
+.power{margin-left:auto;text-align:right;white-space:nowrap}
+.power small{display:block;font-size:1.25cqw;color:#cbbd94;font-weight:700;letter-spacing:.2em}
+.power b{font-size:3cqw;color:#ffe27a;font-variant-numeric:tabular-nums;line-height:1}
+.power .bonus{font-size:1.3cqw;color:#9fe8a8;font-weight:700}
+.start-btn{flex:none;border:0;border-radius:1.2cqw;padding:1.2cqw 3.2cqw;
+background:linear-gradient(180deg,#e86a4e,#a92f20);color:#fff;font-size:2.5cqw;font-weight:900;
+letter-spacing:.3em;box-shadow:0 .7cqw 2cqw rgba(0,0,0,.5)}
+.start-btn:active{transform:translateY(2px)}
+.start-btn:disabled{filter:grayscale(.8) brightness(.7);cursor:not-allowed}
+.form-main{display:flex;gap:1.2cqw;flex:1;min-height:0}
+.preview{position:relative;flex:1;border:.25cqw dashed rgba(255,226,150,.4);border-radius:1.4cqw;
+background:linear-gradient(90deg,rgba(46,90,60,.28),rgba(120,80,30,.18) 55%,rgba(140,40,30,.3));overflow:hidden}
+.preview .zone{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,226,150,.25)}
+.preview .zlabel{position:absolute;z-index:2;top:.6cqw;transform:translateX(-50%);
+font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.6cqw;color:#ffe9a8;letter-spacing:.3em;
+text-shadow:0 2px 4px #000;white-space:nowrap}
+.preview .zlabel.enemy{color:#ffb3a0}
+.preview .hint{position:absolute;left:50%;bottom:.55cqw;transform:translateX(-50%);
+font-size:1.25cqw;color:#e8dcc0;background:rgba(24,14,4,.65);border-radius:999px;
+padding:.25cqw 1.1cqw;white-space:nowrap}
+.pchip{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:.5cqw;cursor:pointer;
+background:none;border:0;padding:0;color:#fff}
+.pchip .pface{display:block;position:relative;width:3.9cqw;aspect-ratio:.84;flex:none;border-radius:.9cqw;
+overflow:hidden;border:.3cqw solid #ffe27a;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.55);background:#2a1c0c}
+.pchip .pface svg{position:absolute;inset:0;width:100%;height:100%}
+.pchip .pname{font-weight:900;font-size:1.35cqw;text-shadow:0 2px 4px #000;white-space:nowrap}
+.pchip.squad .pface{display:grid;place-items:center;border-color:#9fe8a8;
+font-family:"Noto Serif TC",serif;font-weight:900;font-size:2cqw;color:#d8f2b8}
+.pchip:active{transform:translate(-50%,-50%) scale(.94)}
+.foe-chip{position:absolute;transform:translate(-50%,-50%);text-align:center;color:#ffd9c9;pointer-events:none}
+.foe-chip .fglyph{width:4.4cqw;height:4.4cqw;margin:0 auto;border-radius:50%;display:grid;place-items:center;
+background:rgba(90,26,20,.85);border:.3cqw solid #e86a4e;font-family:"Noto Serif TC",serif;
+font-weight:900;font-size:2cqw}
+.foe-chip .pname{margin-top:.25cqw;font-weight:900;font-size:1.3cqw;text-shadow:0 2px 4px #000;white-space:nowrap}
+.intel{flex:none;width:21cqw;display:flex;flex-direction:column;gap:.7cqw;
+background:rgba(0,0,0,.3);border:1px solid #8a7a52;border-radius:1.4cqw;padding:1cqw 1.2cqw;
+font-size:1.45cqw;line-height:1.55;color:#e8dcc0;overflow-y:auto}
+.intel h3{margin:0;font-family:"Noto Serif TC",serif;font-size:1.8cqw;color:#ffb37a;letter-spacing:.1em}
+.intel b{color:#ffe27a}
+.intel .counter-line{color:#9fe8a8;font-weight:700}
+.intel button{margin-top:auto;border:.22cqw solid #c9a24a;border-radius:.9cqw;padding:.7cqw 0;
+background:rgba(90,60,20,.6);color:#ffe9a8;font-weight:900;font-size:1.5cqw;letter-spacing:.1em}
+.intel button:active{transform:scale(.97)}
+.form-tabs{display:flex;gap:.8cqw;flex:none;align-items:center}
+.form-tabs button{border:.25cqw solid #8a7a52;border-bottom:0;border-radius:1cqw 1cqw 0 0;
+padding:.65cqw 2.6cqw;background:rgba(40,27,12,.85);color:#cbbd94;
+font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.8cqw;letter-spacing:.2em}
+.form-tabs button.on{background:linear-gradient(180deg,#8f5a20,#6e4420);border-color:#ffe27a;color:#fff}
+.form-tabs .tab-hint{margin-left:auto;font-size:1.35cqw;color:#cbbd94}
+.form-cards{flex:none;display:flex;gap:.9cqw;min-height:16.5cqw}
+.fcard{flex:1;position:relative;border:.3cqw solid #8a7a52;border-radius:1.3cqw;
+background:linear-gradient(180deg,rgba(70,48,20,.92),rgba(40,26,10,.95));
+padding:.8cqw;display:flex;flex-direction:column;gap:.45cqw;color:#f3ecd9}
+.fcard.off{filter:grayscale(.75) brightness(.68)}
+.fcard .frow{display:flex;gap:.7cqw;align-items:center;min-width:0}
+.fcard .fface{display:block;position:relative;flex:none;width:5.6cqw;aspect-ratio:.84;border-radius:.8cqw;
+overflow:hidden;border:.22cqw solid #c9a24a;background:#2a1c0c}
+.fcard .fface svg{position:absolute;inset:0;width:100%;height:100%}
+.fcard .fname{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.95cqw;letter-spacing:.1em;line-height:1.15}
+.fcard .flv{font-size:1.3cqw;color:#cbbd94;font-weight:700}
+.fcard .fstars{color:#ffc93c;font-size:1.35cqw;letter-spacing:.1em;line-height:1.2}
+.fcard .fskill{font-size:1.32cqw;color:#d8ccb0;line-height:1.4}
+.fcard .fskill b{color:#ffb37a}
+.fcard .fbadge{position:absolute;top:.6cqw;right:.6cqw;border-radius:.6cqw;font-size:1.25cqw;
+font-weight:900;padding:.18cqw .7cqw;border:1px solid}
+.fbadge.front{background:rgba(160,47,32,.9);border-color:#ffb37a;color:#fff}
+.fbadge.back{background:rgba(46,90,140,.9);border-color:#a8c8f0;color:#fff}
+.fbadge.off{background:rgba(60,60,60,.9);border-color:#999;color:#ddd}
+.fcard .fbtns{display:flex;gap:.55cqw;margin-top:auto}
+.fcard .fbtns button{flex:1;border:.22cqw solid #8a7a52;border-radius:.8cqw;padding:.55cqw 0;
+background:rgba(0,0,0,.35);color:#e8dcc0;font-weight:900;font-size:1.4cqw}
+.fcard .fbtns button.main{background:linear-gradient(180deg,#2e7d4f,#1d5a38);border-color:#9fe8a8;color:#fff}
+.fcard .fbtns button:active{transform:scale(.96)}
+.fcard .fbtns button:disabled{opacity:.4;cursor:not-allowed}
+.fcard.squad .tglyph-big{flex:none;width:5.6cqw;aspect-ratio:.84;border-radius:.8cqw;display:grid;place-items:center;
+font-family:"Noto Serif TC",serif;font-weight:900;font-size:3cqw;color:#fff;border:.22cqw solid #c9a24a}
+.type-row{display:flex;gap:.5cqw;flex-wrap:wrap}
+.type-row button{flex:1;min-width:6.2cqw;border:.22cqw solid #8a7a52;border-radius:.8cqw;padding:.5cqw .2cqw;
+background:rgba(0,0,0,.35);color:#e8dcc0;font-weight:900;font-size:1.38cqw;white-space:nowrap}
+.type-row button.on{background:linear-gradient(180deg,#c63b2e,#8f2418);border-color:#ffe27a;color:#fff}
+.type-row button:active{transform:scale(.96)}
+@media (orientation:portrait){.rotate-hint{display:block}}
+
+/* ===== 頂部 HUD ===== */
+.topbar{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:flex-start;
+padding:1.5cqw 1.7cqw;pointer-events:none;gap:1cqw}
+.pause-btn{pointer-events:auto;width:4.4cqw;height:4.4cqw;min-width:32px;min-height:32px;border-radius:50%;
+border:.35cqw solid #b8e986;background:radial-gradient(circle at 35% 30%,#7ed957,#2e9e3f 65%,#1d6e2a);
+color:#fff;font-weight:900;font-size:1.6cqw;display:grid;place-items:center;
+box-shadow:0 .4cqw 1cqw rgba(0,0,0,.5);line-height:1}
+.pause-btn:active{transform:scale(.94)}
+.pill{display:flex;align-items:center;gap:.6cqw;background:rgba(38,26,14,.8);
+border:.22cqw solid rgba(255,226,150,.35);border-radius:999px;
+padding:.5cqw 1.3cqw;color:#fff;font-weight:900;font-size:1.85cqw;
+font-variant-numeric:tabular-nums;box-shadow:0 .3cqw .8cqw rgba(0,0,0,.45);white-space:nowrap}
+.pill small{font-size:1.15cqw;color:#e8d9ae;font-weight:700}
+.pill.danger{color:#ff9d7a;border-color:#e86a4e}
+.top-right{margin-left:auto;display:flex;gap:1cqw;align-items:flex-start}
+.sound-btn{pointer-events:auto;width:3.5cqw;height:3.5cqw;min-width:30px;min-height:30px;border-radius:50%;
+border:.22cqw solid rgba(255,226,150,.4);background:rgba(38,26,14,.8);color:#ffe9a8;font-size:1.5cqw}
+.wave-tag{position:absolute;top:1.6cqw;left:50%;transform:translateX(-50%);z-index:5;
+background:rgba(38,26,14,.75);border:.22cqw solid rgba(255,226,150,.35);color:#ffe9a8;
+border-radius:999px;padding:.4cqw 1.6cqw;font-family:"Noto Serif TC",serif;font-weight:900;
+font-size:1.65cqw;letter-spacing:.12em;white-space:nowrap;pointer-events:none}
+.wave-tag small{color:#fff;font-family:"Noto Sans TC",sans-serif;font-weight:700;letter-spacing:0;margin-left:.8cqw}
+@media (max-width:640px){.wave-tag{display:none}}
+.banner{position:absolute;top:12%;left:50%;transform:translateX(-50%) translateY(-8px);z-index:7;
+background:rgba(38,22,8,.9);border:.25cqw solid #f2c14e;color:#ffe9a8;
+padding:.75cqw 2.4cqw;border-radius:999px;font-family:"Noto Serif TC",serif;font-weight:900;
+font-size:2.05cqw;letter-spacing:.1em;opacity:0;pointer-events:none;transition:.3s;white-space:nowrap;max-width:96%}
+.banner.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.frame[data-mode="formation"] .topbar,.frame[data-mode="formation"] .wave-tag,
+.frame[data-mode="formation"] .cardbar,.frame[data-mode="upgrade"] .cardbar,
+.frame[data-mode="over"] .cardbar{display:none}
+/* BOSS 長血條 */
+.bossbar{position:absolute;top:5.6cqw;left:50%;transform:translateX(-50%);z-index:5;
+width:46cqw;display:none;pointer-events:none;text-align:center}
+.bossbar.show{display:block}
+.bossbar .bname{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.8cqw;color:#ffd9c9;
+letter-spacing:.2em;text-shadow:0 2px 5px #000}
+.bossbar .btrack{margin-top:.35cqw;height:1.7cqw;min-height:10px;border:.25cqw solid #c9a24a;
+border-radius:999px;background:rgba(20,8,4,.8);overflow:hidden;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.5)}
+.bossbar .bfill{height:100%;width:100%;border-radius:999px;
+background:linear-gradient(180deg,#ff9d7a,#c63b2e 55%,#8f1f14);transition:width .2s}
+.bossbar .bdmg{margin-top:.3cqw;font-size:1.35cqw;font-weight:900;color:#ffe9a8;text-shadow:0 2px 4px #000;
+font-variant-numeric:tabular-nums}
+
+/* ===== 底部卡列：左 2 兵團卡、中武將卡、右自動 ===== */
+.cardbar{position:absolute;left:0;right:0;bottom:0;z-index:5;
+display:flex;align-items:flex-end;gap:.9cqw;
+padding:.9cqw 1.5cqw calc(.9cqw + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+background:linear-gradient(180deg,transparent,rgba(24,14,4,.55) 36%,rgba(24,14,4,.9))}
+.cardbar .spacer{flex:1}
+.gcard{position:relative;flex:none;width:8.4cqw;aspect-ratio:.82;
+border-radius:1.1cqw;overflow:hidden;padding:0;text-align:center;
+border:.34cqw solid #8a7a52;background:#2a1c0c;color:#fff;
+box-shadow:0 .5cqw 1.2cqw rgba(0,0,0,.55)}
+.gcard svg{position:absolute;inset:0;width:100%;height:100%}
+.gcard .gname{position:absolute;left:0;right:0;bottom:2.35cqw;font-family:"Noto Serif TC",serif;
+font-weight:900;font-size:1.6cqw;letter-spacing:.14em;text-shadow:0 2px 4px #000,0 0 8px rgba(0,0,0,.85);pointer-events:none}
+.gcard .bars{position:absolute;left:.5cqw;right:.5cqw;bottom:.5cqw;display:flex;flex-direction:column;gap:.32cqw;pointer-events:none}
+.gcard .bar{height:.68cqw;min-height:4px;background:rgba(0,0,0,.68);border-radius:99px;overflow:hidden}
+.gcard .bar i{display:block;height:100%;border-radius:99px;transition:width .2s}
+.gcard .bar.hp i{background:linear-gradient(90deg,#3fae4e,#8fe86a)}
+.gcard .bar.en i{background:linear-gradient(90deg,#e8862e,#ffc93c)}
+.gcard.ready{border-color:#ffe27a;animation:cardglow .9s ease-in-out infinite;cursor:pointer}
+.gcard.ready:active{transform:translateY(2px) scale(.97)}
+@keyframes cardglow{0%,100%{box-shadow:0 0 .7cqw rgba(255,210,80,.6)}50%{box-shadow:0 0 2.4cqw rgba(255,210,80,1)}}
+.gcard.down{filter:grayscale(.95) brightness(.55)}
+.gcard .rowbadge{position:absolute;top:.45cqw;left:.45cqw;background:rgba(20,12,4,.8);
+border:1px solid #c9a24a;color:#ffe9a8;border-radius:.6cqw;font-size:1.1cqw;font-weight:900;
+padding:.12cqw .55cqw;pointer-events:none}
+.troop-col{display:flex;flex-direction:column;gap:.5cqw;flex:none}
+.tcard{position:relative;width:10.2cqw;aspect-ratio:1.06;border-radius:1.1cqw;overflow:hidden;
+border:.34cqw solid #57d95e;background:linear-gradient(180deg,#3d4a2e,#1e2a16);color:#fff;
+box-shadow:0 .5cqw 1.2cqw rgba(0,0,0,.55);text-align:center;padding:.5cqw .4cqw}
+.tcard .tglyph{font-family:"Noto Serif TC",serif;font-weight:900;font-size:3.1cqw;line-height:1.05;
+color:#d8f2b8;text-shadow:0 2px 5px #000}
+.tcard .tname{font-weight:900;font-size:1.45cqw;letter-spacing:.08em}
+.tcard .tcount{font-weight:900;font-size:1.9cqw;color:#ffe27a;font-variant-numeric:tabular-nums;line-height:1.15}
+.tcard .tcount small{font-size:1.1cqw;color:#cfe8b8}
+.tcard .rowbadge{position:absolute;top:.45cqw;left:.45cqw;background:rgba(20,12,4,.8);
+border:1px solid #9fe8a8;color:#d8f2b8;border-radius:.6cqw;font-size:1.1cqw;font-weight:900;padding:.12cqw .55cqw}
+.tcard.empty{filter:grayscale(.95) brightness(.6);border-color:#6a6a6a}
+.toggles{display:flex;gap:.5cqw}
+.toggles button{flex:1;border:.22cqw solid #8a7a52;border-radius:.8cqw;padding:.42cqw 0;
+background:rgba(56,42,22,.92);color:#e8dcc0;font-weight:900;font-size:1.3cqw;letter-spacing:.06em}
+.toggles button.on{background:linear-gradient(180deg,#c63b2e,#8f2418);border-color:#ffe27a;color:#fff}
+.toggles button:active{transform:scale(.95)}
+.auto-btn{flex:none;width:8.4cqw;aspect-ratio:.82;border-radius:1.1cqw;
+border:.34cqw solid #57d95e;background:linear-gradient(180deg,rgba(46,125,79,.94),rgba(24,74,44,.96));
+color:#eaffea;font-weight:900;font-size:1.85cqw;line-height:1.35;letter-spacing:.16em;
+box-shadow:0 .5cqw 1.2cqw rgba(0,0,0,.55);padding:0}
+.auto-btn.off{border-color:#8a7a52;background:linear-gradient(180deg,rgba(90,72,44,.94),rgba(56,42,22,.96));color:#e8dcc0}
+.auto-btn:active{transform:scale(.96)}
+
+@media (orientation:portrait){
+.pchip,.foe-chip .pname,.fcard .fskill{display:none}
+.pchip .pface{width:2.5cqw}
+.foe-chip .fglyph{width:3.2cqw;height:3.2cqw;font-size:1.6cqw}
+.preview .zlabel{font-size:1.3cqw}
+.form-cards{min-height:12.5cqw}
+.intel{font-size:1.3cqw}
+}
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+<canvas id="game" aria-label="兵團戰場"></canvas>
+
+<div class="topbar" id="topbar">
+<button class="pause-btn" id="pauseBtn" aria-label="暫停" title="暫停">❚❚</button>
+<div class="pill" id="timerPill" title="戰鬥時間"><span id="timer">00:00</span><small id="timerLabel">戰鬥時間</small></div>
+<div class="top-right">
+<div class="pill"><small>擊破</small><span id="killCount">0</span></div>
+<div class="pill"><small>敵軍尚餘</small><span id="enemyLeft">0</span></div>
+<button class="sound-btn" id="soundBtn" aria-label="音效開關" title="音效">♪</button>
+</div>
+</div>
+<div class="wave-tag" id="waveTag"><span id="waveLabel">第 1 戰</span><small id="waveName">黃巾賊來襲</small></div>
+<div class="bossbar" id="bossBar">
+<div class="bname" id="bossName">呂布</div>
+<div class="btrack"><div class="bfill" id="bossFill"></div></div>
+<div class="bdmg" id="bossDmg">總傷害 0</div>
+</div>
+<div class="banner" id="banner"></div>
+
+<div class="cutin" id="cutin" aria-hidden="true">
+<div class="face" id="cutinFace"></div>
+<div class="talk"><b id="cutinName">關羽</b><span id="cutinLine"></span></div>
+</div>
+
+<div class="cardbar" id="cardbar" aria-label="兵團與武將卡">
+<div id="troopCards" style="display:flex;gap:.9cqw"></div>
+<div class="spacer"></div>
+<div id="generalCards" style="display:flex;gap:.9cqw"></div>
+<button class="auto-btn" id="autoBtn">取消<br>自動</button>
+</div>
+
+<!-- 戰前布陣 -->
+<div class="overlay show" id="formOverlay">
+<div class="form-panel">
+<div class="form-head">
+<h1>戰前<span class="red">布陣</span></h1>
+<div class="wave-info" id="formWaveInfo"></div>
+<div class="power"><small>總戰鬥力</small><b id="powerNum">0</b><div class="bonus" id="powerBonus"></div></div>
+<button class="start-btn" id="startBtn">開 戰</button>
+</div>
+<div class="form-main">
+<div class="preview" id="preview" aria-label="陣形預覽"></div>
+<aside class="intel" id="intel"></aside>
+</div>
+<div class="form-tabs" role="tablist" aria-label="布陣分頁">
+<button id="tabGenerals" class="on" role="tab">武 將</button>
+<button id="tabTroops" role="tab">兵 團</button>
+<span class="tab-hint" id="tabHint">點卡片按鈕上陣／下陣、移動前後排；點預覽圖上的武將也可換排</span>
+</div>
+<div class="form-cards" id="formCards"></div>
+</div>
+</div>
+
+<div class="overlay" id="upgradeOverlay">
+<div class="panel">
+<h2 id="upgradeTitle">戰後整備</h2>
+<p class="sub">選一項強化，再回布陣迎接下一戰。</p>
+<div class="up-row" id="upgradeCards"></div>
+</div>
+</div>
+
+<div class="overlay" id="endOverlay">
+<div class="panel">
+<h2 id="endTitle">大獲全勝</h2>
+<div class="result" id="endResult"></div>
+<button class="big-btn" id="againBtn">重新布陣・再戰</button>
+</div>
+</div>
+
+<div class="overlay" id="pauseOverlay">
+<div class="panel">
+<h2>鳴金收兵</h2>
+<p class="sub">暫停中，部隊原地待命。<br>戰鬥中不用走位：<b>能量滿點武將卡</b>放大絕招，<br>左下兵團卡可切換 <b>群攻／單攻</b> 與 <b>防禦／出擊</b>。</p>
+<button class="big-btn" id="resumeBtn">繼續戰鬥</button>
+<button class="big-btn ghost" id="restartBtn">回到布陣</button>
+</div>
+</div>
+</div>
+<p class="rotate-hint">橫放手機，戰場更大</p>
+<script>
+"use strict";
+var LW = 1280, LH = 720;
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+var frame = document.getElementById("frame");
+function resize(){
+var r = frame.getBoundingClientRect();
+var dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = Math.round(r.width * dpr);
+canvas.height = Math.round(r.height * dpr);
+}
+window.addEventListener("resize", resize);
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function dist2(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
+function rand(a,b){ return a + Math.random()*(b-a); }
+function $(id){ return document.getElementById(id); }
+function fmtTime(s){ s = Math.max(0, Math.ceil(s));
+var m = Math.floor(s/60), ss = s%60;
+return (m<10?"0":"") + m + ":" + (ss<10?"0":"") + ss; }
+
+/* ============ 資料 ============ */
+var GENERALS = [
+{ id:"guan", name:"關羽", lv:38, stars:5, row:"front", on:true, ranged:false,
+  skill:"青龍旋風", skillDesc:"旋刀擊飛周圍敵軍", line:"青龍偃月，斬盡來敵！",
+  hp:520, atk:34, color:"#2e7d4f", skin:"#c96a4a", hair:"#1e3a28", hat:"guan",
+  beard:"long", armor:"#2e7d4f", trim:"#f2c14e", weapon:"blade", power:1280 },
+{ id:"zhang", name:"張飛", lv:36, stars:5, row:"front", on:true, ranged:false,
+  skill:"長坂咆哮", skillDesc:"怒吼震暈一大片", line:"燕人張飛在此，誰敢來戰！",
+  hp:560, atk:31, color:"#8a4b2a", skin:"#a9744f", hair:"#14100c", hat:"zhang",
+  beard:"bushy", armor:"#5d3a22", trim:"#c63b2e", weapon:"spear", power:1210 },
+{ id:"zhao", name:"趙雲", lv:35, stars:4, row:"front", on:true, ranged:false,
+  skill:"七進七出", skillDesc:"突刺貫穿整排敵軍", line:"常山趙子龍，七進七出！",
+  hp:470, atk:33, color:"#3a5f9e", skin:"#f2c79b", hair:"#22262e", hat:"zhao",
+  beard:"none", armor:"#d9dee2", trim:"#3a5f9e", weapon:"spear", power:1140 },
+{ id:"zhuge", name:"諸葛亮", lv:40, stars:5, row:"back", on:true, ranged:true,
+  skill:"臥龍雷陣", skillDesc:"天雷轟擊並治療全軍", line:"臥龍出山，雷霆萬鈞。",
+  hp:400, atk:30, color:"#7d9bb8", skin:"#f6d7b0", hair:"#2c2c34", hat:"zhuge",
+  beard:"goatee", armor:"#e8e2d2", trim:"#7d9bb8", weapon:"fan", power:1320 },
+{ id:"huang", name:"黃忠", lv:34, stars:4, row:"back", on:true, ranged:true,
+  skill:"百步穿楊", skillDesc:"箭雨覆蓋敵陣", line:"老將黃忠，百步穿楊！",
+  hp:420, atk:32, color:"#b07a2e", skin:"#e0aa7a", hair:"#e8e2d2", hat:"huang",
+  beard:"white", armor:"#8a5a22", trim:"#f2c14e", weapon:"bow", power:1080 }
+];
+/* 兵種：防禦劍兵擋線、弓箭手後排齊射，槍克騎、騎克弓、弓克步劍、步劍克槍 */
+var TROOP_TYPES = {
+sword: { name:"防禦劍兵", glyph:"盾", hp:118, dmg:7,  range:48,  cd:0.95, speed:74,  def:0.42, color:"#3f6e8a", desc:"血厚防高，前排擋線首選", power:46 },
+inf:   { name:"步兵",     glyph:"步", hp:88,  dmg:11, range:50,  cd:0.8,  speed:86,  def:0.72, color:"#5d7d3f", desc:"攻守均衡，克制槍兵", power:44 },
+arch:  { name:"弓兵",     glyph:"弓", hp:62,  dmg:10, range:292, cd:1.1,  speed:80,  def:1.15, color:"#7d9b3f", desc:"後排齊射，克制步兵劍兵", power:48 },
+spear: { name:"槍兵",     glyph:"槍", hp:84,  dmg:14, range:92,  cd:0.95, speed:88,  def:0.85, color:"#2e6e7d", desc:"長槍突刺，克制輕騎兵", power:47 },
+cav:   { name:"輕騎兵",   glyph:"騎", hp:78,  dmg:15, range:56,  cd:0.85, speed:138, def:0.95, color:"#9e6a2e", desc:"高速衝鋒，克制弓兵", power:50 }
+};
+var TYPE_ORDER = ["sword","inf","arch","spear","cav"];
+var COUNTER = { spear:"cav", cav:"arch", arch:"inf", inf:"spear", sword:"spear" };
+function counterMul(atk, def){
+if (COUNTER[atk] === def) return 1.8;
+if (COUNTER[def] === atk || (atk === "arch" && def === "sword")) return atk === "arch" && def === "sword" ? 1.55 : 0.65;
+return 1;
+}
+var ENEMY_TYPES = {
+sword:{ hp:105, dmg:5, range:46,  speed:58,  cd:1.15, color:"#8a7a5e", r:12 },
+inf:  { hp:80,  dmg:6, range:46,  speed:66,  cd:1.05, color:"#9a8a68", r:12 },
+arch: { hp:58,  dmg:6, range:258, speed:58,  cd:1.6,  color:"#a08a4e", r:12 },
+spear:{ hp:86,  dmg:8, range:82,  speed:64,  cd:1.15, color:"#7d6a8a", r:12 },
+cav:  { hp:74,  dmg:9, range:50,  speed:122, cd:1.05, color:"#8a4a3d", r:14 }
+};
+var WAVES = [
+{ name:"黃巾賊來襲", leader:"張角",   comp:{inf:14, arch:6} },
+{ name:"山賊弓手埋伏", leader:"程遠志", comp:{sword:8, arch:12} },
+{ name:"槍陣壓境", leader:"李傕",   comp:{spear:16, inf:10} },
+{ name:"輕騎突襲", leader:"郭汜",   comp:{cav:14, arch:8} },
+{ name:"華雄壓陣", leader:"華雄", boss:true, comp:{sword:10, spear:10, arch:6} },
+{ name:"弓騎齊發", leader:"紀靈", sub:"副將", comp:{arch:14, cav:12} },
+{ name:"重步推進", leader:"袁術", sub:"副將", comp:{sword:16, spear:12} },
+{ name:"鐵騎連環", leader:"顏良", sub:"副將", comp:{cav:20, arch:10} },
+{ name:"決戰前夕", leader:"文丑", sub:"副將", comp:{inf:12, arch:11, spear:11, cav:11} },
+{ name:"呂布・無雙", leader:"呂布", boss:true, sub:"高順", comp:{cav:10, spear:10, arch:8} }
+];
+var UPGRADES = [
+{ id:"recruit", glyph:"兵", color:"#2e7d4f", title:"招募新兵", desc:"兩支兵團各 +4 名士兵。" },
+{ id:"atk", glyph:"攻", color:"#a92f20", title:"磨礪兵器", desc:"全軍攻擊 +18%（可疊加）。" },
+{ id:"armor", glyph:"甲", color:"#3a5f9e", title:"加厚鎧甲", desc:"全軍生命 +25%（可疊加）。" },
+{ id:"speed", glyph:"疾", color:"#9e6a2e", title:"疾風行軍", desc:"全軍推進速度 +14%（可疊加）。" },
+{ id:"morale", glyph:"氣", color:"#7d4a9e", title:"擂鼓助威", desc:"武將能量累積速度 +35%。" },
+{ id:"supply", glyph:"糧", color:"#7d9b3f", title:"糧草充足", desc:"兵團各 +2 人，武將生命 +12%。" }
+];
+
+/* ============ 武將頭像 SVG ============ */
+function portraitSVG(g, bg1, bg2){
+var hat = "";
+if (g.hat === "guan") hat =
+'<path d="M28 34 Q50 8 72 34 L72 40 L28 40 Z" fill="#1e5a38"/>' +
+'<rect x="26" y="38" width="48" height="7" rx="3" fill="#f2c14e"/>' +
+'<circle cx="50" cy="24" r="6" fill="#c63b2e" stroke="#f2c14e" stroke-width="2"/>';
+else if (g.hat === "zhang") hat =
+'<path d="M26 38 Q30 12 50 12 Q70 12 74 38 L66 34 Q50 24 34 34 Z" fill="#14100c"/>' +
+'<path d="M34 22 l-6-9 M50 16 V5 M66 22 l6-9" stroke="#14100c" stroke-width="5" stroke-linecap="round"/>';
+else if (g.hat === "zhao") hat =
+'<path d="M27 40 Q28 14 50 13 Q72 14 73 40 L64 36 Q50 28 36 36 Z" fill="#c8d2da"/>' +
+'<path d="M50 13 q3-10 12-12 q-2 9-8 13z" fill="#e86a4e"/>' +
+'<rect x="25" y="38" width="50" height="6" rx="3" fill="#3a5f9e"/>';
+else if (g.hat === "zhuge") hat =
+'<path d="M30 36 Q34 14 50 14 Q66 14 70 36 L62 32 Q50 25 38 32 Z" fill="#3a3f4a"/>' +
+'<rect x="28" y="34" width="44" height="6" rx="3" fill="#22262e"/>' +
+'<path d="M72 78 q16-4 18-22 q-14 0-20 12z" fill="#f6f0dc" stroke="#c9b98a" stroke-width="2"/>' +
+'<path d="M74 76 L86 58" stroke="#c9b98a" stroke-width="2"/>';
+else if (g.hat === "huang") hat =
+'<path d="M28 38 Q32 14 50 14 Q68 14 72 38 L63 33 Q50 26 37 33 Z" fill="#8a5a22"/>' +
+'<rect x="26" y="36" width="48" height="7" rx="3" fill="#f2c14e"/>';
+var beard = "";
+if (g.beard === "long") beard = '<path d="M34 62 Q36 92 50 98 Q64 92 66 62 Q58 72 50 72 Q42 72 34 62Z" fill="#1c1c1c"/>';
+else if (g.beard === "bushy") beard = '<path d="M28 54 Q26 86 50 90 Q74 86 72 54 Q64 68 50 68 Q36 68 28 54Z" fill="#14100c"/>';
+else if (g.beard === "white") beard = '<path d="M33 60 Q36 94 50 99 Q64 94 67 60 Q58 71 50 71 Q42 71 33 60Z" fill="#f0ead8"/>';
+else if (g.beard === "goatee") beard = '<path d="M42 68 Q50 88 58 68 Q50 74 42 68Z" fill="#2c2c34"/>';
+var brows = (g.id === "zhang" || g.id === "guan")
+? '<path d="M33 46 l11 4 M67 46 l-11 4" stroke="#14100c" stroke-width="4" stroke-linecap="round"/>'
+: '<path d="M34 45 q6-3 11 0 M55 45 q6-3 11 0" stroke="#3a2c1c" stroke-width="3" fill="none" stroke-linecap="round"/>';
+var uid = g.id + Math.floor(Math.random()*1e6);
+return '<svg viewBox="0 0 100 118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+'<defs><linearGradient id="bg' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+'<stop offset="0" stop-color="' + bg1 + '"/><stop offset="1" stop-color="' + bg2 + '"/></linearGradient></defs>' +
+'<rect width="100" height="118" fill="url(#bg' + uid + ')"/>' +
+'<circle cx="50" cy="52" r="40" fill="rgba(255,255,255,.16)"/>' +
+'<path d="M14 118 Q18 88 50 86 Q82 88 86 118Z" fill="' + g.armor + '"/>' +
+'<path d="M34 88 L50 104 L66 88 L60 84 L50 94 L40 84Z" fill="' + g.trim + '"/>' +
+'<circle cx="50" cy="54" r="24" fill="' + g.skin + '"/>' + beard +
+'<circle cx="41" cy="52" r="3" fill="#1c1610"/><circle cx="59" cy="52" r="3" fill="#1c1610"/>' + brows +
+'<path d="M45 64 q5 4 10 0" stroke="#7a4a2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+hat + '</svg>';
+}
+
+/* ============ 狀態 ============ */
+var state = "formation"; /* formation | playing | upgrade | paused | over */
+var formTab = "generals";
+var waveIdx = 0, kills = 0, elapsed = 0, bossTimer = 0, bossDamage = 0, milestone = 0;
+var autoMode = true, timeNow = 0, shake = 0, bannerTimer = null, slowmo = 0;
+var stats = null;
+var squads = [
+{ type:"sword", row:"front", count:18, mode:"group", stance:"attack" },
+{ type:"arch",  row:"back",  count:18, mode:"group", stance:"attack" }
+];
+var generals = [], soldiers = [], enemies = [], leaders = [], bossUnit = null;
+var projectiles = [], particles = [], floaters = [], effects = [], strikes = [];
+var pendingSkill = null, cutinTimer = 0;
+var ARENA = { x0:52, x1:1228, y0:252, y1:548 };
+function newStats(){ return { atkMul:1, hpMul:1, speedMul:1, energyMul:1, generalHpMul:1 }; }
+stats = newStats();
+
+/* ============ 音效 ============ */
+var audioCtx = null, soundOn = true;
+function beep(freq, dur, type, vol, slide){
+if (!soundOn) return;
+try{
+if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+if (audioCtx.state === "suspended") audioCtx.resume();
+var o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+o.type = type || "triangle"; o.frequency.value = freq;
+if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq+slide), audioCtx.currentTime + dur);
+gn.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+gn.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+o.connect(gn); gn.connect(audioCtx.destination);
+o.start(); o.stop(audioCtx.currentTime + dur);
+}catch(e){}
+}
+var sfx = {
+hit:function(){ beep(rand(180,240),.07,"square",.02,-90); },
+shoot:function(){ beep(720,.09,"sine",.026,-420); },
+die:function(){ beep(140,.16,"sawtooth",.03,-80); },
+skill:function(){ beep(220,.4,"sawtooth",.055,520); },
+thunder:function(){ beep(1200,.25,"sawtooth",.05,-1000); beep(90,.35,"sine",.1,-40); },
+heal:function(){ beep(660,.14,"sine",.04,220); },
+click:function(){ beep(520,.07,"triangle",.04,120); },
+drum:function(){ beep(82,.3,"sine",.11,-30); }
+};
+
+function showBanner(text, ms){
+var b = $("banner"); b.textContent = text; b.classList.add("show");
+clearTimeout(bannerTimer);
+bannerTimer = setTimeout(function(){ b.classList.remove("show"); }, ms || 2200);
+}
+
+/* ============ 布陣 ============ */
+function rowLabel(row){ return row === "front" ? "前排" : "後排"; }
+function formationPower(){
+var total = 0, bonus = 0;
+GENERALS.forEach(function(g){
+if (!g.on) return;
+total += g.power;
+if (g.ranged && g.row === "back") bonus += 120;
+if (!g.ranged && g.row === "front") bonus += 120;
+});
+squads.forEach(function(sq){
+total += sq.count * TROOP_TYPES[sq.type].power;
+if (sq.type === "arch" && sq.row === "back") bonus += 150;
+if ((sq.type === "sword" || sq.type === "inf") && sq.row === "front") bonus += 150;
+if (sq.type === "cav" && sq.row === "front") bonus += 80;
+});
+return { total: total + bonus, bonus: bonus };
+}
+function enemyCompText(w){
+return Object.keys(w.comp).map(function(t){
+return TROOP_TYPES[t].name + "×" + w.comp[t];
+}).join("、");
+}
+function counterHint(w){
+var hints = [];
+Object.keys(w.comp).forEach(function(t){
+var best = TYPE_ORDER.filter(function(m){ return counterMul(m,t) > 1; })
+.map(function(m){ return TROOP_TYPES[m].name; }).join("／");
+if (best) hints.push(TROOP_TYPES[t].name + " → 用" + best + "克");
+});
+return hints.join("；");
+}
+function renderFormation(){
+var w = WAVES[waveIdx];
+$("formWaveInfo").innerHTML = "第 " + (waveIdx+1) + " 戰／" + WAVES.length +
+"　<b>" + w.name + "</b>" + (w.boss ? "　BOSS 限時 2:00 拚總傷害" : "") +
+"<br>敵將 " + w.leader + (w.sub ? "＋" + w.sub : "") + "・" + enemyCompText(w);
+var p = formationPower();
+$("powerNum").textContent = p.total.toLocaleString();
+$("powerBonus").textContent = p.bonus ? "陣形加成 +" + p.bonus : "陣形加成 +0";
+var onCount = GENERALS.filter(function(g){ return g.on; }).length;
+$("startBtn").disabled = onCount === 0;
+$("startBtn").textContent = onCount === 0 ? "先上陣武將" : "開 戰";
+$("intel").innerHTML = "<h3>敵軍情報</h3>" +
+"<div>敵將 <b>" + w.leader + "</b>" + (w.sub ? "、副將 <b>" + w.sub + "</b>" : "") + "</div>" +
+"<div>" + enemyCompText(w) + "</div>" +
+"<div class='counter-line'>" + counterHint(w) + "</div>" +
+"<button type='button' id='recommendBtn'>一鍵推薦陣形</button>";
+$("recommendBtn").addEventListener("click", function(){
+GENERALS.forEach(function(g){ g.on = true; g.row = g.ranged ? "back" : "front"; });
+squads[0].type = "sword"; squads[0].row = "front";
+squads[1].type = "arch"; squads[1].row = "back";
+sfx.click(); renderFormation();
+});
+renderPreview();
+renderFormCards();
+}
+function renderPreview(){
+var pv = $("preview");
+var html = "";
+/* 後排 18%、前排 42%、敵軍 82% */
+html += '<span class="zone" style="left:30%"></span><span class="zone" style="left:60%"></span>';
+html += '<span class="zlabel" style="left:16%">後排</span>';
+html += '<span class="zlabel" style="left:45%">前排</span>';
+html += '<span class="zlabel enemy" style="left:82%">敵軍</span>';
+var back = GENERALS.filter(function(g){ return g.on && g.row === "back"; });
+var front = GENERALS.filter(function(g){ return g.on && g.row === "front"; });
+function chipPos(list, i, baseX){
+var n = list.length;
+var y = n === 1 ? 40 : 26 + i * (36 / Math.max(1, n-1));
+return { x: baseX, y: y };
+}
+front.forEach(function(g, i){
+var pos = chipPos(front, i, 40);
+html += '<button type="button" class="pchip" data-gen="' + g.id + '" style="left:' + pos.x + '%;top:' + pos.y + '%" title="點一下移到後排">' +
+'<span class="pface">' + portraitSVG(g, "#4a5a7d", "#1c2438") + '</span>' +
+'<span class="pname">' + g.name + '</span></button>';
+});
+back.forEach(function(g, i){
+var pos = chipPos(back, i, 13);
+html += '<button type="button" class="pchip" data-gen="' + g.id + '" style="left:' + pos.x + '%;top:' + pos.y + '%" title="點一下移到前排">' +
+'<span class="pface">' + portraitSVG(g, "#4a5a7d", "#1c2438") + '</span>' +
+'<span class="pname">' + g.name + '</span></button>';
+});
+squads.forEach(function(sq, i){
+var x = sq.row === "front" ? 52 : 25;
+var y = 84;
+var sameRow = squads.filter(function(s){ return s.row === sq.row; });
+if (sameRow.length > 1) y = i === 0 ? 72 : 88;
+var t = TROOP_TYPES[sq.type];
+html += '<button type="button" class="pchip squad" data-squad="' + i + '" style="left:' + x + '%;top:' + y + '%" title="點一下換排">' +
+'<span class="pface" style="background:' + t.color + '">' + t.glyph + '</span>' +
+'<span class="pname">' + t.name + ' ×' + sq.count + '</span></button>';
+});
+var w = WAVES[waveIdx];
+html += '<div class="foe-chip" style="left:82%;top:36%"><div class="fglyph">' + w.leader.charAt(0) + '</div>' +
+'<div class="pname">' + w.leader + (w.boss ? "（BOSS）" : "") + '</div></div>';
+Object.keys(w.comp).slice(0,3).forEach(function(t, i){
+html += '<div class="foe-chip" style="left:' + (72 + i*9) + '%;top:76%">' +
+'<div class="fglyph" style="width:4.4cqw;height:4.4cqw;font-size:1.9cqw">' + TROOP_TYPES[t].glyph + '</div>' +
+'<div class="pname">' + TROOP_TYPES[t].name + '×' + w.comp[t] + '</div></div>';
+});
+
+pv.innerHTML = html;
+pv.querySelectorAll("[data-gen]").forEach(function(el){
+el.addEventListener("click", function(){
+var g = GENERALS.filter(function(x){ return x.id === el.dataset.gen; })[0];
+g.row = g.row === "front" ? "back" : "front";
+sfx.click(); renderFormation();
+});
+});
+pv.querySelectorAll("[data-squad]").forEach(function(el){
+el.addEventListener("click", function(){
+var sq = squads[Number(el.dataset.squad)];
+sq.row = sq.row === "front" ? "back" : "front";
+sfx.click(); renderFormation();
+});
+});
+}
+function starsText(n){
+var s = "";
+for (var i=0;i<5;i++) s += i < n ? "★" : "☆";
+return s;
+}
+function renderFormCards(){
+$("tabGenerals").classList.toggle("on", formTab === "generals");
+$("tabTroops").classList.toggle("on", formTab === "troops");
+$("tabHint").textContent = formTab === "generals"
+? "點卡片按鈕上陣／下陣、移動前後排；點預覽圖上的武將也可換排"
+: "每支兵團自己選兵種與前後排，戰鬥中還能切群攻／單攻、防禦／出擊";
+var box = $("formCards");
+box.innerHTML = "";
+if (formTab === "generals"){
+GENERALS.forEach(function(g){
+var card = document.createElement("div");
+card.className = "fcard" + (g.on ? "" : " off");
+card.innerHTML =
+'<span class="fbadge ' + (g.on ? g.row : "off") + '">' + (g.on ? rowLabel(g.row) : "未上陣") + '</span>' +
+'<div class="frow"><span class="fface">' + portraitSVG(g, "#4a5a7d", "#1c2438") + '</span>' +
+'<span><span class="fname">' + g.name + '</span><br>' +
+'<span class="flv">Lv.' + g.lv + '・' + (g.ranged ? "遠程" : "近戰") + '</span><br>' +
+'<span class="fstars">' + starsText(g.stars) + '</span></span></div>' +
+'<div class="fskill"><b>' + g.skill + '</b>：' + g.skillDesc + '</div>' +
+'<div class="fbtns">' +
+'<button type="button" class="main" data-act="toggle">' + (g.on ? "下陣" : "上陣") + '</button>' +
+'<button type="button" data-act="row" ' + (g.on ? "" : "disabled") + '>移到' + (g.row === "front" ? "後排" : "前排") + '</button>' +
+'</div>';
+card.querySelector('[data-act="toggle"]').addEventListener("click", function(){
+g.on = !g.on; sfx.click(); renderFormation();
+});
+card.querySelector('[data-act="row"]').addEventListener("click", function(){
+g.row = g.row === "front" ? "back" : "front"; sfx.click(); renderFormation();
+});
+box.appendChild(card);
+});
+} else {
+squads.forEach(function(sq, i){
+var t = TROOP_TYPES[sq.type];
+var card = document.createElement("div");
+card.className = "fcard squad";
+var typeBtns = TYPE_ORDER.map(function(key){
+return '<button type="button" data-type="' + key + '" class="' + (sq.type === key ? "on" : "") + '">' +
+TROOP_TYPES[key].name + '</button>';
+}).join("");
+card.innerHTML =
+'<span class="fbadge ' + sq.row + '">' + rowLabel(sq.row) + '</span>' +
+'<div class="frow"><span class="tglyph-big" style="background:' + t.color + '">' + t.glyph + '</span>' +
+'<span><span class="fname">' + (i === 0 ? "第一兵團" : "第二兵團") + '・' + t.name + '</span><br>' +
+'<span class="flv">兵力 ×' + sq.count + '・戰力 ' + (sq.count * t.power) + '</span></span></div>' +
+'<div class="fskill">' + t.desc + '</div>' +
+'<div class="type-row">' + typeBtns + '</div>' +
+'<div class="fbtns"><button type="button" data-act="row">移到' + (sq.row === "front" ? "後排" : "前排") + '</button></div>';
+card.querySelectorAll("[data-type]").forEach(function(b){
+b.addEventListener("click", function(){
+sq.type = b.dataset.type; sfx.click(); renderFormation();
+});
+});
+card.querySelector('[data-act="row"]').addEventListener("click", function(){
+sq.row = sq.row === "front" ? "back" : "front"; sfx.click(); renderFormation();
+});
+box.appendChild(card);
+});
+}
+}
+
+/* ============ 開戰：依布陣站位 ============ */
+function spreadY(i, n, y0, y1){
+if (n <= 1) return (y0+y1)/2;
+return y0 + (y1-y0) * i/(n-1);
+}
+function startBattle(){
+var w = WAVES[waveIdx];
+generals = []; soldiers = []; enemies = []; leaders = []; bossUnit = null;
+projectiles = []; particles = []; floaters = []; effects = []; strikes = [];
+pendingSkill = null; slowmo = 0; shake = 0;
+elapsed = 0; bossDamage = 0; milestone = 0;
+bossTimer = w.boss? 120: 0;
+/* 武將站位：前排 x=340、後排 x=185，排內依序散開 */
+["front","back"].forEach(function(row){
+var list = GENERALS.filter(function(g){ return g.on && g.row === row;});
+list.forEach(function(g, i){
+var hp = g.hp * stats.hpMul * stats.generalHpMul;
+generals.push({ def:g, row:row, x: row === "front"? 345: 185,
+y: spreadY(i, list.length, 300, 505), hp:hp, maxHp:hp,
+energy: rand(8, 20), attackCd: rand(.2,.8), facing:0, flash:0, bob:rand(0,6.28),
+swing:0, down:false, dashT:0, dashDx:1, dashDy:0});
+});
+});
+/* 兵團站位：前排 x=440、後排 x=265，方陣排列 */
+squads.forEach(function(sq, si){
+sq.mode = "group"; sq.stance = "attack"; sq.focus = null;
+var t = TROOP_TYPES[sq.type];
+var cols = Math.ceil(Math.sqrt(sq.count * 1.4));
+var baseX = sq.row === "front"? 452: 272;
+for (var i=0;i<sq.count;i++){
+var col = i % cols, rowI = Math.floor(i/cols);
+var hp = t.hp * stats.hpMul;
+soldiers.push({ squad:si, type:sq.type, x: baseX - col*30 + rand(-4,4),
+y: 400 + (rowI - (Math.ceil(sq.count/cols)-1)/2) * 34 + rand(-4,4),
+hp:hp, maxHp:hp, attackCd:rand(0,.6), facing:0, flash:0, bob:rand(0,6.28), swing:0});
+}
+});
+/* 敵軍站位：右側列陣，弓兵在最後 */
+var eScale = 1 + waveIdx * 0.16;
+var frontTypes = [], backTypes = [];
+Object.keys(w.comp).forEach(function(type){
+for (var n=0;n<w.comp[type];n++)
+(type === "arch"? backTypes: frontTypes).push(type);
+});
+function placeEnemies(list, baseX){
+var cols = Math.max(2, Math.ceil(list.length / 7));
+list.forEach(function(type, i){
+var base = ENEMY_TYPES[type];
+var col = Math.floor(i/7), rowI = i % 7;
+var hp = base.hp * eScale;
+enemies.push({ type:type, isLeader:false, name:TROOP_TYPES[type].name,
+x: baseX + col*34 + rand(-4,4), y: spreadY(rowI, Math.min(7,list.length), 272, 528) + rand(-4,4),
+hp:hp, maxHp:hp, dmg:base.dmg*(1+waveIdx*0.07), range:base.range,
+speed:base.speed*rand(.92,1.08), cd:base.cd, attackCd:rand(.4,1.1),
+color:base.color, r:base.r, facing:Math.PI, flash:0, stun:0, vx:0, vy:0,
+bob:rand(0,6.28), swing:0});
+});
+}
+placeEnemies(frontTypes, 905);
+placeEnemies(backTypes, 1085);
+spawnLeader(w.leader,!!w.boss, w.sub? 345: 400);
+if (w.sub) spawnLeader(w.sub, false, 470);
+buildBattleCards();
+$("formOverlay").classList.remove("show");
+$("endOverlay").classList.remove("show");
+$("upgradeOverlay").classList.remove("show");
+$("pauseOverlay").classList.remove("show");
+state = "playing";
+var kinds = Object.keys(w.comp).map(function(t){ return TROOP_TYPES[t].name;}).join("、");
+showBanner("第 " + (waveIdx+1) + " 戰・" + w.name + "（" + kinds + "）", 2400);
+sfx.drum();
+updateHUD();
+}
+function spawnLeader(name, isBoss, y){
+var hp = isBoss? (waveIdx >= 9? 3200: 1900): 720 + waveIdx * 190;
+var L = { type:"cav", isLeader:true, isBoss:isBoss, name:name, x:985, y:y,
+hp:hp, maxHp:hp, dmg:isBoss? 24: 15 + waveIdx, range:64,
+speed:isBoss? 86: 74, cd:1.1, attackCd:1, r:isBoss? 27: 22,
+color:isBoss? "#7d1f2d": "#5d3a8a", facing:Math.PI, flash:0, stun:0, vx:0, vy:0,
+bob:rand(0,6.28), swing:0, chargeCd:rand(4.5,6.5), chargeT:0, teleT:0, cdx:-1, cdy:0};
+enemies.push(L); leaders.push(L);
+if (isBoss) bossUnit = L;
+}
+
+/* ============ 戰鬥卡片 ============ */
+var cardEls = [], troopCardEls = [];
+function buildBattleCards(){
+var box = $("generalCards"); box.innerHTML = ""; cardEls = [];
+generals.forEach(function(u, i){
+var g = u.def;
+var b = document.createElement("button");
+b.className = "gcard"; b.type = "button";
+b.setAttribute("aria-label", g.name + "大絕招：" + g.skill);
+b.title = g.name + "・" + g.skill + "（能量滿點放）";
+b.innerHTML = portraitSVG(g, "#4a5a7d", "#1c2438") +
+'<span class="rowbadge">' + rowLabel(u.row) + '</span>' +
+'<span class="gname">' + g.name + '</span>' +
+'<span class="bars"><span class="bar hp"><i style="width:100%"></i></span>' +
+'<span class="bar en"><i style="width:0%"></i></span></span>';
+b.addEventListener("click", function(){ tryCast(i);});
+box.appendChild(b);
+cardEls.push({ root:b, hp:b.querySelector(".bar.hp i"), en:b.querySelector(".bar.en i")});
+});
+var tbox = $("troopCards"); tbox.innerHTML = ""; troopCardEls = [];
+squads.forEach(function(sq, i){
+var t = TROOP_TYPES[sq.type];
+var col = document.createElement("div");
+col.className = "troop-col";
+col.innerHTML =
+'<div class="tcard"><span class="rowbadge">' + rowLabel(sq.row) + '</span>' +
+'<div class="tglyph">' + t.glyph + '</div>' +
+'<div class="tname">' + t.name + '</div>' +
+'<div class="tcount"><span class="n">' + sq.count + '</span><small> 兵</small></div></div>' +
+'<div class="toggles">' +
+'<button type="button" data-t="mode" title="群攻：各自迎敵帶濺射；單攻：全隊集火一個目標">群攻</button>' +
+'<button type="button" data-t="stance" class="on" title="出擊：向前推進；防禦：原地擋線減傷">出擊</button>' +
+'</div>';
+col.querySelector('[data-t="mode"]').addEventListener("click", function(){
+sq.mode = sq.mode === "group"? "single": "group";
+this.textContent = sq.mode === "group"? "群攻": "單攻";
+this.classList.toggle("on", sq.mode === "single");
+showBanner((i === 0? "第一兵團": "第二兵團") + "：" + (sq.mode === "group"? "群攻": "單攻集火"), 900);
+sfx.click();
+});
+col.querySelector('[data-t="stance"]').addEventListener("click", function(){
+sq.stance = sq.stance === "attack"? "defend": "attack";
+this.textContent = sq.stance === "attack"? "出擊": "防禦";
+this.classList.toggle("on", sq.stance === "attack");
+showBanner((i === 0? "第一兵團": "第二兵團") + "：" + (sq.stance === "attack"? "出擊推進": "防禦擋線"), 900);
+sfx.click();
+});
+tbox.appendChild(col);
+troopCardEls.push({ card:col.querySelector(".tcard"), n:col.querySelector(".n")});
+});
+}
+function refreshCards(){
+generals.forEach(function(u, i){
+var el = cardEls[i]; if (!el) return;
+el.root.classList.toggle("ready", u.energy >= 100 &&!u.down && state === "playing");
+el.root.classList.toggle("down", u.down);
+el.hp.style.width = clamp(u.hp/u.maxHp*100, 0, 100) + "%";
+el.en.style.width = clamp(u.energy, 0, 100) + "%";
+});
+squads.forEach(function(sq, i){
+var el = troopCardEls[i]; if (!el) return;
+var alive = soldiers.filter(function(s){ return s.squad === i &&!s.dead;}).length;
+el.n.textContent = alive;
+el.card.classList.toggle("empty", alive === 0);
+});
+}
+function updateHUD(){
+frame.dataset.mode = state;
+var w = WAVES[waveIdx];
+$("waveLabel").textContent = "第 " + (waveIdx+1) + " 戰 / " + WAVES.length;
+$("waveName").textContent = w? w.name: "";
+$("killCount").textContent = kills;
+$("enemyLeft").textContent = enemies.filter(function(e){ return!e.dead;}).length;
+if (w && w.boss && (state === "playing" || state === "paused")){
+$("timer").textContent = fmtTime(bossTimer);
+$("timerLabel").textContent = "BOSS 限時";
+$("timerPill").classList.toggle("danger", bossTimer <= 20);
+} else {
+$("timer").textContent = fmtTime(elapsed);
+$("timerLabel").textContent = "戰鬥時間";
+$("timerPill").classList.remove("danger");
+}
+var bb = $("bossBar");
+if (bossUnit && (state === "playing" || state === "paused")){
+bb.classList.add("show");
+$("bossName").textContent = bossUnit.name + "（BOSS）";
+$("bossFill").style.width = clamp(bossUnit.hp/bossUnit.maxHp*100, 0, 100) + "%";
+$("bossDmg").textContent = "總傷害 " + Math.round(bossDamage).toLocaleString() +
+"　剩餘血量 " + Math.max(0, Math.round(bossUnit.hp)).toLocaleString();
+} else bb.classList.remove("show");
+refreshCards();
+}
+
+/* ============ 傷害與特效 ============ */
+function burst(x,y,color,n,speed){
+for (var i=0;i<n;i++){
+var a = rand(0,6.283), s = rand(speed*0.3, speed);
+particles.push({ x:x, y:y, vx:Math.cos(a)*s, vy:Math.sin(a)*s - 40,
+life:rand(.3,.75), max:.75, color:color, r:rand(2,5)});
+}
+}
+function floater(x,y,text,color,size){
+if (floaters.length > 52) floaters.shift();
+floaters.push({ x:x, y:y, text:text, color:color || "#fff", life:1, size:size || 18});
+}
+function addEffect(kind,x,y,r,color,extra){
+var e = { kind:kind, x:x, y:y, r:r, color:color, t:0, max:0.55};
+if (extra) for (var k in extra) e[k] = extra[k];
+effects.push(e);
+}
+function nearestEnemy(x,y,maxR){
+var best = null, bd = maxR*maxR;
+for (var i=0;i<enemies.length;i++){
+var e = enemies[i]; if (e.dead) continue;
+var d = dist2(x,y,e.x,e.y);
+if (d < bd){ bd = d; best = e;}
+}
+return best;
+}
+function densestEnemy(){
+var best = null, bestScore = -1;
+enemies.forEach(function(e){
+if (e.dead) return;
+var s = 0;
+enemies.forEach(function(o){ if (!o.dead && dist2(e.x,e.y,o.x,o.y) < 150*150) s++;});
+if (s > bestScore){ bestScore = s; best = e;}
+});
+return best;
+}
+function damageEnemy(e, dmg, kx, ky, bySkill, source){
+if (!e || e.dead) return;
+var crit = Math.random() < 0.14;
+if (crit) dmg *= 1.6;
+e.hp -= dmg; e.flash = 0.12;
+if (kx){ e.vx += kx; e.vy += ky;}
+if (source &&!source.down)
+source.energy = Math.min(100, source.energy + dmg * 0.045 * stats.energyMul);
+if (bossUnit && e === bossUnit){
+bossDamage += dmg;
+var pct = Math.floor(bossDamage / bossUnit.maxHp * 4);
+if (pct > milestone && bossUnit.hp > 0){
+milestone = pct;
+showBanner("總傷害突破 " + Math.round(bossDamage).toLocaleString() + "！", 1600);
+sfx.drum();
+}
+}
+floater(e.x+rand(-10,10), e.y-e.r-10, "-" + Math.round(dmg),
+bySkill? "#ffd94e": (crit? "#ff9d3c": "#ffffff"), bySkill? 27: (crit? 24: 19));
+if (e.hp <= 0){
+e.dead = true; kills++;
+burst(e.x, e.y, e.color, e.isLeader? 46: 13, e.isLeader? 260: 160);
+burst(e.x, e.y, "#ffe9a8", e.isLeader? 24: 6, 200);
+sfx.die();
+if (e.isLeader) showBanner("擊破敵將・" + e.name + "！", 1800);
+}
+}
+function damageAlly(unit, dmg, isGeneral){
+if (unit.dead || unit.down) return;
+var def = 1;
+if (isGeneral) def = unit.row === "front"? 0.78: 0.92;
+else {
+def = TROOP_TYPES[unit.type].def;
+if (squads[unit.squad].stance === "defend") def *= 0.55;
+}
+dmg *= def;
+unit.hp -= dmg; unit.flash = 0.14;
+if (isGeneral){
+unit.energy = Math.min(100, unit.energy + dmg * 0.09 * stats.energyMul);
+floater(unit.x+rand(-8,8), unit.y-56, "-" + Math.round(dmg), "#ff6a5e", 19);
+if (unit.hp <= 0){
+unit.hp = 0; unit.down = true; unit.energy = 0;
+floater(unit.x, unit.y-66, unit.def.name + " 倒下！", "#ffb3a0", 22);
+burst(unit.x, unit.y, "#c9b98a", 22, 190);
+showBanner(unit.def.name + " 倒下了！", 1500);
+}
+} else if (unit.hp <= 0){
+unit.dead = true;
+burst(unit.x, unit.y, TROOP_TYPES[unit.type].color, 10, 130);
+}
+}
+function healAlly(unit, amount){
+if (unit.dead || unit.down || unit.hp >= unit.maxHp) return;
+var real = Math.min(amount, unit.maxHp - unit.hp);
+unit.hp += real;
+floater(unit.x+rand(-8,8), unit.y-52, "+" + Math.round(real), "#7fe86a", 20);
+}
+
+/* ============ 大絕招：先立繪對話，再放特效 ============ */
+function tryCast(idx){
+if (state!== "playing" || pendingSkill) return;
+var u = generals[idx];
+if (!u || u.down || u.energy < 100) return;
+u.energy = 0;
+pendingSkill = { unit:u, t:0.9};
+slowmo = 0.9;
+$("cutinFace").innerHTML = portraitSVG(u.def, "#4a5a7d", "#1c2438");
+$("cutinName").textContent = u.def.name;
+$("cutinLine").innerHTML = u.def.line +
+' <span class="skillname"></span>';
+$("cutin").classList.add("show");
+sfx.skill();
+refreshCards();
+}
+function executeSkill(u){
+$("cutin").classList.remove("show");
+shake = Math.max(shake, 5);
+var mul = stats.atkMul;
+if (u.def.id === "guan"){
+addEffect("ring", u.x, u.y, 215, "#7fe0a8", { max:.6});
+addEffect("slash", u.x, u.y, 200, "#b8ffc8", { max:.45});
+burst(u.x, u.y, "#7fe0a8", 42, 350);
+enemies.slice().forEach(function(e){
+if (dist2(u.x,u.y,e.x,e.y) < 215*215){
+var a = Math.atan2(e.y-u.y, e.x-u.x);
+damageEnemy(e, 150*mul, Math.cos(a)*470, Math.sin(a)*470, true, u);
+}
+});
+} else if (u.def.id === "zhang"){
+addEffect("ring", u.x, u.y, 320, "#f2a03c", { max:.7});
+addEffect("ring", u.x, u.y, 220, "#ffd94e", { max:.55});
+burst(u.x, u.y, "#f2c14e", 36, 310);
+sfx.drum();
+enemies.slice().forEach(function(e){
+if (dist2(u.x,u.y,e.x,e.y) < 320*320){
+e.stun = Math.max(e.stun, e.isLeader? 1.3: 2.8);
+damageEnemy(e, 95*mul, 0, 0, true, u);
+}
+});
+} else if (u.def.id === "zhao"){
+var tgt = densestEnemy();
+var a = tgt? Math.atan2(tgt.y-u.y, tgt.x-u.x): 0;
+u.dashT = 0.65; u.dashDx = Math.cos(a); u.dashDy = Math.sin(a); u.facing = a;
+addEffect("slash", u.x, u.y, 95, "#a8c8f0", { max:.4});
+} else if (u.def.id === "zhuge"){
+sfx.thunder(); sfx.heal();
+var targets = enemies.filter(function(e){ return!e.dead;})
+.sort(function(p,q){ return dist2(u.x,u.y,p.x,p.y) - dist2(u.x,u.y,q.x,q.y);})
+.slice(0, 8);
+if (!targets.length) targets = [{ x:u.x+220, y:u.y}];
+targets.forEach(function(e, i){
+strikes.push({ t:i*0.09, x:e.x, y:e.y, kind:"thunder", dmg:175*mul, r:90, source:u});
+});
+generals.forEach(function(g){ healAlly(g, 90);});
+soldiers.forEach(function(s){ if (!s.dead) healAlly(s, 34);});
+addEffect("ring", u.x, u.y, 260, "#7fe86a", { max:.7});
+burst(u.x, u.y, "#9fe8a8", 30, 240);
+} else if (u.def.id === "huang"){
+var c = densestEnemy() || { x:u.x+320, y:u.y};
+for (var i=0;i<30;i++){
+strikes.push({ t:i*0.05, x:c.x+rand(-140,140), y:c.y+rand(-100,100),
+kind:"arrow", dmg:52*mul, r:56, fromX:u.x, fromY:u.y-34, source:u});
+}
+}
+}
+
+/* ============ 自動戰鬥更新 ============ */
+function moveToward(u, tx, ty, speed, dt, stopDist){
+var dx = tx-u.x, dy = ty-u.y, d = Math.hypot(dx,dy);
+if (d <= stopDist || d === 0) return false;
+var step = Math.min(d-stopDist, speed*dt);
+u.x += dx/d*step; u.y += dy/d*step;
+u.bob += dt*10;
+return true;
+}
+function separate(list, radius){
+for (var i=0;i<list.length;i++){
+var a = list[i]; if (a.dead || a.down) continue;
+for (var j=i+1;j<list.length;j++){
+var b = list[j]; if (b.dead || b.down) continue;
+var dx = b.x-a.x, dy = b.y-a.y, d2 = dx*dx+dy*dy;
+if (d2 > 0.01 && d2 < radius*radius){
+var d = Math.sqrt(d2), push = (radius-d)/d*0.32;
+a.x -= dx*push; a.y -= dy*push;
+b.x += dx*push; b.y += dy*push;
+}
+}
+}
+}
+function update(dt){
+elapsed += dt;
+var w = WAVES[waveIdx];
+if (w.boss){
+bossTimer -= dt;
+if (bossTimer <= 0 && bossUnit && !bossUnit.dead){
+gameOver(false, true);
+return;
+}
+}
+/* 技能立繪慢動作 */
+if (pendingSkill){
+pendingSkill.t -= dt;
+if (pendingSkill.t <= 0){
+var u = pendingSkill.unit;
+pendingSkill = null; slowmo = 0;
+executeSkill(u);
+}
+}
+if (autoMode && !pendingSkill){
+for (var gi=0; gi<generals.length; gi++){
+var gu = generals[gi];
+if (!gu.down && gu.energy >= 100 && nearestEnemy(gu.x, gu.y, gu.def.ranged ? 760 : 360)){
+tryCast(gi);
+break;
+}
+}
+}
+
+/* --- 武將：自動由左向右推進 --- */
+generals.forEach(function(u){
+u.flash = Math.max(0, u.flash-dt);
+u.swing = Math.max(0, u.swing-dt*4);
+if (u.down) return;
+u.energy = Math.min(100, u.energy + 3.4 * stats.energyMul * dt);
+var range = u.def.ranged ? 300 : 72;
+if (u.dashT > 0){
+u.dashT -= dt;
+u.x += u.dashDx*840*dt; u.y += u.dashDy*840*dt;
+burst(u.x, u.y, "#a8c8f0", 3, 70);
+enemies.slice().forEach(function(e){
+if (!e.dashHit && dist2(u.x,u.y,e.x,e.y) < 80*80){
+e.dashHit = true;
+damageEnemy(e, 155*stats.atkMul, u.dashDx*330, u.dashDy*330, true, u);
+setTimeout(function(){ e.dashHit = false; }, 700);
+}
+});
+} else {
+var tgt = nearestEnemy(u.x, u.y, 2400);
+if (tgt){
+u.facing = Math.atan2(tgt.y-u.y, tgt.x-u.x);
+var d = Math.sqrt(dist2(u.x,u.y,tgt.x,tgt.y));
+var want = u.def.ranged ? 262 : 58;
+var speed = (u.def.ranged ? 78 : 96) * stats.speedMul;
+if (d > want + 10) moveToward(u, tgt.x, tgt.y, speed, dt, want);
+else if (u.def.ranged && d < 150) moveToward(u, u.x-(tgt.x-u.x), u.y-(tgt.y-u.y), speed*0.8, dt, 0);
+}
+}
+u.x = clamp(u.x, ARENA.x0, ARENA.x1);
+u.y = clamp(u.y, ARENA.y0, ARENA.y1);
+u.attackCd -= dt;
+if (u.attackCd <= 0){
+var t = nearestEnemy(u.x, u.y, range);
+if (t){
+u.attackCd = u.def.ranged ? 1.1 : 0.68;
+u.swing = 1;
+u.facing = Math.atan2(t.y-u.y, t.x-u.x);
+var rowBonus = (u.def.ranged && u.row === "back") ? 1.18 : 1;
+var dmg = u.def.atk * stats.atkMul * rowBonus * rand(.88,1.15);
+if (u.def.ranged){
+var a = Math.atan2(t.y-u.y, t.x-u.x);
+projectiles.push({ x:u.x, y:u.y-18, vx:Math.cos(a)*540, vy:Math.sin(a)*540,
+dmg:dmg, from:"player", life:0.85, color:u.def.id === "zhuge" ? "#a8d8ff" : "#ffe9a8",
+magic:u.def.id === "zhuge", source:u });
+sfx.shoot();
+} else {
+damageEnemy(t, dmg, Math.cos(u.facing)*150, Math.sin(u.facing)*150, false, u);
+if (Math.random() < 0.35) sfx.hit();
+}
+} else u.attackCd = 0.15;
+}
+});
+
+/* --- 兵團小小兵 --- */
+squads.forEach(function(sq){
+if (sq.mode === "single"){
+if (!sq.focus || sq.focus.dead){
+var alive = enemies.filter(function(e){ return !e.dead; });
+alive.sort(function(a,b){ return (a.hp/a.maxHp) - (b.hp/b.maxHp); });
+sq.focus = alive[0] || null;
+}
+} else sq.focus = null;
+});
+soldiers.forEach(function(s){
+if (s.dead) return;
+var sq = squads[s.squad], t = TROOP_TYPES[s.type];
+s.flash = Math.max(0, s.flash-dt);
+s.swing = Math.max(0, s.swing-dt*4);
+var tgt = (sq.mode === "single" && sq.focus && !sq.focus.dead)
+? sq.focus : nearestEnemy(s.x, s.y, 2400);
+if (tgt){
+s.facing = Math.atan2(tgt.y-s.y, tgt.x-s.x);
+var d = Math.sqrt(dist2(s.x,s.y,tgt.x,tgt.y));
+var want = s.type === "arch" ? 255 : t.range - 8;
+if (sq.stance === "defend"){
+var holdX = sq.row === "front" ? 500 : 330;
+if (d > want && s.x < holdX) moveToward(s, tgt.x, tgt.y, t.speed*stats.speedMul, dt, want);
+else if (s.type === "arch" && d < 140) moveToward(s, s.x-(tgt.x-s.x), s.y-(tgt.y-s.y), t.speed*0.8, dt, 0);
+} else {
+if (d > want + 8) moveToward(s, tgt.x, tgt.y, t.speed*stats.speedMul, dt, want);
+else if (s.type === "arch" && d < 140) moveToward(s, s.x-(tgt.x-s.x), s.y-(tgt.y-s.y), t.speed*0.8, dt, 0);
+}
+}
+s.x = clamp(s.x, ARENA.x0-10, ARENA.x1+10);
+s.y = clamp(s.y, ARENA.y0-8, ARENA.y1+14);
+s.attackCd -= dt;
+if (s.attackCd <= 0){
+var range = t.range + (sq.mode === "single" ? 26 : 0);
+var target = (sq.mode === "single" && sq.focus && !sq.focus.dead &&
+dist2(s.x,s.y,sq.focus.x,sq.focus.y) < range*range)
+? sq.focus : nearestEnemy(s.x, s.y, t.range);
+if (target){
+s.attackCd = t.cd * rand(.85,1.15);
+s.swing = 1;
+s.facing = Math.atan2(target.y-s.y, target.x-s.x);
+var rowBonus = (s.type === "arch" && sq.row === "back") ? 1.15 : 1;
+var dmg = t.dmg * stats.atkMul * rowBonus *
+counterMul(s.type, target.type) * rand(.85,1.2) *
+(sq.mode === "single" ? 1.25 : 1);
+if (s.type === "arch"){
+var a = Math.atan2(target.y-s.y, target.x-s.x);
+projectiles.push({ x:s.x, y:s.y-11, vx:Math.cos(a)*480, vy:Math.sin(a)*480,
+dmg:dmg, from:"player", life:0.9, color:"#ffe9a8" });
+if (Math.random() < 0.4) sfx.shoot();
+} else {
+var ka = Math.atan2(target.y-s.y, target.x-s.x);
+damageEnemy(target, dmg, Math.cos(ka)*(s.type === "cav" ? 240 : 100),
+Math.sin(ka)*(s.type === "cav" ? 240 : 100), false, null);
+if (sq.mode === "group"){
+enemies.slice().forEach(function(e){
+if (e !== target && !e.dead && dist2(target.x,target.y,e.x,e.y) < 52*52)
+damageEnemy(e, dmg*0.4, 0, 0, false, null);
+});
+}
+if (Math.random() < 0.2) sfx.hit();
+}
+} else s.attackCd = 0.12;
+}
+});
+separate(soldiers, 25);
+separate(generals, 44);
+soldiers = soldiers.filter(function(s){ return !s.dead; });
+
+/* --- 敵軍：由右向左迎擊，前排先被打 --- */
+var allyTargets = generals.filter(function(u){ return !u.down; }).concat(soldiers);
+enemies.forEach(function(e){
+if (e.dead) return;
+e.flash = Math.max(0, e.flash-dt);
+e.swing = Math.max(0, e.swing-dt*4);
+e.x += e.vx*dt; e.y += e.vy*dt;
+e.vx *= Math.pow(0.0018, dt); e.vy *= Math.pow(0.0018, dt);
+e.x = clamp(e.x, ARENA.x0-16, ARENA.x1+26);
+e.y = clamp(e.y, ARENA.y0-12, ARENA.y1+16);
+if (e.stun > 0){ e.stun -= dt; return; }
+if (e.isLeader){
+e.chargeCd -= dt;
+if (e.teleT > 0){
+e.teleT -= dt;
+if (e.teleT <= 0){ e.chargeT = 0.55; sfx.drum(); }
+return;
+}
+if (e.chargeT > 0){
+e.chargeT -= dt;
+e.x += e.cdx*570*dt; e.y += e.cdy*570*dt;
+burst(e.x, e.y, "#c63b2e", 2, 80);
+allyTargets.forEach(function(u){
+if (dist2(e.x,e.y,u.x,u.y) < 58*58)
+damageAlly(u, e.dmg*dt*2.4, !!u.def);
+});
+return;
+}
+var nearestG = null, nd = 1e12;
+generals.forEach(function(u){
+if (u.down) return;
+var d = dist2(e.x,e.y,u.x,u.y);
+if (d < nd){ nd = d; nearestG = u; }
+});
+if (e.chargeCd <= 0 && nearestG && nd < 520*520 && nd > 180*180){
+e.chargeCd = rand(4.5,6.5); e.teleT = 0.75;
+var ca = Math.atan2(nearestG.y-e.y, nearestG.x-e.x);
+e.cdx = Math.cos(ca); e.cdy = Math.sin(ca); e.facing = ca;
+floater(e.x, e.y-62, "衝鋒預備！", "#ff9d7a", 21);
+return;
+}
+}
+var target = null, td = 1e12;
+for (var i=0;i<allyTargets.length;i++){
+var u = allyTargets[i];
+var d = dist2(e.x,e.y,u.x,u.y);
+if (d < td){ td = d; target = u; }
+}
+if (!target) return;
+var dist = Math.sqrt(dist2(e.x,e.y,target.x,target.y));
+var wantRange = e.type === "arch" && !e.isLeader ? 228 : e.range;
+e.facing = Math.atan2(target.y-e.y, target.x-e.x);
+if (dist > wantRange) moveToward(e, target.x, target.y, e.speed, dt, wantRange - 6);
+else if (e.type === "arch" && !e.isLeader && dist < 135)
+moveToward(e, e.x-(target.x-e.x), e.y-(target.y-e.y), e.speed*0.8, dt, 0);
+e.attackCd -= dt;
+if (e.attackCd <= 0 && dist <= e.range + 18){
+e.attackCd = e.cd * rand(.85,1.2);
+e.swing = 1;
+var allyType = target.def ? "inf" : target.type;
+if (e.type === "arch" && !e.isLeader){
+projectiles.push({ x:e.x, y:e.y-11, vx:Math.cos(e.facing)*410, vy:Math.sin(e.facing)*410,
+dmg:e.dmg*counterMul("arch", allyType), from:"enemy", life:0.95, color:"#ffb3a0" });
+} else {
+damageAlly(target, e.dmg * counterMul(e.type, allyType) * rand(.85,1.2), !!target.def);
+}
+}
+});
+separate(enemies, 27);
+enemies = enemies.filter(function(e){ return !e.dead; });
+
+/* --- 延遲打擊 --- */
+strikes.forEach(function(s){
+s.t -= dt;
+if (s.t > 0 || s.done) return;
+s.done = true;
+if (s.kind === "thunder"){
+addEffect("beam", s.x, s.y, s.r, "#7ec8ff", { max:.5 });
+addEffect("ring", s.x, s.y, s.r, "#bfe9ff", { max:.45 });
+burst(s.x, s.y, "#a8d8ff", 16, 220);
+shake = Math.max(shake, 3);
+} else {
+addEffect("ring", s.x, s.y, 42, "#ffe9a8", { max:.3 });
+burst(s.x, s.y, "#d8b878", 5, 110);
+}
+enemies.slice().forEach(function(e){
+if (dist2(s.x,s.y,e.x,e.y) < s.r*s.r){
+damageEnemy(e, s.dmg, 0, 0, true, s.source);
+if (s.kind === "thunder") e.stun = Math.max(e.stun, e.isLeader ? 0.25 : 0.7);
+}
+});
+});
+strikes = strikes.filter(function(s){ return !s.done; });
+
+/* --- 投射物 --- */
+projectiles.forEach(function(p){
+p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt;
+if (p.from === "player"){
+for (var i=0;i<enemies.length;i++){
+var e = enemies[i];
+if (!e.dead && dist2(p.x,p.y,e.x,e.y) < (e.r+9)*(e.r+9)){
+damageEnemy(e, p.dmg, p.vx*0.15, p.vy*0.15, false, p.source || null);
+if (p.magic) burst(p.x, p.y, "#a8d8ff", 8, 140);
+p.life = 0; break;
+}
+}
+} else {
+var hit = false;
+generals.forEach(function(u){
+if (!hit && !u.down && dist2(p.x,p.y,u.x,u.y) < 29*29){
+damageAlly(u, p.dmg, true); hit = true;
+}
+});
+if (!hit) for (var j=0;j<soldiers.length;j++){
+var s = soldiers[j];
+if (!s.dead && dist2(p.x,p.y,s.x,s.y) < 19*19){
+damageAlly(s, p.dmg, false); hit = true; break;
+}
+}
+if (hit) p.life = 0;
+}
+});
+projectiles = projectiles.filter(function(p){ return p.life > 0; });
+soldiers = soldiers.filter(function(s){ return !s.dead; });
+
+particles.forEach(function(p){ p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; p.life -= dt; });
+particles = particles.filter(function(p){ return p.life > 0; });
+floaters.forEach(function(f){ f.y -= 48*dt; f.life -= dt; });
+floaters = floaters.filter(function(f){ return f.life > 0; });
+effects.forEach(function(e){ e.t += dt; });
+effects = effects.filter(function(e){ return e.t < e.max; });
+shake = Math.max(0, shake - dt*24);
+
+/* 勝負 */
+if (state === "playing"){
+if (enemies.length === 0){
+if (waveIdx >= WAVES.length-1) gameOver(true, false);
+else openUpgrade();
+} else if (generals.every(function(u){ return u.down; }) && soldiers.length === 0){
+gameOver(false, false);
+}
+}
+updateHUD();
+}
+
+function openUpgrade(){
+state = "upgrade";
+sfx.drum();
+$("cutin").classList.remove("show");
+pendingSkill = null;
+$("upgradeTitle").textContent = "第 " + (waveIdx+1) + " 戰・大捷";
+var pool = UPGRADES.slice(), choices = [];
+for (var i=0;i<3;i++) choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+var box = $("upgradeCards"); box.innerHTML = "";
+choices.forEach(function(u){
+var b = document.createElement("button");
+b.className = "up-card"; b.type = "button";
+b.innerHTML = '<span class="glyph" style="background:' + u.color + '">' + u.glyph + '</span>' +
+'<h3>' + u.title + '</h3><p>' + u.desc + '</p>';
+b.addEventListener("click", function(){
+applyUpgrade(u);
+waveIdx++;
+$("upgradeOverlay").classList.remove("show");
+state = "formation";
+renderFormation();
+$("formOverlay").classList.add("show");
+updateHUD();
+});
+box.appendChild(b);
+});
+$("upgradeOverlay").classList.add("show");
+updateHUD();
+}
+function applyUpgrade(u){
+if (u.id === "recruit") squads.forEach(function(sq){ sq.count += 4; });
+else if (u.id === "atk") stats.atkMul *= 1.18;
+else if (u.id === "armor") stats.hpMul *= 1.25;
+else if (u.id === "speed") stats.speedMul *= 1.14;
+else if (u.id === "morale") stats.energyMul *= 1.35;
+else if (u.id === "supply"){
+squads.forEach(function(sq){ sq.count += 2; });
+stats.generalHpMul *= 1.12;
+}
+sfx.heal();
+}
+function titleFor(win){
+if (win) return "無雙兵團・天下無敵";
+if (waveIdx >= 8) return "雖敗猶榮・名將之姿";
+if (waveIdx >= 5) return "威震一方";
+if (waveIdx >= 2) return "初露鋒芒";
+return "先練練布陣吧";
+}
+function gameOver(win, timeout){
+if (state === "over") return;
+state = "over";
+$("cutin").classList.remove("show");
+pendingSkill = null;
+$("endTitle").textContent = win ? "大獲全勝！" : (timeout ? "時間到！" : "兵敗如山倒");
+var aliveSoldiers = soldiers.filter(function(s){ return !s.dead; }).length;
+$("endResult").innerHTML =
+"稱號：<b>" + titleFor(win) + "</b><br>" +
+"打到第 " + (waveIdx+1) + " 戰・" + WAVES[waveIdx].name +
+"　用時 " + fmtTime(elapsed) + "<br>" +
+"擊破敵軍 <b>" + kills + "</b> 人　殘存兵力 " + aliveSoldiers + " 人" +
+(bossUnit ? "<br>BOSS 總傷害 <b>" + Math.round(bossDamage).toLocaleString() + "</b>" : "");
+$("endOverlay").classList.add("show");
+if (win){
+sfx.drum(); setTimeout(function(){ sfx.drum(); }, 300);
+generals.forEach(function(u){
+if (!u.down){ burst(u.x, u.y, "#f2c14e", 26, 300); addEffect("ring", u.x, u.y, 150, "#ffd94e", { max:.9 }); }
+});
+}
+updateHUD();
+}
+function resetCampaign(){
+stats = newStats();
+waveIdx = 0; kills = 0;
+squads = [
+{ type:"sword", row:"front", count:18, mode:"group", stance:"attack" },
+{ type:"arch",  row:"back",  count:18, mode:"group", stance:"attack" }
+];
+GENERALS.forEach(function(g){ g.on = true; g.row = g.ranged ? "back" : "front"; });
+generals = []; soldiers = []; enemies = []; leaders = []; bossUnit = null;
+projectiles = []; particles = []; floaters = []; effects = []; strikes = [];
+state = "formation";
+$("endOverlay").classList.remove("show");
+$("pauseOverlay").classList.remove("show");
+renderFormation();
+$("formOverlay").classList.add("show");
+updateHUD();
+}
+
+/* ============ 繪圖：木地板廳堂 ============ */
+function drawHall(){
+var wall = ctx.createLinearGradient(0,0,0,215);
+wall.addColorStop(0, "#8a5a30"); wall.addColorStop(1, "#a9743f");
+ctx.fillStyle = wall; ctx.fillRect(0,0,LW,215);
+ctx.strokeStyle = "rgba(90,54,22,.45)"; ctx.lineWidth = 2;
+for (var x=64;x<LW;x+=64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,215); ctx.stroke(); }
+ctx.strokeStyle = "rgba(255,220,160,.14)";
+for (x=66;x<LW;x+=64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,215); ctx.stroke(); }
+ctx.fillStyle = "#6e4420"; ctx.fillRect(0,0,LW,26);
+ctx.fillStyle = "#7d5226"; ctx.fillRect(0,26,LW,8);
+ctx.fillStyle = "#6e4420"; ctx.fillRect(0,196,LW,19);
+ctx.fillStyle = "#8a5f2e"; ctx.fillRect(0,192,LW,5);
+ctx.fillStyle = "#5d3d1c"; ctx.fillRect(478,34,324,150);
+var scroll = ctx.createLinearGradient(0,44,0,174);
+scroll.addColorStop(0,"#efe0b4"); scroll.addColorStop(1,"#d8c28c");
+ctx.fillStyle = scroll; ctx.fillRect(488,44,304,130);
+ctx.strokeStyle = "rgba(90,110,80,.75)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+ctx.beginPath();
+ctx.moveTo(496,150); ctx.lineTo(556,96); ctx.lineTo(600,132); ctx.lineTo(650,84);
+ctx.lineTo(706,130); ctx.lineTo(748,104); ctx.lineTo(784,150); ctx.stroke();
+ctx.strokeStyle = "rgba(120,90,40,.8)"; ctx.lineWidth = 4;
+ctx.beginPath(); ctx.moveTo(560,128);
+ctx.bezierCurveTo(600,86, 690,150, 724,102);
+ctx.bezierCurveTo(742,78, 706,64, 688,82); ctx.stroke();
+ctx.fillStyle = "rgba(120,90,40,.9)";
+ctx.beginPath(); ctx.arc(690,80,9,0,6.283); ctx.fill();
+ctx.strokeStyle = "rgba(120,90,40,.85)"; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(684,72); ctx.lineTo(672,56); ctx.moveTo(696,72); ctx.lineTo(706,54); ctx.stroke();
+ctx.fillStyle = "#a92f20"; ctx.fillRect(756,140,22,22);
+ctx.fillStyle = "#fff"; ctx.font = "900 14px 'Noto Serif TC',serif"; ctx.textAlign = "center";
+ctx.fillText("戰", 767, 156);
+[300, 940].forEach(function(bx){
+ctx.fillStyle = "#5d3d1c"; ctx.fillRect(bx,40,54,140);
+ctx.fillStyle = "#e8dcc0"; ctx.fillRect(bx+6,48,42,124);
+ctx.fillStyle = "#3a2c14"; ctx.font = "900 26px 'Noto Serif TC',serif";
+ctx.fillText(bx < 640 ? "義" : "勇", bx+27, 96);
+ctx.fillText(bx < 640 ? "氣" : "武", bx+27, 140);
+});
+[150, 1130].forEach(function(lx){
+var sway = Math.sin(timeNow*1.6 + lx)*3;
+ctx.strokeStyle = "#4a3420"; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(lx,26); ctx.lineTo(lx+sway,58); ctx.stroke();
+var glow = ctx.createRadialGradient(lx+sway,84,4,lx+sway,84,64);
+glow.addColorStop(0,"rgba(255,190,90,.5)"); glow.addColorStop(1,"rgba(255,190,90,0)");
+ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx+sway,84,64,0,6.283); ctx.fill();
+ctx.fillStyle = "#c63b2e";
+ctx.beginPath(); ctx.ellipse(lx+sway,84,24,27,0,0,6.283); ctx.fill();
+ctx.strokeStyle = "rgba(255,210,120,.75)"; ctx.lineWidth = 2;
+for (var i=-2;i<=2;i++){
+ctx.beginPath(); ctx.ellipse(lx+sway,84,Math.abs(i)*8+4,27,0,0,6.283); ctx.stroke();
+}
+ctx.fillStyle = "#f2c14e"; ctx.fillRect(lx+sway-9,54,18,7); ctx.fillRect(lx+sway-9,108,18,7);
+});
+var floor = ctx.createLinearGradient(0,215,0,LH);
+floor.addColorStop(0,"#c98d4b"); floor.addColorStop(.5,"#dda95c"); floor.addColorStop(1,"#e8bc74");
+ctx.fillStyle = floor; ctx.fillRect(0,215,LW,LH-215);
+var rows = [215,244,278,318,366,422,488,566,720];
+for (var r=0;r<rows.length-1;r++){
+if (r % 2 === 0){ ctx.fillStyle = "rgba(255,230,170,.10)"; ctx.fillRect(0,rows[r],LW,rows[r+1]-rows[r]); }
+ctx.fillStyle = "rgba(120,74,30,.55)"; ctx.fillRect(0,rows[r],LW,3);
+ctx.fillStyle = "rgba(255,236,190,.35)"; ctx.fillRect(0,rows[r]+3,LW,2);
+ctx.fillStyle = "rgba(120,74,30,.4)";
+var seamGap = 210 + r*36, off = (r%2)*110;
+for (var sx=off; sx<LW; sx+=seamGap) ctx.fillRect(sx,rows[r],3,rows[r+1]-rows[r]);
+}
+var pool = ctx.createRadialGradient(640,440,60,640,440,560);
+pool.addColorStop(0,"rgba(255,240,200,.20)"); pool.addColorStop(1,"rgba(255,240,200,0)");
+ctx.fillStyle = pool; ctx.fillRect(0,215,LW,LH-215);
+function crate(cx,cy,s){
+ctx.fillStyle = "#9a6c38"; ctx.fillRect(cx,cy,s,s*.82);
+ctx.strokeStyle = "#6e4a22"; ctx.lineWidth = 3; ctx.strokeRect(cx,cy,s,s*.82);
+ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+s,cy+s*.82);
+ctx.moveTo(cx+s,cy); ctx.lineTo(cx,cy+s*.82); ctx.stroke();
+}
+crate(96,168,58); crate(118,128,46); crate(1040,170,56);
+function barrel(bx,by){
+ctx.fillStyle = "#8a5f30";
+ctx.beginPath(); ctx.ellipse(bx,by,26,34,0,0,6.283); ctx.fill();
+ctx.fillStyle = "#a9743f";
+ctx.beginPath(); ctx.ellipse(bx,by-30,21,8,0,0,6.283); ctx.fill();
+ctx.strokeStyle = "#5d3d1c"; ctx.lineWidth = 4;
+[-16,6,26].forEach(function(dy){
+ctx.beginPath(); ctx.ellipse(bx,by+dy,25.5,7,0,0.15,3.0); ctx.stroke();
+});
+}
+barrel(196,182); barrel(1096,184); barrel(1146,190);
+function sack(sx,sy){
+ctx.fillStyle = "#cbb489";
+ctx.beginPath(); ctx.ellipse(sx,sy,30,22,0,0,6.283); ctx.fill();
+ctx.fillStyle = "#b39a68";
+ctx.beginPath(); ctx.ellipse(sx,sy-18,12,8,0,0,6.283); ctx.fill();
+}
+sack(262,196); sack(996,198);
+[852, 902].forEach(function(sx){
+ctx.fillStyle = "#a9743f";
+ctx.beginPath(); ctx.ellipse(sx,168,25,34,0,0,6.283); ctx.fill();
+ctx.strokeStyle = "#6e4a22"; ctx.lineWidth = 4; ctx.stroke();
+ctx.fillStyle = "#c9a24a";
+ctx.beginPath(); ctx.arc(sx,168,9,0,6.283); ctx.fill();
+});
+ctx.strokeStyle = "#5d3d1c"; ctx.lineWidth = 5; ctx.lineCap = "round";
+ctx.beginPath(); ctx.moveTo(396,214); ctx.lineTo(396,140); ctx.moveTo(452,214); ctx.lineTo(452,140);
+ctx.moveTo(388,150); ctx.lineTo(460,150); ctx.stroke();
+for (var wi=0;wi<3;wi++){
+var wx = 408 + wi*16;
+ctx.strokeStyle = "#7a5a34"; ctx.lineWidth = 3.5;
+ctx.beginPath(); ctx.moveTo(wx,212); ctx.lineTo(wx+4,138); ctx.stroke();
+ctx.fillStyle = "#d9dee2";
+ctx.beginPath(); ctx.moveTo(wx,138); ctx.lineTo(wx+4,118); ctx.lineTo(wx+9,138); ctx.closePath(); ctx.fill();
+}
+}
+
+function drawWeapon(x,y,angle,type,color,swing,big){
+var s = big ? 1.55 : 1;
+ctx.save(); ctx.translate(x,y); ctx.rotate(angle + (swing ? (1-swing)*1.6-0.75 : 0.3));
+ctx.lineCap = "round";
+if (type === "arch" || type === "bow"){
+ctx.strokeStyle = "#6e4a26"; ctx.lineWidth = 3.2*s;
+ctx.beginPath(); ctx.arc(7*s,0,12*s,-1.15,1.15); ctx.stroke();
+ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.3;
+var ex = 7*s+Math.cos(1.15)*12*s, ey = Math.sin(1.15)*12*s;
+ctx.beginPath(); ctx.moveTo(ex,-ey); ctx.lineTo(2*s,0); ctx.lineTo(ex,ey); ctx.stroke();
+} else if (type === "fan"){
+ctx.fillStyle = "#f6f0dc"; ctx.strokeStyle = "#c9b98a"; ctx.lineWidth = 1.6;
+ctx.beginPath(); ctx.moveTo(0,0);
+ctx.arc(0,0,22*s,-0.85,0.85); ctx.closePath(); ctx.fill(); ctx.stroke();
+ctx.strokeStyle = "#c9b98a";
+for (var i=-2;i<=2;i++){
+ctx.beginPath(); ctx.moveTo(0,0);
+ctx.lineTo(Math.cos(i*0.38)*22*s, Math.sin(i*0.38)*22*s); ctx.stroke();
+}
+} else if (type === "spear" || type === "cav"){
+ctx.strokeStyle = "#7a5a34"; ctx.lineWidth = 3.2*s;
+ctx.beginPath(); ctx.moveTo(-9*s,0); ctx.lineTo(28*s,0); ctx.stroke();
+ctx.fillStyle = "#e6ebee";
+ctx.beginPath(); ctx.moveTo(28*s,-4.5*s); ctx.lineTo(40*s,0); ctx.lineTo(28*s,4.5*s); ctx.closePath(); ctx.fill();
+ctx.fillStyle = "#c63b2e"; ctx.beginPath(); ctx.arc(26*s,0,3.8*s,0,6.283); ctx.fill();
+} else if (type === "sword" || type === "inf"){
+ctx.fillStyle = color;
+ctx.beginPath(); ctx.ellipse(11*s,0,7.5*s,13*s,0,0,6.283); ctx.fill();
+ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 2; ctx.stroke();
+ctx.strokeStyle = "#cfd6da"; ctx.lineWidth = 3.6*s;
+ctx.beginPath(); ctx.moveTo(2*s,9*s); ctx.lineTo(22*s,15*s); ctx.stroke();
+} else {
+ctx.strokeStyle = "#5d4630"; ctx.lineWidth = 4.2*s;
+ctx.beginPath(); ctx.moveTo(-15*s,0); ctx.lineTo(21*s,0); ctx.stroke();
+ctx.fillStyle = "#e6ebee";
+ctx.beginPath(); ctx.moveTo(19*s,-3*s);
+ctx.quadraticCurveTo(43*s,-14*s,52*s,2*s);
+ctx.quadraticCurveTo(36*s,6*s,19*s,4.5*s); ctx.closePath(); ctx.fill();
+}
+ctx.restore();
+}
+function drawChibi(x,y,r,opt){
+var bounce = Math.abs(Math.sin(opt.bob))*2.4;
+ctx.fillStyle = "rgba(80,48,16,.35)";
+ctx.beginPath(); ctx.ellipse(x,y+r*1.02,r*1.08,r*0.36,0,0,6.283); ctx.fill();
+if (opt.ring){
+ctx.strokeStyle = opt.ring; ctx.lineWidth = 3;
+ctx.globalAlpha = 0.75 + Math.sin(timeNow*5+x)*0.2;
+ctx.beginPath(); ctx.ellipse(x,y+r*1.02,r*1.45,r*0.5,0,0,6.283); ctx.stroke();
+ctx.globalAlpha = 1;
+}
+if (opt.horse){
+ctx.save(); ctx.translate(x,y-bounce*0.5); ctx.rotate(opt.facing);
+ctx.fillStyle = opt.horseColor || "#7a5636";
+ctx.beginPath(); ctx.ellipse(0,3,r*1.55,r*0.8,0,0,6.283); ctx.fill();
+ctx.beginPath(); ctx.ellipse(r*1.6,-3,r*0.64,r*0.44,-0.5,0,6.283); ctx.fill();
+ctx.fillStyle = "#3a2a18";
+ctx.beginPath(); ctx.ellipse(r*1.32,-r*0.52,r*0.5,r*0.2,-0.6,0,6.283); ctx.fill();
+ctx.strokeStyle = "#4a3420"; ctx.lineWidth = 3.6; ctx.lineCap = "round";
+var lp = Math.sin(opt.bob*1.7)*5;
+ctx.beginPath();
+ctx.moveTo(r*0.95,r*0.65); ctx.lineTo(r*0.95+lp,r*1.3);
+ctx.moveTo(-r*0.95,r*0.65); ctx.lineTo(-r*0.95-lp,r*1.3);
+ctx.stroke();
+ctx.strokeStyle = "#3a2a18"; ctx.lineWidth = 4.4;
+ctx.beginPath(); ctx.moveTo(-r*1.5,0);
+ctx.quadraticCurveTo(-r*2.1,r*0.55,-r*1.85,r*1.15); ctx.stroke();
+ctx.restore();
+y -= r*0.9;
+}
+var by = y - bounce;
+if (opt.cape){
+ctx.fillStyle = opt.cape;
+ctx.beginPath();
+ctx.moveTo(x-r*0.85,by-r*0.55);
+ctx.quadraticCurveTo(x-Math.cos(opt.facing)*r*2.2,by+r*0.7,x-r*0.45,by+r*1.45);
+ctx.lineTo(x+r*0.55,by+r*1.45);
+ctx.quadraticCurveTo(x+r*0.95,by+r*0.2,x+r*0.85,by-r*0.55);
+ctx.closePath(); ctx.fill();
+}
+ctx.fillStyle = opt.flash > 0 ? "#ffffff" : opt.color;
+ctx.beginPath(); ctx.ellipse(x,by+r*0.48,r*0.94,r*0.86,0,0,6.283); ctx.fill();
+ctx.fillStyle = "rgba(0,0,0,.18)";
+ctx.beginPath(); ctx.ellipse(x,by+r*0.82,r*0.94,r*0.42,0,0,3.15); ctx.fill();
+if (opt.trim){
+ctx.strokeStyle = opt.trim; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.ellipse(x,by+r*0.48,r*0.94,r*0.86,0,0.35,2.8); ctx.stroke();
+}
+ctx.fillStyle = opt.flash > 0 ? "#ffffff" : opt.skin;
+ctx.beginPath(); ctx.arc(x,by-r*0.48,r*0.8,0,6.283); ctx.fill();
+ctx.fillStyle = opt.flash > 0 ? "#fff" : opt.hair;
+ctx.beginPath(); ctx.arc(x,by-r*0.6,r*0.84,Math.PI,Math.PI*2); ctx.fill();
+ctx.fillRect(x-r*0.84,by-r*0.64,r*1.68,r*0.24);
+if (opt.plume){
+ctx.strokeStyle = opt.plume; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+var sway = Math.sin(timeNow*3+x)*3;
+ctx.beginPath(); ctx.moveTo(x-r*0.45,by-r*1.32);
+ctx.quadraticCurveTo(x-r*1.15,by-r*2.2,x-r*1.35+sway,by-r*2.65); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(x+r*0.45,by-r*1.32);
+ctx.quadraticCurveTo(x+r*1.15,by-r*2.2,x+r*1.35+sway,by-r*2.65); ctx.stroke();
+}
+if (opt.topknot){ ctx.beginPath(); ctx.arc(x,by-r*1.42,r*0.3,0,6.283); ctx.fill(); }
+var ex = Math.cos(opt.facing)*r*0.32, ey = Math.sin(opt.facing)*r*0.17;
+ctx.fillStyle = "#26221c";
+ctx.beginPath(); ctx.arc(x-r*0.29+ex,by-r*0.42+ey,Math.max(1.8,r*0.13),0,6.283); ctx.fill();
+ctx.beginPath(); ctx.arc(x+r*0.29+ex,by-r*0.42+ey,Math.max(1.8,r*0.13),0,6.283); ctx.fill();
+if (opt.beard && opt.beard !== "none"){
+ctx.fillStyle = opt.beardColor || "#1c1c1c";
+if (opt.beard === "long" || opt.beard === "white"){
+ctx.beginPath(); ctx.ellipse(x+ex,by+r*0.24+ey,r*0.52,r*0.85,0,0,3.15); ctx.fill();
+} else if (opt.beard === "bushy"){
+ctx.beginPath(); ctx.ellipse(x+ex,by+r*0.08+ey,r*0.74,r*0.6,0,0,3.15); ctx.fill();
+} else if (opt.beard === "goatee"){
+ctx.beginPath(); ctx.ellipse(x+ex,by+r*0.3+ey,r*0.24,r*0.5,0,0,3.15); ctx.fill();
+}
+}
+drawWeapon(x+Math.cos(opt.facing)*r*0.75, by+r*0.28+Math.sin(opt.facing)*r*0.4,
+opt.facing, opt.weapon, opt.color, opt.swing, opt.bigWeapon);
+}
+function nameTag(x,y,text,color){
+ctx.font = "900 16px 'Noto Serif TC',serif"; ctx.textAlign = "center";
+var tw = ctx.measureText(text).width + 18;
+ctx.fillStyle = "rgba(38,22,8,.78)";
+ctx.beginPath(); ctx.roundRect(x-tw/2,y-13,tw,24,12); ctx.fill();
+ctx.fillStyle = color; ctx.fillText(text,x,y+5);
+}
+function hpBar(x,y,w,frac,color){
+ctx.fillStyle = "rgba(30,18,6,.7)"; ctx.fillRect(x-w/2,y,w,6);
+ctx.fillStyle = color; ctx.fillRect(x-w/2,y,w*clamp(frac,0,1),6);
+}
+
+function draw(){
+var scale = canvas.width / LW;
+ctx.setTransform(scale,0,0,scale,0,0);
+if (shake) ctx.translate(rand(-shake,shake), rand(-shake,shake));
+drawHall();
+enemies.forEach(function(e){
+if (e.isLeader && e.teleT > 0){
+ctx.save();
+ctx.strokeStyle = "rgba(201,59,46,.5)"; ctx.lineWidth = 58; ctx.lineCap = "round";
+ctx.beginPath(); ctx.moveTo(e.x,e.y);
+ctx.lineTo(e.x+e.cdx*340, e.y+e.cdy*340); ctx.stroke();
+ctx.restore();
+}
+});
+squads.forEach(function(sq){
+if (sq.mode === "single" && sq.focus && !sq.focus.dead && state === "playing"){
+var f = sq.focus;
+ctx.strokeStyle = "#ffd94e"; ctx.lineWidth = 3;
+var rr = f.r + 12 + Math.sin(timeNow*6)*3;
+ctx.beginPath(); ctx.ellipse(f.x,f.y+6,rr,rr*0.42,0,0,6.283); ctx.stroke();
+ctx.fillStyle = "#ffd94e"; ctx.font = "900 15px 'Noto Sans TC',sans-serif"; ctx.textAlign = "center";
+ctx.fillText("集火", f.x, f.y-f.r-34);
+}
+});
+strikes.forEach(function(s){
+if (s.kind !== "arrow") return;
+ctx.strokeStyle = "rgba(255,233,168,.55)"; ctx.lineWidth = 2;
+ctx.beginPath(); ctx.ellipse(s.x,s.y,26,10,0,0,6.283); ctx.stroke();
+var p = clamp(1 - s.t/0.55, 0, 1);
+var ax = s.fromX + (s.x-s.fromX)*p, ay = (s.fromY + (s.y-s.fromY)*p) - Math.sin(p*3.14)*130;
+ctx.save(); ctx.translate(ax,ay); ctx.rotate(0.9);
+ctx.strokeStyle = "#7a5a34"; ctx.lineWidth = 3; ctx.lineCap = "round";
+ctx.beginPath(); ctx.moveTo(-11,0); ctx.lineTo(10,0); ctx.stroke();
+ctx.fillStyle = "#e6ebee";
+ctx.beginPath(); ctx.moveTo(10,-4); ctx.lineTo(18,0); ctx.lineTo(10,4); ctx.closePath(); ctx.fill();
+ctx.restore();
+});
+var list = [];
+soldiers.forEach(function(s){ if (!s.dead) list.push({ y:s.y, kind:"s", u:s }); });
+enemies.forEach(function(e){ if (!e.dead) list.push({ y:e.y, kind:"e", u:e }); });
+generals.forEach(function(u){ if (!u.down) list.push({ y:u.y, kind:"g", u:u }); });
+list.sort(function(a,b){ return a.y-b.y; });
+list.forEach(function(item){
+var u = item.u;
+if (item.kind === "s"){
+var t = TROOP_TYPES[u.type];
+drawChibi(u.x,u.y,12.5,{ color:t.color, skin:"#f2c79b", hair:t.color,
+facing:u.facing, flash:u.flash, bob:u.bob, swing:u.swing, weapon:u.type,
+horse:u.type === "cav", topknot:true });
+if (u.hp < u.maxHp) hpBar(u.x,u.y-34,30,u.hp/u.maxHp,"#7fe0a8");
+} else if (item.kind === "e"){
+drawChibi(u.x,u.y,u.r,{ color:u.color, skin:"#e8b98a",
+hair:u.isLeader ? "#2c1a2e" : "#4a3a28", facing:u.facing, flash:u.flash,
+bob:u.bob, swing:u.swing, weapon:u.isLeader ? "blade" : u.type,
+horse:u.type === "cav" && !u.isLeader, horseColor:"#5d4630", topknot:!u.isLeader,
+plume:u.isBoss ? "#c63b2e" : null, cape:u.isLeader ? "#4a1420" : null,
+trim:u.isLeader ? "#c9a24a" : null, bigWeapon:u.isLeader,
+ring:u.isLeader ? "rgba(255,90,70,.8)" : null,
+beard:u.isLeader ? "bushy" : "none", beardColor:"#14100c" });
+if (u.stun > 0){
+ctx.fillStyle = "#ffd94e"; ctx.font = "900 17px sans-serif"; ctx.textAlign = "center";
+ctx.fillText("✦ ✦",u.x,u.y-u.r-30+Math.sin(timeNow*8)*2.5);
+}
+hpBar(u.x,u.y-u.r-24,u.isLeader?96:34,u.hp/u.maxHp,u.isLeader?"#ff8a5e":"#ff9d7a");
+if (u.isLeader) nameTag(u.x,u.y-u.r-46,u.name,"#ffd9c9");
+} else {
+var g = u.def;
+drawChibi(u.x,u.y,19,{ color:g.armor, skin:g.skin, hair:g.hair,
+facing:u.facing, flash:u.flash, bob:u.bob, swing:u.swing, weapon:g.weapon,
+cape:"#a92f20", trim:g.trim,
+plume:(g.id === "zhao" || g.id === "guan") ? "#f2c14e" : null,
+beard:g.beard, beardColor:g.beard === "white" ? "#f0ead8" : "#1c1c1c",
+bigWeapon:true, ring:u.energy >= 100 ? "rgba(255,217,78,.95)" : "rgba(110,200,255,.8)" });
+hpBar(u.x,u.y-58,54,u.hp/u.maxHp,"#57d95e");
+hpBar(u.x,u.y-50,54,u.energy/100,"#f2a03c");
+nameTag(u.x,u.y-76,g.name,"#ffe9a8");
+}
+});
+projectiles.forEach(function(p){
+var a = Math.atan2(p.vy,p.vx);
+ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(a);
+if (p.magic){
+ctx.fillStyle = "#a8d8ff"; ctx.shadowColor = "#4db8e8"; ctx.shadowBlur = 14;
+ctx.beginPath(); ctx.arc(0,0,6,0,6.283); ctx.fill();
+} else {
+ctx.strokeStyle = "#7a5a34"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(9,0); ctx.stroke();
+ctx.fillStyle = p.color;
+ctx.beginPath(); ctx.moveTo(9,-4); ctx.lineTo(17,0); ctx.lineTo(9,4); ctx.closePath(); ctx.fill();
+ctx.fillStyle = "#c63b2e"; ctx.fillRect(-13,-4,6,8);
+}
+ctx.restore();
+});
+ctx.save();
+ctx.globalCompositeOperation = "lighter";
+effects.forEach(function(e){
+var p = e.t / e.max, fade = 1-p;
+if (e.kind === "ring"){
+ctx.strokeStyle = e.color; ctx.globalAlpha = fade*0.9;
+ctx.lineWidth = 7*(1-p)+2;
+ctx.beginPath(); ctx.ellipse(e.x,e.y,e.r*p+14,(e.r*p+14)*0.42,0,0,6.283); ctx.stroke();
+ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.ellipse(e.x,e.y,(e.r*p+14)*0.78,(e.r*p+14)*0.33,0,0,6.283); ctx.stroke();
+} else if (e.kind === "slash"){
+ctx.strokeStyle = e.color; ctx.globalAlpha = fade; ctx.lineWidth = 9;
+ctx.beginPath(); ctx.arc(e.x,e.y-10,e.r*(0.55+p*0.5),-2.6+p*3.4,-0.7+p*3.4); ctx.stroke();
+ctx.lineWidth = 4;
+ctx.beginPath(); ctx.arc(e.x,e.y-10,e.r*(0.4+p*0.45),-2.2+p*3.4,-0.3+p*3.4); ctx.stroke();
+} else if (e.kind === "beam"){
+var bw = 30*fade+8;
+var grad = ctx.createLinearGradient(e.x-bw,0,e.x+bw,0);
+grad.addColorStop(0,"rgba(80,160,255,0)");
+grad.addColorStop(.5,"rgba(190,230,255," + (0.95*fade) + ")");
+grad.addColorStop(1,"rgba(80,160,255,0)");
+ctx.globalAlpha = 1; ctx.fillStyle = grad;
+ctx.fillRect(e.x-bw,0,bw*2,e.y+16);
+ctx.strokeStyle = "rgba(220,245,255," + fade + ")"; ctx.lineWidth = 4;
+ctx.beginPath(); ctx.moveTo(e.x+rand(-6,6),0);
+for (var yy=60; yy<e.y; yy+=64) ctx.lineTo(e.x+rand(-16,16),yy);
+ctx.lineTo(e.x,e.y+10); ctx.stroke();
+ctx.strokeStyle = "#bfe9ff"; ctx.lineWidth = 5;
+ctx.beginPath(); ctx.ellipse(e.x,e.y+12,e.r*(0.4+p),e.r*(0.4+p)*0.36,0,0,6.283); ctx.stroke();
+}
+});
+particles.forEach(function(p){
+ctx.globalAlpha = clamp(p.life/p.max,0,1);
+ctx.fillStyle = p.color;
+ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.283); ctx.fill();
+});
+ctx.restore();
+ctx.globalAlpha = 1;
+floaters.forEach(function(f){
+ctx.globalAlpha = clamp(f.life,0,1);
+ctx.font = "900 " + f.size + "px 'Noto Sans TC',sans-serif"; ctx.textAlign = "center";
+ctx.strokeStyle = "rgba(40,20,4,.85)"; ctx.lineWidth = 4;
+ctx.strokeText(f.text,f.x,f.y);
+ctx.fillStyle = f.color; ctx.fillText(f.text,f.x,f.y);
+});
+ctx.globalAlpha = 1;
+}
+
+/* ============ 主迴圈與操作 ============ */
+var lastTs = 0;
+function loop(ts){
+requestAnimationFrame(loop);
+var dt = Math.min(0.05, (ts-lastTs)/1000 || 0.016);
+lastTs = ts;
+timeNow += dt;
+if (state === "playing") update(slowmo > 0 ? dt*0.22 : dt);
+else {
+particles.forEach(function(p){ p.life -= dt; });
+particles = particles.filter(function(p){ return p.life > 0; });
+effects.forEach(function(e){ e.t += dt; });
+effects = effects.filter(function(e){ return e.t < e.max; });
+floaters.forEach(function(f){ f.y -= 40*dt; f.life -= dt; });
+floaters = floaters.filter(function(f){ return f.life > 0; });
+}
+draw();
+}
+$("tabGenerals").addEventListener("click", function(){ formTab = "generals"; sfx.click(); renderFormCards(); });
+$("tabTroops").addEventListener("click", function(){ formTab = "troops"; sfx.click(); renderFormCards(); });
+$("startBtn").addEventListener("click", startBattle);
+$("againBtn").addEventListener("click", resetCampaign);
+$("pauseBtn").addEventListener("click", function(){
+if (state === "playing"){ state = "paused"; $("pauseOverlay").classList.add("show"); }
+});
+$("resumeBtn").addEventListener("click", function(){
+$("pauseOverlay").classList.remove("show");
+if (state === "paused") state = "playing";
+});
+$("restartBtn").addEventListener("click", function(){
+$("pauseOverlay").classList.remove("show");
+state = "formation";
+renderFormation();
+$("formOverlay").classList.add("show");
+updateHUD();
+});
+$("soundBtn").addEventListener("click", function(){
+soundOn = !soundOn;
+this.textContent = soundOn ? "♪" : "✕";
+if (soundOn) sfx.click();
+});
+$("autoBtn").addEventListener("click", function(){
+autoMode = !autoMode;
+this.innerHTML = autoMode ? "取消<br>自動" : "自動<br>戰鬥";
+this.classList.toggle("off", !autoMode);
+showBanner(autoMode ? "自動戰鬥開啟：能量滿自動放大絕招" : "手動指揮：能量滿點武將卡放大絕招", 1400);
+sfx.click();
+});
+window.addEventListener("keydown", function(e){
+var k = e.key.toLowerCase();
+if (k >= "1" && k <= "5" && state === "playing") tryCast(Number(k)-1);
+else if (k === "escape" || k === "p"){
+if (state === "playing"){ state = "paused"; $("pauseOverlay").classList.add("show"); }
+else if (state === "paused"){ state = "playing"; $("pauseOverlay").classList.remove("show"); }
+}
+});
+
+/* 啟動：直接進戰前布陣 */
+resize();
+renderFormation();
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+<script src="../kit/v1/kit.js"></script>
+<script>
+const VER = '1797266195';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('lg_reload_' + v)) { sessionStorage.setItem('lg_reload_' + v, 1); location.reload(); } }).catch(() => {});
+// 返回鍵：打到一半先暫停，暫停中再按就繼續；在布陣、選強化、結算畫面要連按兩次才離開
+Kit.back.init({ isHome: () => state !== 'playing' && state !== 'paused',
+  goHome: () => { if (state === 'playing') document.getElementById('pauseBtn').click(); else if (state === 'paused') document.getElementById('resumeBtn').click(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
