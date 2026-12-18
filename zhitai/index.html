@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>治台三年</title>
+<meta name="description" content="清朝派你去管台灣三年。開田、收稅、調兵，別讓民變打進府城。">
+<meta property="og:title" content="治台三年"><meta property="og:description" content="清朝派你去管台灣三年。開田、收稅、調兵，別讓民變打進府城。">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/zhitai/og.png">
+<meta name="theme-color" content="#b9cbc9">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--sea:#b9cbc9;--land:#e9e1c8;--ink:#22262b;--soft:#5b6168;--gov:#24466e;--reb:#b23a2a;--panel:#f6f2e6;--line:#c9c1a6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--sea);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 6px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#hud .row{display:flex;gap:6px;align-items:center}
+.chip{background:rgba(246,242,230,.92);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:14px;line-height:1.2;white-space:nowrap}
+.chip b{font-variant-numeric:tabular-nums}
+#bar{flex:1;height:8px;background:rgba(34,38,43,.15);border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;background:var(--gov);width:0}
+.hbtn{pointer-events:auto;font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 11px;min-height:36px}
+.hbtn:disabled{opacity:.45}
+#panel{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:2px solid var(--line);padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:none}
+#panel h2{margin:0;font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#panel h2 small{font-size:13px;font-weight:400;color:var(--soft)}
+#pinfo{font-size:14px;color:var(--soft);margin:2px 0 8px}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.acts button{font:inherit;font-size:14px;font-weight:600;line-height:1.25;min-height:50px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:4px}
+.acts button small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
+.acts button:disabled{opacity:.4}
+.acts button.on{background:var(--gov);color:#fff;border-color:var(--gov)}.acts button.on small{color:#dfe6ee}
+.acts button.warn{border-color:var(--reb);color:var(--reb)}
+#close{font:inherit;font-size:14px;border:0;background:none;color:var(--soft);padding:6px 4px;min-height:36px}
+.ov{position:fixed;inset:0;background:rgba(185,203,201,.96);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px}
+.ov h1{font-size:34px;margin:0;letter-spacing:.1em}.ov p{margin:0;font-size:16px;line-height:1.8;max-width:21em}
+.ov ul{margin:0;padding:0;list-style:none;font-size:15px;line-height:1.9;text-align:left;max-width:21em}
+.ov .big{font:inherit;font-size:19px;font-weight:700;border:0;border-radius:10px;background:var(--gov);color:#fff;padding:14px 34px;min-height:52px}
+.ov .sec{font:inherit;font-size:15px;border:1px solid var(--gov);border-radius:10px;background:none;color:var(--gov);padding:10px 22px;min-height:44px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 104px);transform:translateX(-50%);background:rgba(34,38,43,.9);color:#fff;font-size:14px;padding:8px 14px;border-radius:16px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div class="row"><span class="chip" id="hDate">第一年 春</span><span id="bar"><i></i></span><button class="hbtn" id="pauseBtn" aria-label="暫停">暫停</button></div>
+  <div class="row"><span class="chip">銀 <b id="hMoney">0</b></span><span class="chip">年底上繳 <b id="hDue">0</b></span><span class="chip">信任 <b id="hTrust">●●●</b></span><span style="flex:1"></span><button class="hbtn" id="helpBtn">求援</button></div>
+</div>
+<div id="toast"></div>
+<div id="panel">
+  <h2><span id="pname"></span><small id="pstate"></small><button id="close">關閉</button></h2>
+  <div id="pinfo"></div>
+  <div class="acts" id="acts"></div>
+</div>
+<div class="ov" id="menu" style="display:flex">
+  <h1>治台三年</h1>
+  <p>朝廷派你渡海去管台灣，一任三年。<br>撐到卸任，別讓府城丟了。</p>
+  <ul>
+    <li>點據點：開田、調稅、蓋廟、築城。</li>
+    <li>稅收重，據點外圈會變紅，紅到底就造反。</li>
+    <li>從一個據點拖到另一個據點，可以調兵。</li>
+    <li>每年年底要上繳銀兩，繳不出來會失去信任。</li>
+  </ul>
+  <button class="big" id="startBtn">上任</button>
+  <p id="best" style="font-size:14px;color:#5b6168"></p>
+</div>
+<div class="ov" id="pause"><h1>暫停</h1><button class="big" id="resumeBtn">繼續</button><button class="sec" id="quitBtn">回到開頭</button></div>
+<div class="ov" id="end"><h1 id="eTitle"></h1><p id="eText"></p><ul id="eList"></ul><button class="big" id="againBtn">再當一任</button></div>
+<script>
+var MAP = {"w":120,"h":213,"d":"M112.5 22.3L110.3 23.2L109.1 25.0L108.2 25.1L108.0 26.3L106.1 28.0L104.8 30.9L104.3 35.6L105.5 38.6L105.6 42.3L106.5 44.7L108.0 45.7L107.4 45.9L107.7 46.9L107.1 47.3L107.3 49.9L105.4 51.0L105.5 51.9L106.7 52.9L104.4 54.1L103.4 55.8L101.7 61.7L101.7 63.5L100.5 64.9L100.1 66.4L95.6 70.4L95.7 74.0L93.2 76.8L93.1 79.0L94.8 81.7L93.7 84.1L93.3 83.6L92.5 84.7L92.8 86.3L92.0 90.9L90.6 94.4L90.6 97.1L89.3 99.5L89.5 100.6L88.0 108.0L86.7 111.5L87.3 113.5L85.1 119.6L84.6 123.5L82.8 125.6L81.8 128.8L82.1 129.3L80.8 130.6L81.4 133.0L80.9 134.9L81.3 135.5L82.3 135.5L80.7 136.2L80.0 137.3L78.9 137.4L76.7 143.5L74.4 146.4L73.6 148.5L71.6 151.4L70.3 151.5L69.3 152.3L69.0 153.3L69.8 155.6L68.7 156.4L68.4 157.8L65.5 160.4L60.6 163.4L59.6 165.3L59.1 168.2L57.3 170.3L52.7 183.7L52.9 195.3L52.3 196.2L53.1 197.6L52.6 199.9L53.1 202.0L51.7 204.1L50.0 204.8L49.8 206.7L51.2 210.1L50.3 210.4L50.0 209.3L48.7 208.0L46.5 207.5L45.5 206.5L44.6 207.1L44.1 208.9L43.5 209.0L42.5 208.1L42.7 205.3L41.0 202.5L42.2 200.4L41.8 198.9L42.8 198.4L42.7 197.7L41.8 195.7L41.0 191.2L39.1 188.7L38.3 185.0L34.5 180.8L28.4 177.3L27.0 175.5L25.5 175.3L23.6 174.1L21.4 171.8L20.9 172.2L21.3 171.6L20.2 172.7L18.9 170.9L20.8 171.9L19.5 170.7L19.7 170.1L17.1 166.4L17.5 165.9L16.7 164.3L17.5 162.9L17.4 161.3L14.8 155.1L13.4 154.5L14.4 153.9L13.3 151.8L12.2 145.7L11.5 145.3L11.6 144.7L10.6 143.3L6.0 140.5L5.0 139.0L4.3 139.0L5.0 136.4L5.9 135.5L8.1 125.1L9.0 124.2L10.1 119.7L11.3 119.5L11.5 120.0L11.4 119.4L11.9 119.2L11.7 118.4L11.2 118.9L11.1 118.4L11.3 115.4L10.2 115.6L11.5 113.2L12.3 113.2L9.9 113.4L9.5 113.0L9.5 111.6L10.9 111.6L11.2 110.7L10.5 108.9L10.9 106.9L10.2 105.6L10.5 104.5L9.8 105.3L9.2 104.5L12.0 97.9L12.2 96.9L11.5 95.3L14.3 92.3L14.2 91.6L15.5 89.7L17.0 88.7L18.6 85.0L20.0 83.9L20.5 82.3L21.5 81.3L21.8 78.6L24.2 76.9L24.4 76.3L24.0 76.4L26.5 71.1L27.6 70.7L28.5 69.0L29.0 69.2L32.0 63.0L39.9 52.8L42.7 45.6L44.8 44.0L46.3 41.9L48.7 41.3L50.6 39.4L51.1 37.9L52.9 35.6L52.6 34.0L53.9 31.0L53.7 30.2L54.5 30.1L55.4 29.1L56.9 25.7L59.2 22.8L59.7 20.8L61.5 18.7L72.0 14.3L72.0 13.8L74.7 14.1L80.1 12.4L80.5 11.1L81.1 11.6L82.0 10.5L81.2 9.8L82.0 9.7L83.9 5.9L84.9 5.7L87.1 3.5L87.5 4.0L88.6 3.0L89.3 3.6L90.8 3.1L93.4 4.6L94.0 5.5L94.0 6.7L95.0 7.1L95.6 8.7L97.1 8.8L97.7 8.1L96.9 9.8L98.2 10.6L98.2 11.3L100.4 11.8L101.3 11.3L102.2 11.7L101.7 11.8L102.0 12.1L103.6 12.2L103.5 13.0L104.7 13.1L104.5 13.9L105.6 13.5L108.7 14.0L110.3 13.4L109.6 16.1L110.6 17.5L110.6 19.1L111.5 20.0L113.2 19.7L113.9 20.5L114.4 20.1L114.8 20.6L114.7 21.2L112.5 22.3Z","lon0":119.95,"lat1":25.35,"k":60.908144436467296,"c":0.9163627295622396};
+var cv = document.getElementById('cv'), cx = cv.getContext('2d'), LAND = new Path2D(MAP.d);
+var W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0;
+var YEAR = 200, SEASON = YEAR / 4, TOTAL = YEAR * 3;           // 一年 200 秒，一任 600 秒
+var TAXN = ['輕', '中', '重'], TAXIN = [0.5, 0.9, 1.5], TAXUN = [-0.20, 0.15, 0.45];
+var DUE = [550, 900, 1250], SNAME = ['春', '夏', '秋', '冬'], YNAME = ['第一年', '第二年', '第三年'];
+var FLAGS = ['鴨母王', '順天旗', '紅旗軍', '八卦會'];
+var TDEF = [['府城', 120.20, 22.99, 4], ['鳳山', 120.36, 22.63, 2], ['諸羅', 120.45, 23.48, 2], ['彰化', 120.54, 24.08, 2], ['竹塹', 120.97, 24.80, 1], ['淡水', 121.44, 25.17, 1]];
+var state = 'menu', S = null, sel = -1, drag = null, last = 0;
+function px(lon) { return (lon - MAP.lon0) * MAP.c * MAP.k; } function py(lat) { return (MAP.lat1 - lat) * MAP.k; }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function newGame() {
+  S = { t: 0, money: 300, trust: 3, yearPaid: 0, helpYear: -1, help: null, lost: 0, nextDis: rnd(60, 90), armies: [], fx: [],
+    towns: TDEF.map(function (d, i) { return { i: i, name: d[0], x: px(d[1]), y: py(d[2]), fields: d[3], tax: 1, unrest: rnd(12, 28), wall: false, temple: false, gar: i === 0 ? 3 : (i < 4 ? 1 : 0), mil: 0, rebel: false, rg: 0, rT: 0, sT: 0, siege: null, flag: '' }; }) };
+  sel = -1; hidePanel(); state = 'play'; show(); hud();
+}
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function fieldCost(t) { return 60 + 25 * t.fields; }
+function govTroops() { var n = 0; S.towns.forEach(function (t) { if (!t.rebel) n += t.gar; }); S.armies.forEach(function (a) { if (a.side === 0) n += a.n; }); return n; }
+function send(from, to, n, side) { if (n <= 0 || from === to) return; var a = S.towns[from]; S.armies.push({ side: side, n: n, x: a.x, y: a.y, to: to, flag: side ? a.flag : '' }); }
+function uprising(t) {
+  var size = 2 + Math.floor(t.fields / 2) + Math.floor(S.t / YEAR);
+  t.unrest = 45; t.flag = FLAGS[Math.floor(Math.random() * FLAGS.length)];
+  toast(t.name + '一帶有人豎旗造反（' + t.flag + '）');
+  if (t.gar + t.mil > 0) t.siege = { att: 1, a: size }; else flip(t, 1, size);
+}
+function flip(t, side, n) {
+  if (side === 1) { t.rebel = true; t.rg = n; t.gar = 0; t.mil = 0; t.rT = 0; t.sT = 0; S.lost++; toast(t.name + '失守了'); if (sel === t.i) panel(); }
+  else { t.rebel = false; t.gar = n; t.rg = 0; t.unrest = 50; t.flag = ''; toast('收復' + t.name); if (sel === t.i) panel(); }
+  t.siege = null;
+}
+function nearest(t, wantRebel) { var best = null, bd = 1e9; S.towns.forEach(function (o) { if (o !== t && o.rebel === wantRebel) { var d = dist(t, o); if (d < bd) { bd = d; best = o; } } }); return best; }
+function update(dt) {
+  if (state !== 'play') return;
+  var yr0 = Math.floor(S.t / YEAR); S.t += dt;
+  var anyRebel = S.towns.some(function (t) { return t.rebel; });
+  S.towns.forEach(function (t) {
+    if (t.rebel) {
+      t.rT += dt; t.sT += dt;
+      if (t.rT > 25) { t.rT = 0; if (t.rg < 6) t.rg += 0.5; }
+      if (t.sT > 38 && t.rg >= 2.5 && !t.siege) { t.sT = 0; var tg = nearest(t, false); if (tg) { var n = Math.floor(t.rg * 0.6); t.rg -= n; send(t.i, tg.i, n, 1); } }
+    } else {
+      if (!t.siege) S.money += t.fields * TAXIN[t.tax] * 0.5 * dt;
+      var du = TAXUN[t.tax] - (t.temple ? 0.14 : 0) - 0.02 * Math.min(3, t.gar) + (anyRebel ? 0.05 : 0);
+      t.unrest = Math.max(0, t.unrest + du * dt);
+      if (t.unrest >= 100 && !t.siege) uprising(t);
+    }
+    if (t.siege) {
+      var sg = t.siege, K = 0.2 * dt;
+      if (sg.att === 1) { var d = t.gar + t.mil, m = t.wall ? 1.6 : 1, loss = K * sg.a / m; sg.a -= K * d * m;
+        var lm = Math.min(t.mil, loss); t.mil -= lm; t.gar = Math.max(0, t.gar - (loss - lm));
+        if (sg.a <= 0) { t.siege = null; t.gar = Math.max(t.gar, 0.5); toast(t.name + '守住了'); } else if (t.gar + t.mil <= 0.01) flip(t, 1, Math.max(1, sg.a)); }
+      else { var a0 = sg.a; sg.a -= K * t.rg; t.rg -= K * a0;
+        if (t.rg <= 0) flip(t, 0, Math.max(0.5, sg.a)); else if (sg.a <= 0) { t.siege = null; toast('攻打' + t.name + '的兵打光了'); } }
+    }
+  });
+  S.money -= govTroops() * 0.22 * dt; if (S.money < 0) S.money = 0;
+  for (var i = S.armies.length - 1; i >= 0; i--) {
+    var a = S.armies[i], t = S.towns[a.to], d = Math.hypot(t.x - a.x, t.y - a.y), step = 4.2 * dt;
+    if (d > step) { a.x += (t.x - a.x) / d * step; a.y += (t.y - a.y) / d * step; continue; }
+    S.armies.splice(i, 1);
+    if (a.side === 0) { if (!t.rebel) t.gar += a.n; else if (t.siege && t.siege.att === 0) t.siege.a += a.n; else t.siege = { att: 0, a: a.n }; }
+    else { if (t.rebel) t.rg += a.n; else if (t.siege && t.siege.att === 1) t.siege.a += a.n; else if (t.gar + t.mil > 0) { t.siege = { att: 1, a: a.n }; if (!t.flag) t.flag = a.flag; toast(a.flag + '打到' + t.name + '了'); } else { t.flag = a.flag; flip(t, 1, a.n); } }
+  }
+  if (S.help && S.t >= S.help) { S.help = null; var fc = S.towns[0]; if (!fc.rebel) { fc.gar += 4; toast('福建的援兵到府城了（四營）'); } }
+  S.nextDis -= dt; if (S.nextDis <= 0) { S.nextDis = rnd(70, 110); var g = S.towns.filter(function (t) { return !t.rebel; }); if (g.length) { var v = g[Math.floor(Math.random() * g.length)], q = Math.random() < 0.3; v.unrest += q ? 20 : 14; if (v.fields > 1) v.fields--; toast(v.name + (q ? '大地震' : '颱風過境') + '，田壞了一塊，百姓不滿'); if (sel === v.i) panel(); } }
+  var yr = Math.floor(S.t / YEAR);
+  if (yr > yr0) {
+    var due = DUE[yr0], lostNow = S.towns.filter(function (t) { return t.rebel; }).length, msg;
+    if (S.money >= due) { S.money -= due; msg = YNAME[yr0] + '上繳 ' + due + ' 兩，交清了'; } else { S.money = 0; S.trust--; msg = YNAME[yr0] + '上繳不足，上司記你一筆'; }
+    if (lostNow) { S.trust--; msg += '；年底還有城在亂民手上，再記一筆'; }
+    toast(msg);
+  }
+  if (S.towns[0].rebel) return finish('府城失守', '亂民打進府城，你搭船逃往澎湖，事後被朝廷治罪。');
+  if (S.trust <= 0) return finish('革職', '上司不再信你，一紙公文把你調回內地查辦。');
+  if (S.t >= TOTAL) return finish('', '');
+  hud(); if (sel >= 0 && (S.t * 2 | 0) !== ((S.t - dt) * 2 | 0)) panel();
+}
+function finish(title, text) {
+  var f = 0; S.towns.forEach(function (t) { if (!t.rebel) f += t.fields; });
+  var score = Math.round(f * 40 + S.money / 4 + S.trust * 80 - S.lost * 60), won = !title;
+  if (won) { score += 300; if (S.lost === 0 && S.trust === 3) { title = '升官'; text = '三年沒丟過一座城，錢糧年年交清。朝廷升你去福建。'; } else if (S.trust >= 2) { title = '平安卸任'; text = '任內出過事，總算壓下來了。你收拾行李回內地。'; } else { title = '勉強卸任'; text = '你撐完了三年，上司的臉色很難看。'; } }
+  var best = 0; try { best = +localStorage.getItem('zhitai_best') || 0; if (score > best) { localStorage.setItem('zhitai_best', score); best = score; } } catch (e) {}
+  document.getElementById('eTitle').textContent = title; document.getElementById('eText').textContent = text;
+  var L = document.getElementById('eList'); L.textContent = '';
+  [['撐了', YNAME[Math.min(2, Math.floor(S.t / YEAR))] + SNAME[Math.min(3, Math.floor((S.t % YEAR) / SEASON))]], ['手上的田', f + ' 塊'], ['丟過的城', S.lost + ' 次'], ['剩下的銀', Math.floor(S.money) + ' 兩'], ['評分', score + '（最高 ' + best + '）']].forEach(function (r) { var li = document.createElement('li'); li.textContent = r[0] + '：' + r[1]; L.appendChild(li); });
+  S.result = { title: title, score: score, won: won }; state = 'end'; hidePanel(); show();
+}
+/* 介面 */
+function $(id) { return document.getElementById(id); }
+function show() { $('menu').style.display = state === 'menu' ? 'flex' : 'none'; $('pause').style.display = state === 'paused' ? 'flex' : 'none'; $('end').style.display = state === 'end' ? 'flex' : 'none'; $('hud').style.visibility = state === 'menu' ? 'hidden' : 'visible';
+  if (state === 'menu') { var b = 0; try { b = +localStorage.getItem('zhitai_best') || 0; } catch (e) {} $('best').textContent = b ? '最高評分 ' + b : ''; } }
+var toastT = 0; function toast(m) { var e = $('toast'); e.textContent = m; e.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { e.style.opacity = 0; }, 2600); if (S) S.lastToast = m; }
+function hud() {
+  var y = Math.min(2, Math.floor(S.t / YEAR)), s = Math.min(3, Math.floor((S.t % YEAR) / SEASON));
+  $('hDate').textContent = YNAME[y] + ' ' + SNAME[s]; $('bar').firstChild.style.width = Math.min(100, S.t / TOTAL * 100) + '%';
+  $('hMoney').textContent = Math.floor(S.money); $('hDue').textContent = DUE[y]; $('hDue').style.color = S.money < DUE[y] ? 'var(--reb)' : '';
+  $('hTrust').textContent = '●●●'.slice(0, Math.max(0, S.trust)) + '○○○'.slice(0, 3 - Math.max(0, S.trust));
+  var hb = $('helpBtn'); hb.disabled = !!S.help || S.helpYear === y; hb.textContent = S.help ? '援兵 ' + Math.ceil(S.help - S.t) + ' 秒' : '求援';
+}
+function hidePanel() { $('panel').style.display = 'none'; sel = -1; }
+function btn(label, sub, fn, opt) { var b = document.createElement('button'); b.textContent = label; if (sub) { var s = document.createElement('small'); s.textContent = sub; b.appendChild(s); } opt = opt || {}; if (opt.dis) b.disabled = true; if (opt.cls) b.className = opt.cls; if (opt.id) b.id = opt.id; b.addEventListener('click', function (e) { e.stopPropagation(); fn(); panel(); hud(); }); return b; }
+function pay(c) { if (S.money < c) { toast('銀兩不夠'); return false; } S.money -= c; return true; }
+function strongest(except) { var b = null; S.towns.forEach(function (t) { if (!t.rebel && t !== except && !t.siege && Math.floor(t.gar) >= 1 && (!b || t.gar > b.gar)) b = t; }); return b; }
+function panel() {
+  if (sel < 0) return; var t = S.towns[sel], A = $('acts'); A.textContent = ''; $('panel').style.display = 'block'; $('pname').textContent = t.name;
+  if (t.rebel) {
+    $('pstate').textContent = '被' + (t.flag || '亂民') + '佔著'; $('pinfo').textContent = '裡面約 ' + Math.ceil(t.rg) + ' 營人' + (t.siege ? '，官兵正在攻城（剩 ' + Math.ceil(t.siege.a) + ' 營）' : '');
+    var s = strongest(null), n = s ? Math.max(1, Math.floor(s.gar) - (s.i === 0 ? 1 : 0)) : 0;
+    A.appendChild(btn('派兵攻打', s ? '從' + s.name + '調 ' + n + ' 營' : '沒有兵可調', function () { s.gar -= n; send(s.i, t.i, n, 0); toast(s.name + '的 ' + n + ' 營出發去打' + t.name); }, { dis: !s, id: 'aAtk', cls: 'warn' }));
+    return;
+  }
+  $('pstate').textContent = t.siege ? '正在被圍攻' : (t.unrest >= 75 ? '快要出事了' : t.unrest >= 45 ? '百姓有怨言' : '還算平靜');
+  $('pinfo').textContent = '田 ' + t.fields + ' 塊　駐兵 ' + Math.ceil(t.gar) + ' 營' + (t.mil > 0 ? '　義民 ' + Math.ceil(t.mil) + ' 營' : '') + '　民怨 ' + Math.round(t.unrest) + (t.siege ? '　來犯 ' + Math.ceil(t.siege.a) + ' 營' : '');
+  [0, 1, 2].forEach(function (k) { A.appendChild(btn('稅 ' + TAXN[k], k === 0 ? '民怨會降' : k === 1 ? '民怨慢慢漲' : '錢多，民怨漲很快', function () { t.tax = k; }, { cls: t.tax === k ? 'on' : '', id: 'aTax' + k })); });
+  var fc = fieldCost(t);
+  A.appendChild(btn('開田', t.fields >= 8 ? '已經開滿' : fc + ' 兩', function () { if (pay(fc)) t.fields++; }, { dis: t.fields >= 8, id: 'aField' }));
+  A.appendChild(btn('蓋廟', t.temple ? '已經有了' : '150 兩，降民怨', function () { if (pay(150)) t.temple = true; }, { dis: t.temple, id: 'aTemple' }));
+  A.appendChild(btn('築城', t.wall ? '已經有了' : '180 兩，比較好守', function () { if (pay(180)) t.wall = true; }, { dis: t.wall, id: 'aWall' }));
+  var s2 = strongest(t);
+  A.appendChild(btn('調一營來', s2 ? '從' + s2.name : '沒有兵可調', function () { s2.gar -= 1; send(s2.i, t.i, 1, 0); }, { dis: !s2, id: 'aCall' }));
+  A.appendChild(btn('請義民', t.mil >= 2 ? '請滿了' : '100 兩，只守這裡', function () { if (pay(100)) t.mil += 1; }, { dis: t.mil >= 2, id: 'aMil' }));
+}
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight; cv.width = W * DPR; cv.height = H * DPR;
+  var top = 96, bot = 24; SC = Math.min((W - 24) / MAP.w, (H - top - bot) / MAP.h); OX = (W - MAP.w * SC) / 2 + 6; OY = top + (H - top - bot - MAP.h * SC) / 2; }
+var PAN = 0, PANTO = 0;
+function sx(x) { return OX + x * SC; } function sy(y) { return OY + PAN + y * SC; }
+function townAt(x, y) { var b = -1, bd = 34; if (!S) return -1; S.towns.forEach(function (t) { var d = Math.hypot(sx(t.x) - x, sy(t.y) - y); if (d < bd) { bd = d; b = t.i; } }); return b; }
+function unrestColor(u) { return u < 45 ? '#4c8a5b' : u < 75 ? '#c58a1e' : '#b23a2a'; }
+function draw() {
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.fillStyle = '#b9cbc9'; cx.fillRect(0, 0, W, H);
+  PANTO = 0; if (S && sel >= 0) { var ph = $('panel').offsetHeight, ty = OY + S.towns[sel].y * SC; if (ty > H - ph - 70) PANTO = (H - ph - 70) - ty; } PAN += (PANTO - PAN) * 0.2; if (Math.abs(PANTO - PAN) < 0.5) PAN = PANTO;
+  cx.save(); cx.translate(OX, OY + PAN); cx.scale(SC, SC); cx.fillStyle = '#e9e1c8'; cx.fill(LAND); cx.strokeStyle = '#a89f80'; cx.lineWidth = 1 / SC; cx.stroke(LAND); cx.restore();
+  if (!S) return;
+  cx.textBaseline = 'middle';
+  if (drag && drag.to !== null) { var a = S.towns[drag.from]; cx.strokeStyle = '#24466e'; cx.lineWidth = 3; cx.setLineDash([6, 5]); cx.beginPath(); cx.moveTo(sx(a.x), sy(a.y)); cx.lineTo(drag.x, drag.y); cx.stroke(); cx.setLineDash([]); }
+  S.towns.forEach(function (t) {
+    var x = sx(t.x), y = sy(t.y), r = 13;
+    for (var k = 0; k < t.fields; k++) { cx.fillStyle = t.rebel ? '#b9ad8c' : '#8fae6b'; cx.fillRect(x + 20 + (k % 4) * 8, y + 9 + Math.floor(k / 4) * 8, 6, 6); }
+    if (!t.rebel) { cx.strokeStyle = unrestColor(t.unrest); cx.lineWidth = 5; cx.beginPath(); cx.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, t.unrest / 100)); cx.stroke(); }
+    cx.fillStyle = t.rebel ? '#b23a2a' : '#24466e'; cx.beginPath(); if (t.wall && !t.rebel) cx.rect(x - r, y - r, r * 2, r * 2); else cx.arc(x, y, r, 0, 7); cx.fill();
+    if (sel === t.i) { cx.strokeStyle = '#22262b'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, r + 10, 0, 7); cx.stroke(); }
+    cx.fillStyle = '#fff'; cx.font = '700 14px system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillText(Math.ceil(t.rebel ? t.rg : t.gar + t.mil), x, y + 1);
+    cx.textAlign = 'left'; cx.fillStyle = '#22262b'; cx.font = '700 15px system-ui,sans-serif'; cx.fillText(t.name + (t.temple && !t.rebel ? ' 廟' : ''), x + 20, y - 4);
+    if (t.siege) { cx.fillStyle = t.siege.att ? '#b23a2a' : '#24466e'; cx.font = '700 13px system-ui,sans-serif'; cx.fillText((t.siege.att ? '圍攻 ' : '攻城 ') + Math.ceil(t.siege.a), x + 20, y - 20); if ((performance.now() / 300 | 0) % 2) { cx.strokeStyle = cx.fillStyle; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, r + 14, 0, 7); cx.stroke(); } }
+  });
+  S.armies.forEach(function (a) { var x = sx(a.x), y = sy(a.y); cx.fillStyle = a.side ? '#b23a2a' : '#24466e'; cx.beginPath(); cx.moveTo(x, y - 9); cx.lineTo(x + 8, y + 7); cx.lineTo(x - 8, y + 7); cx.closePath(); cx.fill(); cx.fillStyle = '#fff'; cx.font = '700 11px system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillText(Math.ceil(a.n), x, y + 2); });
+}
+function loop(ts) { var dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(loop); }
+cv.addEventListener('pointerdown', function (e) { if (state !== 'play') return; var i = townAt(e.clientX, e.clientY); drag = i >= 0 ? { from: i, x: e.clientX, y: e.clientY, to: null, sx: e.clientX, sy: e.clientY } : null; if (i < 0) hidePanel(); });
+cv.addEventListener('pointermove', function (e) { if (!drag) return; drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > 14) drag.to = townAt(e.clientX, e.clientY); });
+cv.addEventListener('pointerup', function (e) { if (!drag) return; var d = drag; drag = null; if (state !== 'play') return;
+  if (d.to === null || d.to === d.from || d.to < 0) { if (d.to === null) { sel = d.from; panel(); } return; }
+  var a = S.towns[d.from], b = S.towns[d.to]; if (a.rebel) { toast('那裡不是你的兵'); return; }
+  var n = Math.ceil(Math.floor(a.gar) / 2); if (n < 1) { toast(a.name + '沒有兵可以調'); return; } if (a.siege) { toast(a.name + '正在打，走不開'); return; }
+  a.gar -= n; send(a.i, b.i, n, 0); toast(a.name + '調 ' + n + ' 營去' + b.name); if (sel >= 0) panel(); });
+cv.addEventListener('pointercancel', function () { drag = null; });
+$('close').addEventListener('click', hidePanel);
+$('startBtn').addEventListener('click', newGame); $('againBtn').addEventListener('click', newGame);
+$('pauseBtn').addEventListener('click', function () { if (state === 'play') { state = 'paused'; show(); } });
+$('resumeBtn').addEventListener('click', function () { if (state === 'paused') { state = 'play'; show(); } });
+$('quitBtn').addEventListener('click', function () { state = 'menu'; S = null; hidePanel(); show(); });
+$('helpBtn').addEventListener('click', function () { if (state !== 'play' || S.help) return; var y = Math.min(2, Math.floor(S.t / YEAR)); if (S.helpYear === y) return; S.helpYear = y; S.help = S.t + 45; toast('已經派船去福建求援，四十五秒後到'); hud(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'play') { state = 'paused'; show(); } });
+window.addEventListener('resize', resize); resize(); show(); requestAnimationFrame(loop);
+window.__G = { get S() { return S; }, get state() { return state; }, update: update, newGame: newGame, send: send, panel: panel, select: function (i) { sel = i; panel(); } };
+</script>
+<script src="../kit/v1/kit.js"></script>
+<script>
+const VER = '1797579149';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('zt_reload_' + v)) { sessionStorage.setItem('zt_reload_' + v, 1); location.reload(); } }).catch(() => {});
+// 返回鍵：有開據點面板先關面板；玩到一半先暫停，暫停中再按就繼續；在開頭和結算畫面要連按兩次才離開
+if (window.Kit) Kit.back.init({ isHome: () => state !== 'play' && state !== 'paused',
+  goHome: () => { if (state === 'play') { if (sel >= 0) hidePanel(); else document.getElementById('pauseBtn').click(); } else if (state === 'paused') document.getElementById('resumeBtn').click(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

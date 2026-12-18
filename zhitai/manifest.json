@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "治台三年",
+  "short_name": "治台三年",
+  "description": "清朝派你去管台灣三年。開田、收稅、調兵，別讓民變打進府城。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#b9cbc9",
+  "theme_color": "#b9cbc9",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
