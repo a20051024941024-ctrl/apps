@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>霸權行軍</title>
-<meta name="description" content="選一個中世紀的國家，在真實的世界地圖上練兵、派統帥出征、佔下一座座名城。">
-<meta property="og:title" content="霸權行軍"><meta property="og:description" content="選一個中世紀的國家，在真實的世界地圖上練兵、派統帥出征、佔下一座座名城。">
+<meta name="description" content="選一個文明，在真實的世界地圖上蓋城、練兵、派名將出征，搶下一座座名城。">
+<meta property="og:title" content="霸權行軍"><meta property="og:description" content="選一個文明，在真實的世界地圖上蓋城、練兵、派名將出征，搶下一座座名城。">
 <meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/hegemony/og.png">
 <meta name="theme-color" content="#16324a">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
@@ -31,79 +31,107 @@ button.g{background:#fff;color:var(--ink);border:1.5px solid var(--line)}button.
 #msg{display:none;background:#0e2233d9}#msg div{background:var(--panel);border-radius:14px;padding:18px;max-width:330px;text-align:center}#msg h3{margin:0 0 8px}#msg p{margin:0 0 14px;color:var(--soft);line-height:1.6;font-size:14px}
 #log{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:center}
 #log span{background:#0e2233dd;color:#fff;border-radius:8px;padding:5px 10px;font-size:13px;max-width:100%}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;padding:8px 2px;min-height:40px}.tabs button.on{background:var(--me);color:#fff;border-color:var(--me)}
+.tiers{display:flex;gap:6px;margin:6px 0}.tiers button{flex:1;padding:8px 2px;min-height:52px;line-height:1.25;white-space:normal;font-size:13px}.tiers button.on{outline:3px solid var(--gold)}.tiers small{display:block;font-weight:400;color:var(--soft)}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.card b{font-size:16px}.card p{margin:4px 0 0}
+.civ{white-space:normal;width:100%;max-width:360px;display:flex;align-items:flex-start;gap:10px;background:#fff;color:var(--ink);margin:5px 0;text-align:left;padding:10px 12px}.civ i{width:12px;align-self:stretch;border-radius:4px;flex:none}.civ small{display:block;color:var(--soft);font-weight:400;line-height:1.45}
+#start{justify-content:flex-start}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="top"></div>
 <div id="log"></div>
-<div id="bot"><button id="bCity">主城</button><button id="bHome" class="g">回到主城</button><button id="bHelp" class="g">怎麼玩</button></div>
+<div id="bot"><button id="bCity">主城</button><button id="bTrain">練兵</button><button id="bHome" class="g">回城</button><button id="bHelp" class="g">說明</button></div>
 <div id="sheet" class="sheet"></div>
 <div id="msg"><div><h3 id="mT"></h3><p id="mP"></p><button id="mB">好</button></div></div>
-<div id="start"><h1>霸權行軍</h1><p>選一個國家。地圖是真的世界，城是真的名城。<br>練兵、派統帥出征，把名城一座座拿下來。</p><div id="nats"></div><button id="bCont" class="g" style="margin-top:10px;display:none">接著上次玩</button></div>
+<div id="start"><h1>霸權行軍</h1><p>選一個文明。文明決定你的加成、特色兵和名將。<br>你的城會落在真實世界地圖的某個地方。</p><button id="bCont" class="g" style="margin-bottom:10px;display:none">接著上次玩</button><div id="nats"></div></div>
 <script src="../kit/v1/kit.js"></script>
 <script>
-const VER = '1797927046';
+const VER = '1797927954';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('hg_reload_' + v)) { sessionStorage.setItem('hg_reload_' + v, 1); location.reload(); } }).catch(() => {});
 const LAND = [[1173,84,1192,105,1196,113,1197,105,1173,84],[1225,116,1232,115,1231,113,1220,104,1219,119,1225,116],[1231,91,1224,98,1233,110,1236,108,1231,91],[1246,113,1250,112,1253,103,1250,104,1250,100,1243,115,1246,113],[1252,125,1257,111,1250,113,1243,126,1252,125],[1207,135,1215,131,1212,122,1203,134,1207,135],[239,355,258,351,263,353,262,350,248,349,236,353,239,355],[234,390,246,380,229,389,234,390],[345,356,339,353,341,350,330,346,323,350,329,354,345,356],[126,558,119,548,110,557,116,560,118,557,122,561,126,558],[1260,93,1266,72,1262,63,1257,73,1254,67,1257,60,1253,56,1252,61,1249,59,1241,64,1242,74,1237,78,1234,74,1226,78,1221,69,1219,71,1222,79,1234,87,1239,84,1238,80,1247,86,1249,90,1255,90,1255,98,1260,93],[1211,186,1223,185,1222,177,1225,171,1214,153,1218,142,1222,139,1226,143,1231,137,1233,141,1238,138,1235,136,1241,130,1241,126,1226,139,1226,132,1218,139,1213,136,1206,138,1209,146,1206,149,1204,145,1201,149,1198,163,1204,161,1206,185,1211,186],[965,52,975,52,983,41,997,32,1005,22,1009,19,1010,23,1030,6,1025,2,1035,5,1038,0,1034,-6,1044,-10,1046,-20,1061,-20,1008,-20,1003,-8,992,4,986,19,977,24,970,36,956,47,952,56,965,52],[1168,67,1172,69,1177,63,1175,59,1180,61,1180,57,1193,54,1183,50,1185,44,1175,41,1178,37,1171,36,1181,23,1178,20,1190,10,1179,11,1175,2,1176,-8,1169,-12,1167,-10,1163,-18,1166,-20,1101,-20,1099,-12,1093,-8,1089,4,1094,19,1112,14,1110,16,1115,27,1130,32,1140,46,1154,50,1154,54,1168,70,1168,67],[1428,544,1433,530,1432,519,1447,486,1441,492,1431,492,1426,477,1436,464,1434,460,1433,466,1426,467,1421,459,1418,465,1422,480,1419,487,1422,512,1417,523,1418,533,1425,534,1427,539,1423,543,1428,544],[1438,441,1447,439,1454,443,1451,437,1453,433,1458,434,1440,429,1432,420,1419,426,1410,423,1405,426,1403,423,1412,418,1400,415,1399,426,1404,430,1404,433,1414,433,1417,454,1419,455,1438,441],[1412,414,1415,414,1420,394,1415,384,1410,381,1410,371,1406,362,1409,357,1404,352,1398,350,1401,356,1398,357,1397,351,1393,353,1389,346,1387,351,1382,346,1371,346,1373,348,1369,347,1368,351,1365,347,1369,343,1357,335,1351,340,1354,346,1347,348,1323,343,1321,338,1309,340,1310,344,1329,355,1359,356,1368,374,1373,375,1369,371,1372,368,1383,372,1398,389,1400,407,1404,412,1411,409,1412,412,1408,413,1412,414],[1344,343,1347,338,1342,332,1336,335,1328,328,1324,334,1320,333,1329,341,1344,343],[1312,336,1317,336,1315,333,1320,329,1313,314,1307,310,1308,317,1306,312,1301,314,1305,328,1302,332,1303,327,1298,326,1297,331,1300,329,1296,332,1307,339,1312,336],[1210,226,1208,219,1202,227,1201,237,1210,250,1216,253,1219,250,1210,226],[1109,200,1110,197,1100,184,1095,182,1087,185,1087,193,1093,199,1109,200],[800,98,807,94,819,73,816,64,807,60,801,62,799,68,797,82,801,96,804,95,800,98],[96,409,96,392,86,389,82,409,92,413,96,409],[95,428,92,414,86,424,94,430,95,428],[156,382,151,375,151,367,124,378,127,382,156,382],[-31,585,-41,576,-18,575,-26,566,-33,564,-27,563,-38,561,-17,556,-12,547,-1,541,1,536,-7,537,3,533,0,529,17,528,16,521,4,515,14,512,2,508,-30,507,-37,502,-56,501,-42,512,-31,512,-24,517,-33,514,-52,517,-40,525,-41,529,-47,528,-43,531,-27,533,-31,535,-28,541,-36,545,-30,550,-50,548,-52,550,-47,555,-49,559,-46,559,-48,562,-52,559,-51,562,-57,553,-52,568,-61,567,-57,569,-57,577,-52,579,-54,581,-50,586,-31,585],[-72,551,-61,552,-55,545,-63,540,-60,529,-63,522,-93,515,-101,516,-96,519,-103,518,-99,521,-104,522,-88,527,-99,526,-89,532,-101,534,-96,538,-101,543,-85,542,-81,546,-88,547,-83,551,-77,553,-77,550,-73,554,-70,552,-72,551],[-200,690,-200,643,-200,664,-200,651,1520,650,1520,646,1520,651,1520,510,1520,627,1520,589,1511,591,1520,592,1515,595,1496,598,1487,593,1426,592,1353,549,1359,546,1368,546,1367,538,1377,543,1373,541,1378,539,1373,535,1385,540,1385,535,1387,543,1398,543,1414,533,1408,531,1415,522,1405,508,1406,501,1401,484,1355,438,1332,427,1323,429,1323,433,1318,433,1298,417,1297,409,1276,398,1274,392,1283,387,1294,371,1296,359,1292,352,1277,350,1273,345,1272,348,1265,343,1263,352,1268,359,1265,367,1262,368,1270,369,1266,378,1258,380,1254,377,1250,379,1252,381,1247,381,1256,387,1252,388,1254,395,1246,396,1244,400,1212,387,1218,394,1213,395,1223,405,1218,410,1212,409,1190,392,1178,391,1177,384,1189,380,1191,372,1198,372,1208,378,1227,374,1223,368,1219,370,1208,366,1206,361,1202,362,1192,348,1203,343,1209,327,1219,318,1200,319,1207,320,1219,309,1202,302,1213,303,1221,299,1215,295,1220,295,1219,291,1214,291,1216,283,1207,280,1201,267,1196,268,1199,263,1191,261,1196,260,1196,254,1192,255,1187,246,1178,245,1181,242,1174,236,1169,236,1165,229,1147,228,1143,223,1135,231,1135,222,1104,213,1102,209,1105,205,1103,203,1099,203,1097,209,1099,215,1095,217,1091,214,1086,219,1072,209,1067,210,1056,190,1064,178,1088,154,1094,126,1092,126,1090,113,1073,104,1070,107,1066,105,1066,99,1061,102,1066,96,1058,100,1062,94,1051,86,1048,86,1050,101,1036,106,1035,111,1032,109,1026,122,1017,127,1009,127,1010,134,1000,134,1000,122,992,103,993,93,998,93,1004,72,1015,69,1032,53,1034,29,1043,14,1040,16,1035,13,1013,29,1001,64,987,83,983,82,987,102,985,107,989,117,986,117,986,132,978,149,977,166,974,165,968,174,968,167,964,165,962,168,963,164,954,157,953,161,947,159,947,165,942,160,946,176,940,193,939,189,935,194,940,194,923,208,919,223,915,229,909,226,906,236,903,235,906,233,906,224,902,218,900,225,896,218,895,223,894,217,891,221,891,217,887,216,886,221,886,217,881,216,879,224,879,218,869,212,868,203,852,198,854,196,841,183,824,171,823,166,813,163,810,158,803,157,801,151,803,135,801,136,803,134,797,113,798,103,793,103,789,96,794,92,784,91,775,81,766,89,733,165,727,198,729,207,726,215,731,218,725,217,728,222,722,223,720,212,705,208,690,223,702,226,705,231,697,228,688,231,684,236,688,239,682,236,676,239,664,256,647,252,641,254,614,251,578,257,573,258,567,271,546,265,516,279,501,302,496,300,490,305,488,300,480,300,481,296,477,294,481,294,488,277,502,267,501,260,508,248,510,260,515,259,513,243,521,240,541,242,564,264,566,245,572,239,588,235,598,223,585,204,582,206,579,202,578,190,568,188,564,180,555,178,551,170,526,165,522,157,494,146,487,141,439,126,435,127,432,133,427,152,428,165,423,174,408,198,393,210,391,226,385,237,375,243,352,280,346,281,350,296,342,278,332,286,326,300,324,296,327,289,358,239,355,238,357,229,369,220,375,188,386,181,398,151,399,155,412,146,434,124,425,115,432,116,443,105,449,104,501,115,508,120,513,118,510,104,514,104,509,103,508,94,480,45,460,25,437,9,411,-20,94,-20,90,-13,95,-16,87,-6,93,-4,94,3,100,2,93,6,96,6,94,11,99,31,97,41,90,41,86,48,71,47,69,44,68,47,69,44,61,43,55,48,55,55,52,55,55,56,44,63,35,64,37,66,13,61,-20,48,-32,51,-32,53,-44,53,-46,52,-40,52,-53,52,-51,51,-77,44,-125,74,-125,78,-133,84,-129,86,-132,86,-131,89,-137,99,-154,112,-151,116,-155,118,-151,120,-159,118,-167,124,-164,126,-168,126,-167,134,-154,135,-164,134,-166,140,-175,148,-166,157,-160,179,-165,194,-162,202,-169,211,-171,209,-169,219,-159,238,-149,247,-144,263,-136,267,-129,279,-116,283,-102,294,-97,301,-98,314,-92,326,-69,340,-59,358,-53,359,-46,352,-30,354,-28,351,-19,351,10,364,38,369,53,366,65,371,79,369,97,373,102,372,104,367,111,371,105,362,111,352,101,342,102,338,123,329,152,324,157,314,178,309,189,303,200,308,201,322,217,329,231,326,233,322,249,320,252,315,291,308,311,316,319,315,321,311,339,312,347,319,360,345,358,363,362,368,354,366,347,368,328,360,312,368,306,369,304,363,297,362,290,367,275,367,282,370,273,370,275,372,271,377,272,380,263,383,264,386,267,383,271,385,268,387,269,396,261,395,262,400,267,404,290,404,288,405,298,407,291,409,291,412,313,411,334,420,350,421,364,413,384,409,403,410,418,418,414,427,366,452,376,454,379,460,385,461,378,466,385,467,392,473,358,466,350,461,352,464,349,462,350,457,355,453,366,454,364,451,355,451,339,444,334,446,336,451,325,454,336,461,318,463,320,464,316,466,326,466,320,466,318,472,319,467,308,466,302,459,296,457,296,448,289,450,286,435,281,434,275,425,282,416,291,412,290,410,275,410,262,401,268,406,245,409,238,407,243,401,237,403,239,400,234,403,236,399,229,406,226,405,226,400,233,392,229,393,231,390,226,389,240,383,241,378,230,379,235,375,227,375,232,364,227,368,225,364,221,370,217,369,211,379,218,383,232,381,211,384,208,389,211,390,203,393,193,404,196,418,170,430,177,429,169,434,160,435,145,453,139,448,135,455,138,456,132,458,123,454,124,442,136,436,145,422,162,419,159,415,185,402,183,398,179,403,169,405,165,397,172,390,166,388,161,379,156,380,162,389,157,400,111,424,105,430,102,439,88,444,61,431,41,436,33,432,32,419,7,408,-3,395,2,388,-5,383,-7,376,-16,374,-21,368,-44,367,-56,360,-69,373,-90,370,-87,384,-93,387,-88,391,-95,388,-87,408,-87,423,-92,432,-77,438,-20,433,-15,436,-11,455,-5,450,-12,457,-11,463,-21,469,-21,473,-17,472,-43,478,-47,480,-42,483,-47,485,-32,488,-27,485,-14,487,-19,497,-13,497,-11,494,4,494,2,497,14,501,18,509,42,514,35,515,43,515,40,519,48,529,55,533,72,533,72,537,76,537,85,534,86,539,98,536,86,543,90,545,87,553,81,556,82,566,92,567,91,570,83,568,86,571,106,577,103,566,109,564,96,555,95,550,100,547,99,545,110,544,109,540,114,539,130,544,146,536,138,541,144,539,181,548,194,544,211,556,206,550,212,549,210,566,217,576,226,577,236,570,244,573,245,584,238,584,235,592,255,596,279,594,281,598,302,599,285,607,266,606,230,598,232,600,229,602,225,600,226,604,214,606,216,616,211,626,215,632,223,633,254,650,253,655,246,659,224,659,214,653,216,651,211,648,215,645,208,639,174,625,176,622,171,616,172,607,180,606,190,598,180,594,186,593,183,591,162,586,169,585,167,584,163,567,158,561,144,560,142,554,129,554,130,557,125,563,128,563,129,566,112,584,114,591,108,592,106,598,102,590,96,591,82,581,67,581,56,586,56,590,64,590,59,591,64,595,52,592,52,596,62,598,57,599,70,605,51,596,52,601,57,601,51,604,56,607,51,606,50,610,76,612,74,614,72,612,51,612,50,614,53,615,49,619,67,619,51,622,81,627,67,627,76,631,86,628,82,632,86,636,100,634,114,638,113,640,101,635,96,637,115,650,129,653,121,654,130,660,128,661,140,663,131,662,132,666,140,668,137,669,154,672,144,673,150,676,156,673,153,678,148,677,150,680,160,682,163,679,162,683,176,684,165,685,182,694,189,693,186,695,197,698,196,694,203,699,201,693,207,695,206,699,213,700,310,700,288,700,315,697,320,700,330,697,321,696,324,695,335,694,331,691,359,692,410,677,414,672,412,668,387,661,319,672,347,660,344,654,350,644,374,638,381,641,366,648,369,652,398,646,404,648,398,656,422,665,441,660,444,669,438,673,442,683,433,687,459,685,467,678,449,674,465,668,477,670,479,676,488,677,488,679,520,685,524,684,527,685,523,686,538,690,545,690,538,689,539,684,533,683,549,682,554,686,591,690,594,687,591,684,597,684,599,687,609,690,602,696,609,698,642,695,684,683,691,690,669,696,669,700,673,700,666,700,728,700,719,700,727,700,725,700,726,690,736,685,731,678,714,670,715,667,690,668,719,662,738,670,748,678,744,684,751,689,765,690,772,685,772,678,789,676,776,678,780,683,777,689,760,692,738,691,736,698,743,700,731,700,1520,700,1518,700,1520,700,1520,685,1520,700,1520,690,-200,690],[1234,94,1240,113,1240,104,1234,94]];
-// ---- 資料 ----
-const NAT = [
-  { id: 'fr', n: '法蘭西', cap: '巴黎', lon: 2.35, lat: 48.86, col: '#2f6fd6', cm: '查理·馬特', sk: '鐵鎚反擊' },
-  { id: 'by', n: '拜占庭', cap: '君士坦丁堡', lon: 28.98, lat: 41.01, col: '#8a3fb0', cm: '貝利撒留', sk: '奇兵突擊' },
-  { id: 'ay', n: '阿尤布', cap: '開羅', lon: 31.24, lat: 30.04, col: '#2f8f5a', cm: '薩拉丁', sk: '新月衝鋒' },
-  { id: 'de', n: '德里蘇丹國', cap: '德里', lon: 77.2, lat: 28.6, col: '#d9822b', cm: '阿拉烏丁·卡爾吉', sk: '戰象踐踏' },
-  { id: 'mo', n: '蒙古', cap: '哈拉和林', lon: 102.8, lat: 47.2, col: '#4a5560', cm: '速不台', sk: '千里奔襲' },
-  { id: 'sg', n: '宋', cap: '開封', lon: 114.3, lat: 34.8, col: '#c23b3b', cm: '岳飛', sk: '背嵬突陣' }];
-const TOWNS = [['倫敦',-0.1,51.5],['科隆',6.96,50.94],['威尼斯',12.33,45.44],['羅馬',12.5,41.9],['科爾多瓦',-4.78,37.88],['突尼斯',10.18,36.8],['基輔',30.5,50.45],['諾夫哥羅德',31.27,58.52],
+// ---- 文明（特色、名將、特色兵取自《中世紀世界霸權》的資料，效果改成這個遊戲用的） ----
+// b：atk 進攻、def 守城、food 糧食、cost 練兵費用、spd 行軍、hosp 醫院容量、heal 治療費、xp 統帥經驗、arch 弓兵、sea 過海不減速
+const CIV = [
+  { id: 'byz', n: '拜占庭', col: '#8a3fb0', tr: ['堅城：守城 +10%', '富庶：糧食 +10%'], b: { def: .1, food: .1 }, sp: [2, '鐵甲騎兵', '近衛鐵甲騎兵', '瓦蘭吉重騎', '禁軍胸甲騎兵'], spd: '全身披甲的重騎兵，帝國的傳統打擊力量。', g: [['阿歷克塞一世', 'd'], ['約翰二世', 's'], ['曼努埃爾一世', 'c'], ['米海爾八世', 'a']] },
+  { id: 'hre', n: '神聖羅馬', col: '#c9a227', tr: ['重騎士：進攻 +10%', '徵兵費用 -10%'], b: { atk: .1, cost: -.1 }, sp: [2, '日耳曼重騎士', '條頓騎士團', '全甲帝國騎士', '帝國胸甲騎兵'], spd: '披鎖甲、持長槍的重裝騎士。', g: [['亨利四世', 'd'], ['亨利五世', 'a'], ['腓特烈一世（紅鬍子）', 'c'], ['腓特烈二世', 'l']] },
+  { id: 'fra', n: '法蘭西', col: '#2f6fd6', tr: ['重騎士：進攻 +10%', '騎士精神：名將經驗 +20%'], b: { atk: .1, xp: .2 }, sp: [2, '法蘭克騎士', '重裝騎士', '全甲騎士', '胸甲騎兵'], spd: '騎士衝鋒是中世紀西歐最可怕的武器。', g: [['韋爾芒杜瓦的于格', 'c'], ['路易六世', 'a'], ['腓力二世', 's'], ['路易九世', 'd']] },
+  { id: 'eng', n: '英格蘭', col: '#b23a48', tr: ['長弓：弓兵戰力 +10%', '島國：守城 +5%'], b: { arch: .1, def: .05 }, sp: [1, '長弓兵', '精選長弓手', '皇家長弓衛隊', '長弓火槍混編隊'], spd: '威爾斯長弓，射程遠、穿透力強。', g: [['威廉二世', 'a'], ['亨利一世', 'd'], ['理查一世（獅心王）', 'a'], ['愛德華一世', 's']] },
+  { id: 'fat', n: '法蒂瑪王朝', col: '#2f8f5a', tr: ['尼羅河：糧食 +10%', '治療費用 -20%'], b: { food: .1, heal: -.2 }, sp: [2, '馬木路克', '精選馬木路克', '貴族馬木路克', '禁衛馬木路克'], spd: '奴隸出身的職業騎兵，紀律嚴明。', g: [['阿夫達勒', 'd'], ['薩拉丁', 'a'], ['拜巴爾斯', 'c']] },
+  { id: 'seljuk', n: '大塞爾柱', col: '#1f8a8a', tr: ['騎射：進攻 +5%', '行軍速度 +15%'], b: { atk: .05, spd: .15 }, sp: [1, '突厥弓騎兵', '塞爾柱精銳弓騎', '古拉姆禁衛騎兵', '近衛弓騎'], spd: '邊跑邊射的草原弓騎兵。', g: [['巴爾基亞魯克', 'c'], ['桑賈爾', 'a'], ['贊吉', 's']] },
+  { id: 'song', n: '北宋', col: '#c23b3b', tr: ['富庶：糧食 +10%', '城防堅固：守城 +10%'], b: { food: .1, def: .1 }, sp: [1, '神臂弩手', '床弩神臂軍', '火槍弩混編軍', '神機營'], spd: '宋軍的強力弩，射程遠、威力大。', g: [['章楶', 'd'], ['岳飛', 'a'], ['韓世忠', 'n'], ['吳玠', 'd'], ['孟珙', 'l']] },
+  { id: 'liao', n: '遼', col: '#6b6f2a', tr: ['契丹騎兵：進攻 +10%', '行軍速度 +5%'], b: { atk: .1, spd: .05 }, sp: [2, '皮室軍', '精銳皮室軍', '宮分軍', '禁衛鐵騎'], spd: '契丹最精銳的宮帳親軍。', g: [['蕭兀納', 'd'], ['耶律大石', 'c'], ['蕭幹', 'a']] },
+  { id: 'jpn', n: '日本', col: '#d9547a', tr: ['武士：進攻 +10%', '島國：守城 +5%'], b: { atk: .1, def: .05 }, sp: [0, '武士', '精銳武士', '武士騎射', '足輕鐵砲隊'], spd: '重視榮譽的職業戰士，近戰極強。', g: [['源義家', 'c'], ['平清盛', 'n'], ['源義經', 'a'], ['北條時宗', 'd']] },
+  { id: 'gor', n: '高麗', col: '#3b7dbf', tr: ['山城防禦：守城 +10%', '醫院容量 +20%'], b: { def: .1, hosp: .2 }, sp: [1, '高麗弩兵', '精銳高麗弩兵', '禁衛高麗弩兵', '皇家高麗弩兵'], spd: '山城防禦的利器。', g: [['尹瓘', 'a'], ['金富軾', 's'], ['崔忠獻', 'd'], ['金方慶', 'c']] },
+  { id: 'chola', n: '朱羅', col: '#d9822b', tr: ['進攻 +5%，糧食 +10%', '海軍：過海不減速'], b: { atk: .05, food: .1, sea: 1 }, sp: [2, '朱羅象兵', '朱羅精銳象兵', '皇家象兵', '近衛象兵'], spd: '朱羅王朝的戰象部隊。', g: [['庫羅東加一世', 'a'], ['毗克羅摩朱羅', 'd'], ['庫羅東加二世', 's'], ['羅闍羅闍三世', 'c']] },
+  { id: 'mongol', n: '蒙古', col: '#4a5560', tr: ['蒙古鐵騎：進攻 +20%', '徵兵費用 -20%'], b: { atk: .2, cost: -.2 }, sp: [2, '怯薛', '怯薛精騎', '大汗護衛', '怯薛火器騎'], spd: '大汗的親衛，蒙古軍的精華。', g: [['成吉思汗', 'a'], ['速不台', 'c'], ['旭烈兀', 's']] }];
+const GT = { a: ['猛攻', '進攻 +10%'], d: ['堅守', '守城 +15%'], c: ['騎戰', '騎兵 +15%'], s: ['攻城', '打城 +15%'], n: ['海戰', '過海不減速'], l: ['後勤', '帶兵上限 +25%'] };
+const TOWNS = [['巴黎',2.35,48.86],['君士坦丁堡',28.98,41.01],['開羅',31.24,30.04],['德里',77.2,28.6],['哈拉和林',102.8,47.2],['開封',114.3,34.8],['倫敦',-0.1,51.5],['科隆',6.96,50.94],['威尼斯',12.33,45.44],['羅馬',12.5,41.9],['科爾多瓦',-4.78,37.88],['突尼斯',10.18,36.8],['基輔',30.5,50.45],['諾夫哥羅德',31.27,58.52],
   ['耶路撒冷',35.2,31.78],['大馬士革',36.3,33.5],['巴格達',44.4,33.3],['麥加',39.8,21.4],['伊斯法罕',51.67,32.65],['撒馬爾罕',66.97,39.65],['喀布爾',69.2,34.5],['拉合爾',74.3,31.5],
   ['喀什',76,39.5],['敦煌',94.7,40.1],['長安',108.9,34.3],['成都',104.1,30.7],['杭州',120.2,30.3],['廣州',113.3,23.1],['大都',116.4,39.9],['開城',126.6,37.97],['京都',135.8,35],['大理',100.2,25.6],['蒲甘',94.9,21.2]];
+// ---- 兵種：0 步兵 1 弓兵 2 騎兵 3 攻城，各五級 ----
+const TYN = ['步兵', '弓兵', '騎兵', '攻城'], BN = ['步兵營', '靶場', '馬廄', '攻城工坊'], ROM = ['I', 'II', 'III', 'IV', 'V'];
+const ERA = ['部落時代', '黑暗時代', '封建時代', '城堡時代', '帝王時代'], ERA_TH = [1, 3, 5, 7, 9];
+const UN = [['民兵', '長矛兵', '劍士', '重步兵', '禁衛步兵'], ['獵弓手', '弓箭手', '弩手', '長弓手', '神射手'], ['斥候騎兵', '輕騎兵', '槍騎兵', '重騎兵', '鐵甲騎兵'], ['衝車', '雲梯車', '投石車', '配重投石機', '火砲']];
+const UD = [['臨時徵來的農民，拿著農具和木盾上陣。', '排成密集隊形的長矛手，是對付騎兵最便宜的辦法。', '受過訓練、持劍與盾的職業步兵。', '全身鎖甲或札甲的重裝步兵，站得住陣線。', '君主身邊最精銳的步兵，裝備和待遇都是最好的。'],
+  ['平常打獵的人，戰時帶著自己的弓來。', '成隊齊射的弓手，遠遠就能削弱敵人。', '弩不用長年練習就能上手，穿甲力強。', '拉力極大的長弓，射得遠也射得快。', '從全軍挑出來的神射手。'],
+  ['負責偵察和傳令的輕裝騎手。', '機動快，適合追擊和騷擾。', '挾著長槍衝鋒的騎兵，衝起來很難擋。', '人和馬都披甲，是戰場上的重拳。', '全身鐵甲的重騎兵，造價高昂。'],
+  ['包著獸皮的撞門車，專門撞城門。', '讓士兵爬上城牆的攻城梯車。', '用扭力或人力拋石頭砸城牆。', '靠重物下墜的力量拋射，中世紀威力最大的投石機。', '火藥傳入之後出現的早期火砲。']];
+const PW = [1, 1.5, 2.2, 3.2, 4.6], CT = [2, 3.5, 5.5, 8.5, 13], TT = [.05, .08, .12, .18, .26], BEAT = { 0: 2, 1: 0, 2: 1 };
 const K = 10, LATK = 1.25, WW = 160 * K, WH = 60 * K * LATK;
 const px = lon => (lon + 14) * K, py = lat => (64 - lat) * K * LATK;
-const SPEED = 7, RATE = 0.035, SKILL_CD = 7, SAVE = 'hegemony_v1';
+const SPEED = 7, RATE = 0.035, SKILL_CD = 7, SAVE = 'hegemony_v2';
 // ---- 狀態 ----
-let G = null, cam = { x: 0, y: 0, z: 1 }, state = 'start', sel = null, sheetOpen = false, last = 0, saveT = 0, floats = [];
+let G = null, cam = { x: 0, y: 0, z: 1 }, state = 'start', sel = null, sheetOpen = false, last = 0, saveT = 0, floats = [], pickFor = null, panel = '', pick = { cm: 0, pct: 1, ty: -1 }, tr = { ty: 0, tier: 0 };
 const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), fmt = n => n >= 10000 ? (n / 10000).toFixed(1) + '萬' : Math.floor(n) + '';
-const cost = l => Math.round(400 * Math.pow(l, 1.7));
-const marchMax = () => G.th >= 6 ? 3 : G.th >= 3 ? 2 : 1, marchCap = c => 600 + 500 * G.th + 120 * c.lv, hospCap = () => 300 * G.hosp;
-const me = () => G.me, natOf = id => NAT.find(n => n.id === id), colOf = o => o === 'n' ? '#8b8468' : o === 'b' ? '#7a2d22' : natOf(o).col;
+const civOf = id => CIV.find(c => c.id === id), mc = () => civOf(G.me), B = k => (mc().b[k] || 0);
+const cost = l => Math.round(400 * Math.pow(l, 1.7)), era = () => { let e = 0; ERA_TH.forEach((t, i) => { if (G.th >= t) e = i; }); return e; };
+const colOf = o => o === 'n' ? '#8b8468' : o === 'b' ? '#7a2d22' : civOf(o).col;
+const uName = (t, r, c) => { c = c || mc(); return t === c.sp[0] && r >= 1 ? c.sp[r] : UN[t][r]; };
+const sum = (u, f) => u.reduce((a, n, k) => a + (f ? n * PW[k % 5] : n), 0), T = () => sum(G.U, 1), heads = u => sum(u, 0);
+const cm = i => { const c = G.cms[i], g = mc().g[c.gi]; return { n: g[0], ty: g[1], lv: c.lv, c }; };
+const marchMax = () => G.th >= 6 ? 3 : G.th >= 3 ? 2 : 1, marchCap = i => Math.round((500 + 500 * G.th + 120 * G.cms[i].lv) * (cm(i).ty === 'l' ? 1.25 : 1)), hospCap = () => Math.round(400 * G.hosp * (1 + B('hosp')));
+const home = () => G.P.find(p => p.k === 'city' && p.o === G.me);
+const tn = t => t.name || (civOf(t.o).n + '的部隊');
+const domTy = u => { const s = [0, 0, 0, 0]; u.forEach((n, k) => { s[Math.floor(k / 5)] += n * PW[k % 5]; }); return s.indexOf(Math.max(...s)); };
+// 這支兵對上某個對手時的整體加成：相剋、攻城器械、特色兵、文明和統帥的兵種加成
+function compMul(u, foeTy, city, gty) { let a = 0, b = 0; const sp = mc().sp[0]; u.forEach((n, k) => { if (!n) return; const t = Math.floor(k / 5), w = n * PW[k % 5]; let m = t === 3 ? (city ? 1.5 : .5) : BEAT[t] === foeTy ? 1.2 : BEAT[foeTy] === t ? .85 : 1; if (t === sp && k % 5 >= 1) m *= 1.1; if (t === 1) m *= 1 + B('arch'); if (t === 2 && gty === 'c') m *= 1.15; a += w * m; b += w; }); return b ? a / b : 1; }
+function spot(minD, near, r0, r1) { for (let i = 0; i < 300; i++) { let x, y; if (near) { const a = rnd(0, 6.28), d = rnd(r0, r1); x = near.x + Math.cos(a) * d; y = near.y + Math.sin(a) * d; } else { x = rnd(60, WW - 60); y = rnd(60, WH - 60); }
+  if (x < 20 || y < 20 || x > WW - 20 || y > WH - 20 || !onLand(x, y)) continue; if (G.P.concat(G.camps).some(p => Math.hypot(p.x - x, p.y - y) < minD)) continue; return { x, y }; } return null; }
 function newGame(id) {
-  const P = [];
-  NAT.forEach(n => P.push({ k: 'cap', name: n.cap, x: px(n.lon), y: py(n.lat), o: n.id, g: n.id === id ? 0 : 1500, t: rnd(40, 80) }));
-  TOWNS.forEach(t => P.push({ k: 'town', name: t[0], x: px(t[1]), y: py(t[2]), o: 'n', g: Math.round(rnd(250, 700)) }));
-  G = { v: 1, me: id, t: 0, food: 3000, troops: 600, wounded: 0, th: 1, farm: 1, bar: 1, hosp: 1, train: 0, trainT: 0, shield: 0, shieldCd: 0, burn: 0, P, M: [], camps: [],
-    cms: [{ id, n: natOf(id).cm, sk: natOf(id).sk, lv: 1, xp: 0 }], dead: [], won: false };
+  G = { v: 2, me: id, t: 0, food: 3500, U: Array(20).fill(0), W: Array(20).fill(0), hl: Array(20).fill(0), th: 1, farm: 1, hosp: 1, b: [1, 1, 1, 1], q: [null, null, null, null], shield: 0, shieldCd: 0, burn: 0, moveCd: 0, P: [], M: [], camps: [], cms: [{ gi: 0, lv: 1, xp: 0 }], won: false };
+  G.U[0] = 400; G.U[5] = 200; G.U[10] = 200;
+  TOWNS.forEach(t => G.P.push({ k: 'town', name: t[0], x: px(t[1]), y: py(t[2]), o: 'n', g: Math.round(rnd(300, 800)), ty: Math.floor(rnd(0, 3)) }));
+  const s = spot(45); G.P.push({ k: 'city', name: civOf(id).n + '的城（你）', x: s.x, y: s.y, o: id, g: 0, ty: 0 });
+  CIV.forEach(c => { if (c.id === id) return; const p = spot(55); if (p) G.P.push({ k: 'city', name: c.n + '的城', x: p.x, y: p.y, o: c.id, g: 1200, ty: c.sp[0], t: rnd(60, 110) }); });
   for (let i = 0; i < 5; i++) spawnCamp();
 }
-function home() { return G.P.find(p => p.k === 'cap' && p.o === G.me && p.name === natOf(G.me).cap) || G.P.find(p => p.o === G.me); }
-function spawnCamp() { const h = home(); for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28), d = rnd(45, 150), x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d;
-  if (x < 20 || y < 20 || x > WW - 20 || y > WH - 20 || !onLand(x, y) || G.P.some(p => Math.hypot(p.x - x, p.y - y) < 22) || G.camps.some(p => Math.hypot(p.x - x, p.y - y) < 22)) continue;
-  const lv = 1 + Math.floor(Math.random() * Math.min(5, 1 + G.th)); G.camps.push({ k: 'camp', name: '野蠻人營地 Lv' + lv, lv, x, y, o: 'b', g: 150 * lv + 50 }); return; } }
+function spawnCamp() { const p = spot(22, home(), 40, 140); if (!p) return; const lv = 1 + Math.floor(Math.random() * Math.min(5, 1 + G.th)); G.camps.push({ k: 'camp', name: '野蠻人營地 Lv' + lv, lv, x: p.x, y: p.y, o: 'b', g: 160 * lv + 60, ty: 0 }); }
 // ---- 地圖 ----
 const cv = $('cv'), cx = cv.getContext('2d'); let DPR = 1, VW = 0, VH = 0, landPath = null, hit = null;
 function buildLand() { landPath = new Path2D(); LAND.forEach(r => { for (let i = 0; i < r.length; i += 2) { const x = px(r[i] / 10), y = py(r[i + 1] / 10); i ? landPath.lineTo(x, y) : landPath.moveTo(x, y); } landPath.closePath(); });
   const c = document.createElement('canvas'); c.width = WW / 2; c.height = WH / 2; hit = c.getContext('2d', { willReadFrequently: true }); hit.scale(.5, .5); hit.fillStyle = '#000'; hit.fill(landPath); hit = hit.getImageData(0, 0, c.width, c.height); }
 function onLand(x, y) { x = Math.floor(x / 2); y = Math.floor(y / 2); if (x < 0 || y < 0 || x >= hit.width || y >= hit.height) return false; return hit.data[(y * hit.width + x) * 4 + 3] > 128; }
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; clampCam(); }
-function zMin() { return Math.max(VW / WW, VH / WH) * 1.0; }
+function zMin() { return Math.max(VW / WW, VH / WH); }
 function clampCam() { cam.z = Math.max(zMin(), Math.min(5, cam.z)); const hw = VW / 2 / cam.z, hh = VH / 2 / cam.z; cam.x = Math.max(hw, Math.min(WW - hw, cam.x)); cam.y = Math.max(hh, Math.min(WH - hh, cam.y)); }
 const s2w = (sx, sy) => [cam.x + (sx - VW / 2) / cam.z, cam.y + (sy - VH / 2) / cam.z];
 function draw() {
   cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.fillStyle = '#2a5878'; cx.fillRect(0, 0, VW, VH);
   cx.setTransform(DPR * cam.z, 0, 0, DPR * cam.z, DPR * (VW / 2 - cam.x * cam.z), DPR * (VH / 2 - cam.y * cam.z));
   cx.fillStyle = '#d9cfa8'; cx.fill(landPath); cx.strokeStyle = '#8a7f58'; cx.lineWidth = 1 / cam.z; cx.stroke(landPath);
-  if (!G) return; const iz = 1 / cam.z, fs = Math.max(9, Math.min(13, 11 * cam.z)) * iz;
-  // 行軍路線
+  if (!G) return; const iz = 1 / cam.z, fs = Math.max(9, Math.min(13, 11 * cam.z)) * iz, h = home();
   G.M.forEach(m => { if (m.st !== 'go' && m.st !== 'back') return; const t = m.tg; cx.strokeStyle = colOf(m.o) + 'aa'; cx.lineWidth = 2 * iz; cx.setLineDash([5 * iz, 4 * iz]); cx.beginPath(); cx.moveTo(m.x, m.y); cx.lineTo(t.x, t.y); cx.stroke(); cx.setLineDash([]); });
-  // 城
-  const all = G.P.concat(G.camps); cx.textAlign = 'center';
-  all.forEach(p => { const r = (p.k === 'cap' ? 8 : p.k === 'camp' ? 5 : 6) * iz * Math.min(1.6, Math.max(1, cam.z * .8)); cx.fillStyle = colOf(p.o); cx.strokeStyle = p === sel ? '#ffd34d' : '#fff'; cx.lineWidth = (p === sel ? 3 : 1.5) * iz;
-    cx.beginPath(); if (p.k === 'camp') { cx.moveTo(p.x, p.y - r); cx.lineTo(p.x + r, p.y + r); cx.lineTo(p.x - r, p.y + r); cx.closePath(); } else if (p.k === 'cap') cx.rect(p.x - r, p.y - r, r * 2, r * 2); else cx.arc(p.x, p.y, r, 0, 6.29); cx.fill(); cx.stroke();
-    if (p.o === G.me && p.k === 'cap' && G.shield > 0) { cx.strokeStyle = '#7fd0ff'; cx.lineWidth = 2.5 * iz; cx.beginPath(); cx.arc(p.x, p.y, r * 2.1, 0, 6.29); cx.stroke(); }
-    if (p.k !== 'camp' || cam.z > 1.1) { cx.font = `700 ${fs}px system-ui,sans-serif`; cx.lineWidth = 3 * iz; cx.strokeStyle = '#fffd'; const lb = p.k === 'camp' ? 'Lv' + p.lv : p.name; cx.strokeText(lb, p.x, p.y - r - 3 * iz); cx.fillStyle = '#1c2228'; cx.fillText(lb, p.x, p.y - r - 3 * iz);
-      if (cam.z > 0.9) { cx.font = `${fs * .85}px system-ui,sans-serif`; const g = p.o === G.me && p.k === 'cap' && p === home() ? G.troops : p.g; cx.strokeText(fmt(g), p.x, p.y + r + fs); cx.fillStyle = '#3a4046'; cx.fillText(fmt(g), p.x, p.y + r + fs); } } });
-  // 部隊
+  cx.textAlign = 'center';
+  G.P.concat(G.camps).forEach(p => { const mine = p === h, r = (p.k === 'city' ? (mine ? 9 : 7) : p.k === 'camp' ? 5 : 6) * iz * Math.min(1.6, Math.max(1, cam.z * .8)); cx.fillStyle = colOf(p.o); cx.strokeStyle = p === sel ? '#ffd34d' : mine ? '#ffe9a8' : '#fff'; cx.lineWidth = (p === sel ? 3 : mine ? 2.5 : 1.5) * iz;
+    cx.beginPath(); if (p.k === 'camp') { cx.moveTo(p.x, p.y - r); cx.lineTo(p.x + r, p.y + r); cx.lineTo(p.x - r, p.y + r); cx.closePath(); } else if (p.k === 'city') cx.rect(p.x - r, p.y - r, r * 2, r * 2); else cx.arc(p.x, p.y, r, 0, 6.29); cx.fill(); cx.stroke();
+    if (p.k === 'town') { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(p.x, p.y, r * .35, 0, 6.29); cx.fill(); }
+    if (mine && G.shield > 0) { cx.strokeStyle = '#7fd0ff'; cx.lineWidth = 2.5 * iz; cx.beginPath(); cx.arc(p.x, p.y, r * 2.1, 0, 6.29); cx.stroke(); }
+    if (p.k !== 'camp' || cam.z > 1.1) { cx.font = `700 ${fs}px system-ui,sans-serif`; cx.lineWidth = 3 * iz; cx.strokeStyle = '#fffd'; const lb = p.k === 'camp' ? 'Lv' + p.lv : mine ? '你的城' : p.name; cx.strokeText(lb, p.x, p.y - r - 3 * iz); cx.fillStyle = '#1c2228'; cx.fillText(lb, p.x, p.y - r - 3 * iz);
+      if (cam.z > 0.9) { cx.font = `${fs * .85}px system-ui,sans-serif`; const g = mine ? T() : p.g; cx.strokeText(fmt(g), p.x, p.y + r + fs); cx.fillStyle = '#3a4046'; cx.fillText(fmt(g), p.x, p.y + r + fs); } } });
   G.M.forEach(m => { const r = 5.5 * iz * Math.min(1.5, Math.max(1, cam.z * .8)); cx.fillStyle = colOf(m.o); cx.strokeStyle = m === sel ? '#ffd34d' : '#fff'; cx.lineWidth = (m === sel ? 3 : 1.5) * iz; cx.beginPath(); cx.moveTo(m.x, m.y - r * 1.4); cx.lineTo(m.x + r, m.y); cx.lineTo(m.x, m.y + r * 1.4); cx.lineTo(m.x - r, m.y); cx.closePath(); cx.fill(); cx.stroke();
-    cx.font = `700 ${fs * .9}px system-ui,sans-serif`; cx.lineWidth = 3 * iz; cx.strokeStyle = '#fffd'; const lb = (m.st === 'fight' || m.st === 'duel' ? '⚔ ' : m.st === 'hold' ? '駐 ' : '') + fmt(m.n); cx.strokeText(lb, m.x, m.y - r * 1.4 - 3 * iz); cx.fillStyle = m.st === 'fight' || m.st === 'duel' ? '#b3362a' : '#1c2228'; cx.fillText(lb, m.x, m.y - r * 1.4 - 3 * iz); });
+    const fi = m.st === 'fight' || m.st === 'duel'; cx.font = `700 ${fs * .9}px system-ui,sans-serif`; cx.lineWidth = 3 * iz; cx.strokeStyle = '#fffd'; const lb = (fi ? '⚔ ' : m.st === 'hold' ? '駐 ' : '') + fmt(m.n); cx.strokeText(lb, m.x, m.y - r * 1.4 - 3 * iz); cx.fillStyle = fi ? '#b3362a' : '#1c2228'; cx.fillText(lb, m.x, m.y - r * 1.4 - 3 * iz); });
   if (sel && sel.k === 'pt') { cx.strokeStyle = '#ffd34d'; cx.lineWidth = 3 * iz; cx.beginPath(); cx.arc(sel.x, sel.y, 7 * iz, 0, 6.29); cx.stroke(); }
   floats.forEach(f => { cx.globalAlpha = Math.min(1, f.t); cx.font = `800 ${fs * 1.05}px system-ui,sans-serif`; cx.lineWidth = 3 * iz; cx.strokeStyle = '#fff'; cx.strokeText(f.s, f.x, f.y); cx.fillStyle = f.c; cx.fillText(f.s, f.x, f.y); cx.globalAlpha = 1; });
 }
@@ -111,131 +139,160 @@ function draw() {
 function say(s) { const e = document.createElement('span'); e.textContent = s; $('log').appendChild(e); while ($('log').children.length > 3) $('log').firstChild.remove(); setTimeout(() => e.remove(), 5200); }
 function fl(x, y, s, c) { floats.push({ x, y, s, c: c || '#b3362a', t: 1.6 }); }
 function popup(t, p) { $('mT').textContent = t; $('mP').innerHTML = p; $('msg').style.display = 'flex'; }
-function send(cmIdx, n, tg) { const h = home(), c = G.cms[cmIdx]; n = Math.min(n, G.troops, marchCap(c)); if (n < 1 || c.out || G.M.filter(m => m.o === G.me).length >= marchMax()) return false;
-  G.troops -= n; c.out = true; G.M.push({ o: G.me, cm: cmIdx, n, n0: n, lost: 0, x: h.x, y: h.y, tg, st: 'go', sk: SKILL_CD }); return true; }
+function addXp(i, x) { const c = G.cms[i]; c.xp += x * (1 + B('xp')); while (c.xp >= 60 * c.lv) { c.xp -= 60 * c.lv; c.lv++; say(cm(i).n + '升到 ' + c.lv + ' 級'); } }
+const HERE = m => ({ k: 'pt', name: '原地', x: m.x, y: m.y });
+// 從城裡挑兵：ty=-1 全部，否則只挑那一種；高等級先上；最多 cap 人
+function pickUnits(ty, pct, cap) { const u = Array(20).fill(0); let left = cap; for (let r = 4; r >= 0 && left > 0; r--) for (let t = 0; t < 4 && left > 0; t++) { if (ty >= 0 && t !== ty) continue; const k = t * 5 + r, n = Math.min(left, Math.floor(G.U[k] * pct)); u[k] = n; left -= n; } return u; }
+function send(i, u, tg) { const c = G.cms[i], h = home(), n = sum(u, 1); if (heads(u) < 1 || c.out || G.M.filter(m => m.o === G.me).length >= marchMax()) return false;
+  u.forEach((x, k) => { G.U[k] -= x; }); c.out = true; G.M.push({ o: G.me, cm: i, u0: u, n, n0: n, x: h.x, y: h.y, tg, st: 'go', sk: SKILL_CD }); return true; }
 function recall(m) { if (m.o !== G.me || m.st === 'back' || m.st === 'duel') return; m.st = 'back'; m.tg = home(); }
-const tn = t => t.name || (natOf(t.o).n + '的部隊');
-let pickFor = null;
-function tgAlive(t) { return t.k === 'camp' ? G.camps.includes(t) : t.st ? G.M.includes(t) : true; }
-function defOf(t) { return t.o === G.me && t === home() ? G.troops : t.g; }
-function setDef(t, v) { if (t.o === G.me && t === home()) G.troops = Math.max(0, v); else t.g = Math.max(0, v); }
-function cmLv(m) { return m.o === G.me ? G.cms[m.cm].lv : 3 + Math.floor(G.t / 240); }
+function tgAlive(t) { return t.k === 'camp' ? G.camps.includes(t) : t.st ? G.M.includes(t) : t.k === 'pt' ? true : G.P.includes(t); }
+const isHome = t => t === home();
+function defOf(t) { return isHome(t) ? T() : t.g; }
+function setDef(t, v) { v = Math.max(0, v); if (isHome(t)) { const s = T(), f = s > 0 ? v / s : 0; G.U.forEach((n, k) => { G.hl[k] += n * (1 - f); G.U[k] = n * f; }); } else t.g = v; }
+function intoHosp(u, frac) { let room = Math.max(0, hospCap() - heads(G.W)), inn = 0, dead = 0; u.forEach((n, k) => { const w = Math.round(n * frac), a = Math.min(w, room); G.W[k] += a; room -= a; inn += a; dead += w - a; }); return [inn, dead]; }
+const aiLv = () => 3 + Math.floor(G.t / 240);
+function atkMulOf(m, t) { if (m.o !== G.me) return 1 + .04 * aiLv(); const g = cm(m.cm), city = !t.st && t.k !== 'camp' && t.k !== 'pt'; return (1 + .04 * g.lv) * (1 + B('atk')) * (g.ty === 'a' ? 1.1 : 1) * (g.ty === 's' && city ? 1.15 : 1) * compMul(m.u0, t.ty, city, g.ty); }
 function step(dt) {
-  G.t += dt; G.food += (3 + 2 * G.farm + 1.5 * G.P.filter(p => p.o === G.me && p !== home()).length) * dt;
-  if (G.shield > 0) G.shield -= dt; if (G.shieldCd > 0) G.shieldCd -= dt; if (G.burn > 0) G.burn -= dt;
-  if (G.train > 0) { G.trainT -= dt; if (G.trainT <= 0) { G.troops += 100 * G.bar; G.train--; G.trainT = G.train > 0 ? 10 : 0; } }
-  G.P.forEach(p => { if (p.o === G.me) { if (p !== home() && p.g < 300) p.g += 1.5 * dt; return; }
-    const cap = p.k === 'cap' ? 2500 + 600 * G.P.filter(q => q.o === p.o).length + G.t * .8 : 700 + G.t * .4; if (p.g < cap) p.g += (p.k === 'cap' ? 5 : 0.8) * dt;
-    if (p.k === 'cap' && p.o !== 'n') { p.t -= dt; if (p.t <= 0) { p.t = rnd(45, 85); aiSend(p); } } });
+  G.t += dt; G.food += (3 + 2 * G.farm + 1.5 * G.P.filter(p => p.k === 'town' && p.o === G.me).length) * (1 + B('food')) * dt;
+  ['shield', 'shieldCd', 'burn', 'moveCd'].forEach(k => { if (G[k] > 0) G[k] -= dt; });
+  G.q.forEach((q, i) => { if (!q) return; q.t -= dt; if (q.t <= 0) { G.U[i * 5 + q.r] += q.n; say(fmt(q.n) + ' 名' + uName(i, q.r) + '練好了'); G.q[i] = null; } });
+  const want = mc().g.filter((g, i) => G.th >= 1 + 2 * i).length; while (G.cms.length < want) { G.cms.push({ gi: G.cms.length, lv: 1, xp: 0 }); say('名將 ' + cm(G.cms.length - 1).n + ' 來投靠你了'); }
+  const h = home();
+  G.P.forEach(p => { if (p === h) return; if (p.o === G.me) { if (p.g < 400) p.g += 1.5 * dt; return; }
+    const cap = p.k === 'city' ? 2600 + G.t * 1.2 : 800 + G.t * .4; if (p.g < cap) p.g += (p.k === 'city' ? 5 : 0.8) * dt;
+    if (p.k === 'city') { p.t -= dt; if (p.t <= 0) { p.t = rnd(50, 95); aiSend(p); } } });
   if (G.camps.length < 5 && Math.random() < dt / 20) spawnCamp();
   for (let i = G.M.length - 1; i >= 0; i--) { const m = G.M[i]; if (!m) continue; const t = m.tg;
-    if (m.st === 'go' && !tgAlive(t)) { if (m.o === G.me) { m.st = 'hold'; m.tg = { k: 'pt', name: '原地', x: m.x, y: m.y }; } else { G.M.splice(i, 1); } continue; }
+    if (m.st === 'go' && !tgAlive(t)) { if (m.o === G.me) { m.st = 'hold'; m.tg = HERE(m); } else G.M.splice(i, 1); continue; }
     if (m.st === 'duel') { if (m.o === G.me) duel(m, dt); continue; } if (m.st === 'hold') { meet(m); continue; }
-    if (m.st === 'go' || m.st === 'back') { const dx = t.x - m.x, dy = t.y - m.y, d = Math.hypot(dx, dy), s = SPEED * dt * (onLand(m.x, m.y) ? 1 : 0.6);
-      if (d <= s + 0.5) { m.x = t.x; m.y = t.y; arrive(m, i); } else { m.x += dx / d * s; m.y += dy / d * s; if (m.o === G.me) meet(m); } continue; }
+    if (m.st === 'go' || m.st === 'back') { const dx = t.x - m.x, dy = t.y - m.y, d = Math.hypot(dx, dy), mine = m.o === G.me, sea = !onLand(m.x, m.y) && !(mine && (B('sea') || cm(m.cm).ty === 'n')), s = SPEED * dt * (mine ? 1 + B('spd') : 1) * (sea ? .6 : 1);
+      if (d <= s + 0.5) { m.x = t.x; m.y = t.y; arrive(m, i); } else { m.x += dx / d * s; m.y += dy / d * s; if (mine) meet(m); } continue; }
     if (m.st === 'fight') fight(m, i, dt); }
   floats.forEach(f => { f.t -= dt; f.y -= 6 * dt; }); floats = floats.filter(f => f.t > 0);
-  if (!G.won && NAT.every(n => { const c = G.P.find(p => p.name === n.cap); return c.o === G.me; })) { G.won = true; popup('稱霸天下', '六個國家的都城都在你手上了。<br>可以繼續玩，也可以重新選一個國家。'); }
+  if (!G.won && G.P.filter(p => p.k === 'town' && p.o === G.me).length >= 10) { G.won = true; popup('稱霸一方', '你手上有十座名城了。<br>可以繼續玩，把其他的也拿下來。'); }
 }
 function meet(m) { const f = G.M.find(x => x.o !== G.me && x.st === 'go' && Math.hypot(x.x - m.x, x.y - m.y) < 9); if (f) startDuel(m, f); }
-function startDuel(a, b) { if (a.st === 'duel' || b.st === 'duel' || b.st === 'fight') return; a.prev = { st: a.st, tg: a.tg }; b.prev = { st: b.st, tg: b.tg }; a.st = b.st = 'duel'; a.foe = b; b.foe = a; a.sk = b.sk = SKILL_CD; say(G.cms[a.cm].n + '在路上截住了' + natOf(b.o).n + '的部隊'); }
-function resume(m) { const p = m.prev || { st: 'hold', tg: { k: 'pt', name: '原地', x: m.x, y: m.y } }; m.foe = m.prev = null; if (p.tg.st || !tgAlive(p.tg)) { m.st = 'hold'; m.tg = { k: 'pt', name: '原地', x: m.x, y: m.y }; } else { m.st = p.st; m.tg = p.tg; } }
-function duel(a, dt) { const b = a.foe; if (!b || !G.M.includes(b)) return resume(a); const c = G.cms[a.cm];
-  let aL = Math.max(6, b.n * RATE * (1 + .04 * cmLv(b))) * dt, bL = Math.max(6, a.n * RATE * (1 + .04 * c.lv)) * dt;
-  a.sk -= dt; if (a.sk <= 0) { a.sk = SKILL_CD; const x = a.n * .1 * (1 + .05 * c.lv); bL += x; fl(b.x, b.y - 14, c.n + '「' + c.sk + '」-' + fmt(x), '#1f6fd0'); }
-  b.sk -= dt; if (b.sk <= 0) { b.sk = SKILL_CD; const x = b.n * .1 * (1 + .05 * cmLv(b)), n = natOf(b.o); aL += x; fl(a.x, a.y + 16, n.cm + '「' + n.sk + '」-' + fmt(x)); }
-  aL = Math.min(aL, a.n); bL = Math.min(bL, b.n); a.n -= aL; a.lost += aL; b.n -= bL;
-  if (b.n < 1) { G.M.splice(G.M.indexOf(b), 1); a.n += Math.round(a.lost * .5); a.lost = Math.round(a.lost * .5); c.xp += 30; while (c.xp >= 60 * c.lv) { c.xp -= 60 * c.lv; c.lv++; say(c.n + '升到 ' + c.lv + ' 級'); } say(c.n + '打退了' + natOf(b.o).n + '的部隊'); if (sel === b) closeSheet(); return resume(a); }
-  if (a.n < 1) { c.out = false; const w = Math.round(a.n0 * .35), inn = Math.min(w, Math.max(0, hospCap() - G.wounded)); G.wounded += inn; say(c.n + '的部隊在野外被打散，' + fmt(inn) + ' 人重傷進醫院'); if (sel === a) closeSheet(); if (pickFor === a) pickFor = null; G.M.splice(G.M.indexOf(a), 1); resume(b); } }
-function arrive(m, i) { const t = m.tg;
-  if (t.k === 'pt') { m.st = 'hold'; return; } if (t.st) { if (m.o === G.me) startDuel(m, t); if (m.st !== 'duel') { m.st = 'hold'; m.tg = { k: 'pt', name: '原地', x: m.x, y: m.y }; } return; }
-  if (m.st === 'back') { const c = G.cms[m.cm]; c.out = false; G.troops += m.n; const w = Math.round(m.lost * .3), room = Math.max(0, hospCap() - G.wounded), inn = Math.min(w, room); G.wounded += inn; if (w - inn > 0) say('醫院滿了，' + fmt(w - inn) + ' 名重傷的兵沒救回來'); G.M.splice(i, 1); if (sel === m) closeSheet(); return; }
-  if (t.o === m.o) { if (m.o === G.me) { m.st = 'hold'; m.tg = { k: 'pt', name: t.name, x: t.x, y: t.y }; } else { t.g += m.n; G.M.splice(i, 1); } return; }
-  if (t.o === G.me && t === home() && G.shield > 0) { G.M.splice(i, 1); say('護盾擋下了' + natOf(m.o).n + '的部隊'); return; }
-  m.st = 'fight'; m.sk = SKILL_CD; m.dsk = SKILL_CD; if (t.o === G.me) say(natOf(m.o).n + '打到' + t.name + '了'); }
-function fight(m, i, dt) { const t = m.tg, dN = defOf(t), aMul = 1 + .04 * cmLv(m), isCap = t.k === 'cap', home_ = t.o === G.me && t === home();
-  const dCm = home_ ? G.cms.find(c => !c.out) : (isCap && t.o !== 'n' && t.o !== G.me ? { lv: 3 + Math.floor(G.t / 240), n: natOf(t.o).cm, sk: natOf(t.o).sk } : null);
-  const dMul = (t.k === 'camp' ? 1 : 1.25) * (dCm ? 1 + .04 * dCm.lv : 1);
-  let aL = Math.max(6, dN * RATE * dMul) * dt, dL = Math.max(6, m.n * RATE * aMul) * dt;
-  m.sk -= dt; if (m.sk <= 0) { m.sk = SKILL_CD; const b = m.n * .1 * (1 + .05 * cmLv(m)); dL += b; const nm = m.o === G.me ? G.cms[m.cm] : natOf(m.o); fl(t.x, t.y - 14, (m.o === G.me ? nm.n : nm.cm) + '「' + nm.sk + '」-' + fmt(b), m.o === G.me ? '#1f6fd0' : '#b3362a'); }
-  if (dCm) { m.dsk -= dt; if (m.dsk <= 0) { m.dsk = SKILL_CD; const b = dN * .1 * (1 + .05 * dCm.lv); aL += b; fl(m.x, m.y + 16, dCm.n + '「' + dCm.sk + '」-' + fmt(b), home_ ? '#1f6fd0' : '#b3362a'); } }
-  aL = Math.min(aL, m.n); dL = Math.min(dL, dN); m.n -= aL; m.lost += aL; setDef(t, dN - dL); if (home_) G.homeLost = (G.homeLost || 0) + dL;
-  if (defOf(t) < 1) return win(m, i, t, home_);
-  if (m.n < 1) return lose(m, i, t, home_); }
-function win(m, i, t, home_) { setDef(t, 0);
-  if (m.o === G.me) { const c = G.cms[m.cm]; m.n += Math.round(m.lost * .5); m.lost = Math.round(m.lost * .5); let xp = 0;
+function startDuel(a, b) { if (a.st === 'duel' || b.st === 'duel' || b.st === 'fight') return; a.prev = { st: a.st, tg: a.tg }; b.prev = { st: b.st, tg: b.tg }; a.st = b.st = 'duel'; a.foe = b; b.foe = a; a.sk = b.sk = SKILL_CD; say(cm(a.cm).n + '在路上截住了' + civOf(b.o).n + '的部隊'); }
+function resume(m) { const p = m.prev || { st: 'hold', tg: HERE(m) }; m.foe = m.prev = null; if (p.tg.st || !tgAlive(p.tg)) { m.st = 'hold'; m.tg = HERE(m); } else { m.st = p.st; m.tg = p.tg; } }
+function wipe(m, where) { const g = cm(m.cm); g.c.out = false; const r = intoHosp(m.u0, .35); say(g.n + '的部隊在' + where + '被打散，' + fmt(r[0]) + ' 人重傷進醫院'); if (sel === m) closeSheet(); if (pickFor === m) pickFor = null; G.M.splice(G.M.indexOf(m), 1); }
+function duel(a, dt) { const b = a.foe; if (!b || !G.M.includes(b)) return resume(a); const g = cm(a.cm), fc = civOf(b.o);
+  let aL = Math.max(6, b.n * RATE * (1 + .04 * aiLv())) * dt, bL = Math.max(6, a.n * RATE * atkMulOf(a, b)) * dt;
+  a.sk -= dt; if (a.sk <= 0) { a.sk = SKILL_CD; const x = a.n * .1 * (1 + .05 * g.lv); bL += x; fl(b.x, b.y - 14, g.n + ' -' + fmt(x), '#1f6fd0'); }
+  b.sk -= dt; if (b.sk <= 0) { b.sk = SKILL_CD; const x = b.n * .1 * (1 + .05 * aiLv()); aL += x; fl(a.x, a.y + 16, fc.g[0][0] + ' -' + fmt(x)); }
+  aL = Math.min(aL, a.n); bL = Math.min(bL, b.n); a.n -= aL; b.n -= bL;
+  if (b.n < 1) { G.M.splice(G.M.indexOf(b), 1); a.n += (a.n0 - a.n) * .5; addXp(a.cm, 30); say(g.n + '打退了' + fc.n + '的部隊'); if (sel === b) closeSheet(); return resume(a); }
+  if (a.n < 1) { wipe(a, '野外'); resume(b); } }
+function arrive(m, i) { const t = m.tg, mine = m.o === G.me;
+  if (t.k === 'pt') { m.st = 'hold'; return; } if (t.st) { if (mine) startDuel(m, t); if (m.st !== 'duel') { m.st = 'hold'; m.tg = HERE(m); } return; }
+  if (m.st === 'back') { if (!mine) { t.g += m.n; G.M.splice(i, 1); return; } const g = cm(m.cm), f = m.n / m.n0; g.c.out = false; m.u0.forEach((n, k) => { G.U[k] += Math.round(n * f); }); const r = intoHosp(m.u0, (1 - f) * .6); if (r[1] > 0 && r[0] + r[1] > 0 && heads(G.W) >= hospCap()) say('醫院滿了，有 ' + fmt(r[1]) + ' 人沒救回來'); G.M.splice(i, 1); if (sel === m) closeSheet(); if (pickFor === m) pickFor = null; return; }
+  if (t.o === m.o) { if (mine) { m.st = 'hold'; m.tg = { k: 'pt', name: t.name, x: t.x, y: t.y }; } else { t.g += m.n; G.M.splice(i, 1); } return; }
+  if (isHome(t) && G.shield > 0) { m.st = 'back'; m.tg = G.P.find(p => p.k === 'city' && p.o === m.o) || t; if (m.tg === t) G.M.splice(i, 1); say('護盾擋下了' + civOf(m.o).n + '的部隊'); return; }
+  m.st = 'fight'; m.sk = SKILL_CD; m.dsk = SKILL_CD; if (t.o === G.me) say(civOf(m.o).n + '打到' + (isHome(t) ? '你的城' : t.name) + '了'); }
+function fight(m, i, dt) { const t = m.tg, dN = defOf(t), hm = isHome(t), city = t.k !== 'camp';
+  let dMul = city ? 1.25 : 1, dG = null;
+  if (hm) { const fi = G.cms.findIndex(c => !c.out); if (fi >= 0) { dG = cm(fi); dMul *= (1 + .04 * dG.lv) * (dG.ty === 'd' ? 1.15 : 1); } dMul *= (1 + B('def')) * compMul(G.U, civOf(m.o).sp[0], false, dG && dG.ty); }
+  else if (t.o === G.me) dMul *= 1 + B('def'); else if (t.k === 'city') { dG = { n: civOf(t.o).g[0][0], lv: aiLv() }; dMul *= 1 + .04 * dG.lv; }
+  let aL = Math.max(6, dN * RATE * dMul) * dt, dL = Math.max(6, m.n * RATE * atkMulOf(m, t)) * dt;
+  m.sk -= dt; if (m.sk <= 0) { m.sk = SKILL_CD; const lv = m.o === G.me ? cm(m.cm).lv : aiLv(), b = m.n * .1 * (1 + .05 * lv); dL += b; fl(t.x, t.y - 14, (m.o === G.me ? cm(m.cm).n : civOf(m.o).g[0][0]) + ' -' + fmt(b), m.o === G.me ? '#1f6fd0' : '#b3362a'); }
+  if (dG) { m.dsk -= dt; if (m.dsk <= 0) { m.dsk = SKILL_CD; const b = dN * .1 * (1 + .05 * dG.lv); aL += b; fl(m.x, m.y + 16, dG.n + ' -' + fmt(b), hm ? '#1f6fd0' : '#b3362a'); } }
+  aL = Math.min(aL, m.n); dL = Math.min(dL, dN); m.n -= aL; setDef(t, dN - dL);
+  if (defOf(t) < 1) return win(m, i, t, hm);
+  if (m.n < 1) return lose(m, i, t, hm); }
+function win(m, i, t, hm) { setDef(t, 0);
+  if (m.o === G.me) { m.n += (m.n0 - m.n) * .5; let xp = 0;
     if (t.k === 'camp') { const f = 400 * t.lv; G.food += f; xp = 20 * t.lv; G.camps.splice(G.camps.indexOf(t), 1); say('打下' + t.name + '，得到 ' + f + ' 糧'); }
-    else { const was = t.o; t.o = G.me; t.g = 150; xp = t.k === 'cap' ? 120 : 45; say('佔領了' + t.name);
-      if (t.k === 'cap' && was !== 'n') { const n = natOf(was); if (!G.cms.some(c => c.id === was)) { G.cms.push({ id: was, n: n.cm, sk: n.sk, lv: 2, xp: 0 }); say(n.cm + '願意為你效力'); } G.P.forEach(p => { if (p.o === was) p.o = 'n'; }); G.M.forEach(x => { if (x.o === G.me && x.st === 'duel' && x.foe && x.foe.o === was) resume(x); }); G.M = G.M.filter(x => x.o !== was); G.dead.push(was); i = G.M.indexOf(m); } }
-    c.xp += xp; while (c.xp >= 60 * c.lv) { c.xp -= 60 * c.lv; c.lv++; say(c.n + '升到 ' + c.lv + ' 級'); } m.st = 'hold'; m.tg = { k: 'pt', name: t.name, x: t.x, y: t.y }; if (sel === t) closeSheet(); return; }
-  // 電腦打贏
-  if (home_) { const lost = G.homeLost || 0; G.homeLost = 0; const room = Math.max(0, hospCap() - G.wounded), inn = Math.min(Math.round(lost * .45), room), dead = Math.round(lost) - inn; G.wounded += inn; const f = Math.round(G.food * .25); G.food -= f; G.burn = 60;
-    popup('主城被打穿了', natOf(m.o).n + '攻破了你的城。<br>搶走 ' + fmt(f) + ' 糧。<br>重傷進醫院 ' + fmt(inn) + '，陣亡 ' + fmt(dead) + '。<br><br>城不會被拿走。醫院升級可以多救一些人；兵少的時候記得開護盾。'); t.g = 0; G.M.splice(i, 1); return; }
-  const was = t.o; t.o = m.o; t.g = Math.round(m.n * .6); if (was === G.me) say(t.name + '被' + natOf(m.o).n + '搶走了'); G.M.splice(i, 1); }
-function lose(m, i, t, home_) { if (m.o === G.me) { if (pickFor === m) pickFor = null; const c = G.cms[m.cm]; c.out = false; const w = Math.round(m.n0 * .35), room = Math.max(0, hospCap() - G.wounded), inn = Math.min(w, room); G.wounded += inn; say(c.n + '的部隊在' + t.name + '全軍覆沒，' + fmt(inn) + ' 人重傷進醫院'); if (sel === m) closeSheet(); }
-  else if (home_) { const lost = G.homeLost || 0; G.homeLost = 0; const back = Math.round(lost * .5), w = Math.min(Math.round(lost * .3), Math.max(0, hospCap() - G.wounded)); G.troops += back; G.wounded += w; say('守住了。' + natOf(m.o).n + '的部隊被打退'); }
+    else if (t.k === 'town') { t.o = G.me; t.g = 150; xp = 45; say('佔領了名城' + t.name); }
+    else { const f = 1500 + Math.round(G.t * 2); G.food += f; xp = 100; say('攻破' + t.name + '，搶到 ' + fmt(f) + ' 糧。他們遷城逃走了'); const p = spot(55); if (p) { t.x = p.x; t.y = p.y; } t.g = 500; t.t = rnd(120, 200); G.M.forEach(x => { if (x.o === t.o && x.st === 'duel' && x.foe) resume(x.foe); }); G.M = G.M.filter(x => x.o !== t.o); }
+    addXp(m.cm, xp); m.st = 'hold'; m.tg = HERE(m); if (sel === t) closeSheet(); return; }
+  if (hm) { const lost = G.hl.slice(); G.hl.fill(0); const r = intoHosp(lost, .45), all = heads(lost), f = Math.round(G.food * .25); G.food -= f; G.burn = 60;
+    popup('主城被打穿了', civOf(m.o).n + '攻破了你的城。<br>搶走 ' + fmt(f) + ' 糧。<br>重傷進醫院 ' + fmt(r[0]) + ' 人，陣亡 ' + fmt(all - r[0]) + ' 人。<br><br>城不會被拿走。醫院升級可以多救一些人；下線前把兵派出去或開護盾。'); }
+  else if (t.k === 'town') { const was = t.o; t.o = m.o; t.g = Math.round(m.n * .5); m.n *= .5; if (was === G.me) say('名城' + t.name + '被' + civOf(m.o).n + '搶走了'); } else t.g = 300;
+  const hc = G.P.find(p => p.k === 'city' && p.o === m.o); if (hc) { m.st = 'back'; m.tg = hc; } else G.M.splice(i, 1); }
+function lose(m, i, t, hm) { if (m.o === G.me) return wipe(m, isHome(t) ? '城下' : t.name);
+  if (hm) { const lost = G.hl.slice(); G.hl.fill(0); lost.forEach((n, k) => { G.U[k] += Math.round(n * .5); }); intoHosp(lost, .3); say('守住了。' + civOf(m.o).n + '的部隊被打退'); }
   G.M.splice(i, 1); }
-function aiSend(p) { if (p.g < 1200) return; const prot = G.t < 180; let best = null, bd = 1e9;
-  G.P.forEach(q => { if (q.o === p.o) return; if (q.o === G.me && (prot || (q === home() && G.shield > 0))) return; const d = Math.hypot(q.x - p.x, q.y - p.y) * (q.o === 'n' ? 1 : q.o === G.me ? 1.15 : 1.5) * (0.8 + Math.random() * .5); if (d < bd) { bd = d; best = q; } });
-  if (!best) return; const n = Math.round(p.g * rnd(.4, .6)); p.g -= n; G.M.push({ o: p.o, n, n0: n, lost: 0, x: p.x, y: p.y, tg: best, st: 'go', sk: SKILL_CD });
-  if (best.o === G.me) say(natOf(p.o).n + '派了 ' + fmt(n) + ' 人往' + best.name + '來了'); }
+function aiSend(p) { if (p.g < 1200) return; const prot = G.t < 180, h = home(); let best = null, bd = 1e9;
+  G.P.forEach(q => { if (q === p || q.o === p.o) return; if (q.o === G.me && (prot || (q === h && G.shield > 0))) return; const d = Math.hypot(q.x - p.x, q.y - p.y) * (q.k === 'town' && q.o === 'n' ? 1 : q.o === G.me ? 1.1 : 1.6) * (0.8 + Math.random() * .5); if (d < bd) { bd = d; best = q; } });
+  if (!best) return; const n = Math.round(p.g * rnd(.4, .6)); p.g -= n; G.M.push({ o: p.o, n, n0: n, ty: p.ty, x: p.x, y: p.y, tg: best, st: 'go', sk: SKILL_CD });
+  if (best.o === G.me) say(civOf(p.o).n + '派了 ' + fmt(n) + ' 戰力往' + (best === h ? '你的城' : best.name) + '來了'); }
 // ---- 介面 ----
 function hud() { if (!G) return; const mine = G.M.filter(m => m.o === G.me).length;
-  $('top').innerHTML = `<b>糧 ${fmt(G.food)}</b><b>城內兵 ${fmt(G.troops)}</b><b>醫院 ${fmt(G.wounded)}/${hospCap()}</b><b>出征 ${mine}/${marchMax()}</b><b>城 ${G.P.filter(p => p.o === G.me).length}</b>` + (G.shield > 0 ? `<b>護盾 ${Math.ceil(G.shield)} 秒</b>` : '') + (G.t < 180 ? `<b>新手保護 ${Math.ceil(180 - G.t)} 秒</b>` : '') + (pickFor ? '<b style="background:#b9882a">點地圖選要去的地方</b>' : ''); }
+  $('top').innerHTML = `<b>${ERA[era()]}</b><b>糧 ${fmt(G.food)}</b><b>城內戰力 ${fmt(T())}</b><b>醫院 ${fmt(heads(G.W))}/${hospCap()}</b><b>出征 ${mine}/${marchMax()}</b><b>名城 ${G.P.filter(p => p.k === 'town' && p.o === G.me).length}</b>` + (G.shield > 0 ? `<b>護盾 ${Math.ceil(G.shield)} 秒</b>` : '') + (G.t < 180 ? `<b>新手保護 ${Math.ceil(180 - G.t)} 秒</b>` : '') + (pickFor ? '<b style="background:#b9882a">點地圖選要去的地方</b>' : ''); }
 function openSheet(h) { $('sheet').innerHTML = '<button class="x" id="sx">×</button>' + h; $('sheet').style.display = 'block'; sheetOpen = true; $('bot').style.display = 'none'; $('log').style.display = 'none'; $('sx').onclick = closeSheet; }
-function closeSheet() { $('sheet').style.display = 'none'; sheetOpen = false; sel = null; cityOpen = false; $('bot').style.display = 'flex'; $('log').style.display = 'flex'; }
-let cityOpen = false, pick = { cm: 0, pct: 1 };
-function cityPanel() { cityOpen = true; sel = null; const up = (k, nm, eff, lim) => { const l = G[k], c = cost(l), cap = k === 'th' ? l >= 10 : l >= G.th; return `<div class="row"><div>${nm} Lv${l}<small>${eff}</small></div><button data-up="${k}" ${cap || G.food < c ? 'disabled' : ''}>${cap ? (k === 'th' ? '滿級' : '先升市政廳') : '升級 ' + fmt(c) + ' 糧'}</button></div>`; };
-  const tc = 200 * G.bar, hc = Math.ceil(G.wounded * .5), sc = 1500;
-  openSheet(`<h3>${home().name}</h3><p>${natOf(G.me).n}的都城。${G.burn > 0 ? '剛被攻破，城裡還在冒煙。' : ''}</p>
-  ${up('th', '市政廳', '決定其他建築的上限、能派幾支部隊、一支能帶多少兵')}${up('farm', '農田', '每秒 ' + (3 + 2 * G.farm) + ' 糧')}${up('bar', '兵營', '一批練 ' + 100 * G.bar + ' 人')}${up('hosp', '醫院', '裝得下 ' + hospCap() + ' 名重傷。裝不下的會死')}
-  <div class="row"><div>練兵<small>${G.train > 0 ? '排隊中 ' + G.train + ' 批，下一批 ' + Math.ceil(G.trainT) + ' 秒' : '一批 10 秒，最多排 5 批'}</small></div><button data-act="train" ${G.food < tc || G.train >= 5 ? 'disabled' : ''}>練一批 ${tc} 糧</button></div>
-  <div class="row"><div>治療<small>醫院裡有 ${fmt(G.wounded)} 人</small></div><button data-act="heal" ${G.wounded < 1 || G.food < hc ? 'disabled' : ''}>全部治好 ${fmt(hc)} 糧</button></div>
-  <div class="row"><div>護盾<small>${G.shield > 0 ? '還有 ' + Math.ceil(G.shield) + ' 秒' : G.shieldCd > 0 ? '冷卻 ' + Math.ceil(G.shieldCd) + ' 秒' : '120 秒內別人打不了你的主城'}</small></div><button data-act="shield" ${G.shield > 0 || G.shieldCd > 0 || G.food < sc ? 'disabled' : ''}>開盾 ${sc} 糧</button></div>
-  <div class="row"><div>統帥<small>${G.cms.map(c => c.n + ' Lv' + c.lv + (c.out ? '（出征中）' : '')).join('、')}</small></div></div>`); }
-function targetPanel(t) { sel = t; cityOpen = false; const isM = !!t.st, isP = t.k === 'pt', mine = t.o === G.me, free = G.cms.map((c, i) => [c, i]).filter(a => !a[0].out), full = G.M.filter(m => m.o === G.me).length >= marchMax();
-  if (!free.some(a => a[1] === pick.cm)) pick.cm = free.length ? free[0][1] : 0; const c = G.cms[pick.cm], n = free.length ? Math.floor(Math.min(G.troops, marchCap(c)) * pick.pct) : 0;
-  const who = isM ? '行軍中的部隊' : isP ? (onLand(t.x, t.y) ? '空地' : '海上') : t.k === 'camp' ? '野蠻人' : t.o === 'n' ? '中立城' : mine ? '你的城' : natOf(t.o).n + (t.k === 'cap' ? '的都城' : '的城');
-  let h = isP ? `<h3>${t.name}</h3><p>${who}。部隊到了會停在這裡，之後可以再叫它去別的地方。路上遇到別國的部隊會打起來。</p>` : isM ? `<h3>${tn(t)}</h3><p>${fmt(t.n)} 人，正前往${tn(t.tg)}。派兵去追，追上就開打。</p>` : `<h3>${t.name}</h3><p>${who}，守軍 ${fmt(t.g)}。${t.k === 'cap' && !mine && t.o !== 'n' ? '有統帥' + natOf(t.o).cm + '坐鎮。' : ''}${t.k !== 'camp' && !mine ? '守城的一方有加成。' : ''}</p>`;
-  if (mine) h += '<p>這座城每秒給你 1.5 糧。守軍會慢慢補到 300。</p>';
-  if (mine && t === home()) {} else if (!free.length) h += '<p>統帥都出征了。</p>'; else if (full) h += '<p>出征的部隊已經到上限，升市政廳可以多派。</p>'; else if (G.troops < 1) h += '<p>城裡沒有兵，先去主城練兵。</p>';
-  else h += `<p>派誰去</p><div class="seg">${free.map(a => `<button class="g ${a[1] === pick.cm ? 'on' : ''}" data-cm="${a[1]}">${a[0].n}<br><small>Lv${a[0].lv}</small></button>`).join('')}</div><p>帶多少兵（這位統帥最多帶 ${marchCap(c)}）</p><div class="seg">${[.25, .5, 1].map(p => `<button class="g ${p === pick.pct ? 'on' : ''}" data-pct="${p}">${p * 100}%</button>`).join('')}</div><button data-act="go" style="width:100%">${isP || mine ? '派 ' + fmt(n) + ' 人過去' : '出征 ' + fmt(n) + ' 人'}</button>`;
-  openSheet(h); }
-function marchPanel(m) { if (m.o !== G.me) return targetPanel(m); sel = m; cityOpen = false; const d = m.st === 'duel'; openSheet(`<h3>${G.cms[m.cm].n}的部隊</h3><p>${fmt(m.n)} 人，${d ? '正在跟' + natOf(m.foe.o).n + '的部隊交戰' : m.st === 'fight' ? '正在攻打' + tn(m.tg) : m.st === 'back' ? '正在回' + tn(m.tg) : m.st === 'hold' ? '駐紮在' + tn(m.tg) : '正前往' + tn(m.tg)}。</p>${d ? '<p>交戰中不能下指令。</p>' : '<button data-act="move" style="width:100%;margin-bottom:8px">去別的地方</button>' + (m.st !== 'back' ? '<button class="g" data-act="recall" style="width:100%">回主城</button>' : '')}`); }
-$('sheet').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'sx') return; const d = b.dataset;
-  if (d.up) { const c = cost(G[d.up]); if (G.food >= c) { G.food -= c; G[d.up]++; } cityPanel(); }
-  else if (d.act === 'train') { G.food -= 200 * G.bar; if (G.train === 0) G.trainT = 10; G.train++; cityPanel(); }
-  else if (d.act === 'heal') { G.food -= Math.ceil(G.wounded * .5); G.troops += G.wounded; G.wounded = 0; cityPanel(); }
+function closeSheet() { $('sheet').style.display = 'none'; sheetOpen = false; sel = null; panel = ''; $('bot').style.display = 'flex'; $('log').style.display = 'flex'; }
+const lvOf = k => k[0] === 'b' ? G.b[+k[1]] : G[k], lvUp = k => { if (k[0] === 'b') G.b[+k[1]]++; else G[k]++; };
+function cityPanel() { panel = 'city'; sel = null; const c = mc(), e = era();
+  const up = (k, nm, eff) => { const l = lvOf(k), cs = cost(l), cap = k === 'th' ? l >= 10 : l >= G.th; return `<div class="row"><div>${nm} Lv${l}<small>${eff}</small></div><button data-up="${k}" ${cap || G.food < cs ? 'disabled' : ''}>${cap ? (k === 'th' ? '滿級' : '先升市政廳') : '升級 ' + fmt(cs) + ' 糧'}</button></div>`; };
+  const hc = Math.ceil(sum(G.W, 1) * .5 * (1 + B('heal'))), nx = e < 4 ? `市政廳 ${ERA_TH[e + 1]} 級進入${ERA[e + 1]}，解鎖 ${ROM[e + 1]} 級兵` : '已經是最後一個時代';
+  openSheet(`<h3>${c.n}的城</h3><p>${ERA[e]}。${nx}。${G.burn > 0 ? '剛被攻破，城裡還在冒煙。' : ''}</p><p>${c.tr.join('；')}</p>
+  ${up('th', '市政廳', '決定時代、其他建築的上限、能派幾支部隊、一支能帶多少人')}${up('farm', '農田', '每秒 ' + ((3 + 2 * G.farm) * (1 + B('food'))).toFixed(1) + ' 糧')}${up('hosp', '醫院', '裝得下 ' + hospCap() + ' 名重傷。裝不下的會死')}
+  ${BN.map((n, i) => up('b' + i, n, '練' + TYN[i] + '，一批最多 ' + 100 * G.b[i] + ' 人')).join('')}
+  <div class="row"><div>治療<small>醫院裡有 ${fmt(heads(G.W))} 人</small></div><button data-act="heal" ${heads(G.W) < 1 || G.food < hc ? 'disabled' : ''}>全部治好 ${fmt(hc)} 糧</button></div>
+  <div class="row"><div>護盾<small>${G.shield > 0 ? '還有 ' + Math.ceil(G.shield) + ' 秒' : G.shieldCd > 0 ? '冷卻 ' + Math.ceil(G.shieldCd) + ' 秒' : '120 秒內別人打不了你的城'}</small></div><button data-act="shield" ${G.shield > 0 || G.shieldCd > 0 || G.food < 1500 ? 'disabled' : ''}>開盾 1500 糧</button></div>
+  <div class="row"><div>名將<small>${G.cms.map((x, i) => { const g = cm(i); return g.n + ' Lv' + g.lv + '（' + GT[g.ty][0] + '：' + GT[g.ty][1] + '）' + (x.out ? ' 出征中' : ''); }).join('<br>')}${G.cms.length < c.g.length ? '<br>下一位在市政廳 ' + (1 + 2 * G.cms.length) + ' 級來投靠' : ''}</small></div></div>`); }
+function trainPanel() { panel = 'train'; sel = null; const t = tr.ty, e = era(), c = mc(); if (tr.tier > e) tr.tier = e; const r = tr.tier, q = G.q[t], n = 100 * G.b[t], cs = Math.round(n * CT[r] * (1 + B('cost'))), sec = Math.round(n * TT[r]), isSp = t === c.sp[0] && r >= 1;
+  openSheet(`<h3>練兵</h3><div class="tabs">${TYN.map((x, i) => `<button class="g ${i === t ? 'on' : ''}" data-ty="${i}">${x}${G.q[i] ? ' ⏳' : ''}</button>`).join('')}</div>
+  <div class="tiers">${ROM.map((x, i) => `<button class="g ${i === r ? 'on' : ''}" data-tier="${i}" ${i > e ? 'disabled' : ''}>${x}<small>${i > e ? ERA[i] : fmt(G.U[t * 5 + i])}</small></button>`).join('')}</div>
+  <div class="card"><b>${uName(t, r)}</b>${isSp ? ' <span style="color:var(--gold);font-weight:700">' + c.n + '特色兵 +10%</span>' : ''}<p>${isSp ? c.spd : UD[t][r]}</p><p>${TYN[t]} ${ROM[r]} 級，每人戰力 ${PW[r]}。${t === 3 ? '打城 +50%，野戰只有一半。' : TYN[t] + '剋' + TYN[BEAT[t]] + '，怕' + TYN[[1, 2, 0][t]] + '。'}</p></div>
+  ${q ? `<div class="row"><div>正在練 ${fmt(q.n)} 名${uName(t, q.r)}<small>還要 ${Math.ceil(q.t)} 秒</small></div></div>` : `<div class="row"><div>練 ${n} 人<small>${fmt(cs)} 糧，${sec} 秒。${BN[t]}升級可以一批練更多</small></div><button data-act="train" ${G.food < cs ? 'disabled' : ''}>開始</button></div>`}
+  <p>四個兵營各自排隊，可以同時練。現在城裡：${TYN.map((x, i) => x + ' ' + fmt(G.U.slice(i * 5, i * 5 + 5).reduce((a, b) => a + b, 0))).join('、')}。</p>`); }
+function targetPanel(t) { sel = t; panel = 'target'; const isM = !!t.st, isP = t.k === 'pt', mine = t.o === G.me, h = home(), free = G.cms.map((c, i) => i).filter(i => !G.cms[i].out), full = G.M.filter(m => m.o === G.me).length >= marchMax();
+  if (!free.includes(pick.cm)) pick.cm = free.length ? free[0] : 0; const u = free.length ? pickUnits(pick.ty, pick.pct, marchCap(pick.cm)) : Array(20).fill(0), hn = heads(u), city = !isM && !isP && t.k !== 'camp';
+  const who = isM ? '行軍中的部隊' : isP ? (onLand(t.x, t.y) ? '空地' : '海上') : t.k === 'camp' ? '野蠻人' : t.k === 'town' ? (t.o === 'n' ? '中立的名城' : mine ? '你的名城' : civOf(t.o).n + '佔著的名城') : civOf(t.o).n + '的主城';
+  const foe = isP || mine ? '' : `以${TYN[t.ty]}為主，用${TYN[[1, 2, 0][t.ty]]}打比較有利。${city ? '守城的一方有加成，帶攻城器械打城 +50%。' : ''}`;
+  let hh = isP ? `<h3>${t.name}</h3><p>${who}。部隊到了會停在這裡。路上遇到別人的部隊會打起來。</p>` : isM ? `<h3>${tn(t)}</h3><p>戰力 ${fmt(t.n)}，正前往${tn(t.tg) === h.name ? '你的城' : tn(t.tg)}。${foe}</p>` : `<h3>${t.name}</h3><p>${who}，守軍戰力 ${fmt(t.g)}。${foe}</p>`;
+  if (mine && t.k === 'town') hh += '<p>這座名城每秒給你 1.5 糧。守軍會慢慢補到 400。</p>';
+  if (!free.length) hh += '<p>名將都出征了。</p>'; else if (full) hh += '<p>出征的部隊已經到上限，升市政廳可以多派。</p>'; else if (heads(G.U) < 1) hh += '<p>城裡沒有兵，先去練兵。</p>';
+  else hh += `<p>派誰去</p><div class="seg">${free.map(i => { const g = cm(i); return `<button class="g ${i === pick.cm ? 'on' : ''}" data-cm="${i}">${g.n}<br><small>Lv${g.lv} ${GT[g.ty][0]}</small></button>`; }).join('')}</div>
+  <p>帶哪種兵</p><div class="seg">${['全部'].concat(TYN).map((x, i) => `<button class="g ${i - 1 === pick.ty ? 'on' : ''}" data-pty="${i - 1}">${x}</button>`).join('')}</div>
+  <p>帶多少（${cm(pick.cm).n}最多帶 ${marchCap(pick.cm)} 人）</p><div class="seg">${[.25, .5, 1].map(p => `<button class="g ${p === pick.pct ? 'on' : ''}" data-pct="${p}">${p * 100}%</button>`).join('')}</div>
+  <button data-act="go" style="width:100%" ${hn < 1 ? 'disabled' : ''}>${isP || mine ? '派' : '出征'} ${fmt(hn)} 人（戰力 ${fmt(sum(u, 1))}）</button>`;
+  if (isP && onLand(t.x, t.y)) { const out = G.M.some(m => m.o === G.me), near = G.P.concat(G.camps).some(p => p !== h && Math.hypot(p.x - t.x, p.y - t.y) < 25); hh += `<div class="row"><div>遷城<small>${out ? '部隊都回城才能遷' : near ? '離別的城太近' : G.moveCd > 0 ? '冷卻 ' + Math.ceil(G.moveCd) + ' 秒' : '把你的城整座搬到這裡'}</small></div><button class="g" data-act="move_city" ${out || near || G.moveCd > 0 || G.food < 2000 ? 'disabled' : ''}>遷城 2000 糧</button></div>`; }
+  openSheet(hh); }
+function marchPanel(m) { if (m.o !== G.me) return targetPanel(m); sel = m; panel = 'march'; const d = m.st === 'duel', g = cm(m.cm), f = m.n / m.n0, parts = [0, 1, 2, 3].map(t => [TYN[t], m.u0.slice(t * 5, t * 5 + 5).reduce((a, b) => a + b, 0) * f]).filter(a => a[1] >= 1).map(a => a[0] + ' ' + fmt(a[1])).join('、');
+  openSheet(`<h3>${g.n}的部隊</h3><p>戰力 ${fmt(m.n)}（${parts}），${d ? '正在跟' + civOf(m.foe.o).n + '的部隊交戰' : m.st === 'fight' ? '正在攻打' + tn(m.tg) : m.st === 'back' ? '正在回城' : m.st === 'hold' ? '駐紮在' + tn(m.tg) : '正前往' + tn(m.tg)}。</p>${d ? '<p>交戰中不能下指令。</p>' : '<button data-act="move" style="width:100%;margin-bottom:8px">去別的地方</button>' + (m.st !== 'back' ? '<button class="g" data-act="recall" style="width:100%">回主城</button>' : '')}`); }
+$('sheet').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'sx' || b.disabled) return; const d = b.dataset;
+  if (d.up) { const c = cost(lvOf(d.up)); if (G.food >= c) { G.food -= c; lvUp(d.up); } cityPanel(); }
+  else if (d.ty) { tr.ty = +d.ty; trainPanel(); } else if (d.tier) { tr.tier = +d.tier; trainPanel(); }
+  else if (d.act === 'train') { const t = tr.ty, r = tr.tier, n = 100 * G.b[t], cs = Math.round(n * CT[r] * (1 + B('cost'))); if (!G.q[t] && G.food >= cs && r <= era()) { G.food -= cs; G.q[t] = { r, n, t: n * TT[r] }; } trainPanel(); }
+  else if (d.act === 'heal') { G.food -= Math.ceil(sum(G.W, 1) * .5 * (1 + B('heal'))); G.W.forEach((n, k) => { G.U[k] += n; G.W[k] = 0; }); cityPanel(); }
   else if (d.act === 'shield') { G.food -= 1500; G.shield = 120; G.shieldCd = 300; cityPanel(); }
-  else if (d.cm) { pick.cm = +d.cm; targetPanel(sel); } else if (d.pct) { pick.pct = +d.pct; targetPanel(sel); }
-  else if (d.act === 'go') { const c = G.cms[pick.cm], t = sel; if (send(pick.cm, Math.floor(Math.min(G.troops, marchCap(c)) * pick.pct), t)) { say(c.n + '出發前往' + tn(t)); closeSheet(); } }
-  else if (d.act === 'move') { pickFor = sel; closeSheet(); }
-  else if (d.act === 'recall') { recall(sel); closeSheet(); } hud(); });
-$('bCity').onclick = cityPanel; $('bHome').onclick = () => { const h = home(); cam.x = h.x; cam.y = h.y; cam.z = Math.max(cam.z, 2.2); clampCam(); };
-const HELP = '地圖可以拖、兩指縮放。<br>點「主城」：升建築、練兵、治療、開護盾。<br>點地圖上的城或野蠻人營地，選統帥和兵力出征。<br>點空地也可以派兵過去駐紮。點自己的部隊可以叫它去別的地方。<br>路上碰到別國的部隊會直接打起來，也可以點他們的部隊去追。<br>打下中立城會多糧食；打下別國都城，他們的統帥會加入你。<br>重傷的兵會進醫院，醫院滿了就會死。<br>前 3 分鐘別的國家不會打你，之後自己小心。';
+  else if (d.cm) { pick.cm = +d.cm; targetPanel(sel); } else if (d.pct) { pick.pct = +d.pct; targetPanel(sel); } else if (d.pty) { pick.ty = +d.pty; targetPanel(sel); }
+  else if (d.act === 'go') { const t = sel, u = pickUnits(pick.ty, pick.pct, marchCap(pick.cm)), nm = cm(pick.cm).n; if (send(pick.cm, u, t)) { say(nm + '出發前往' + tn(t)); closeSheet(); } }
+  else if (d.act === 'move_city') { const h = home(), t = sel; G.food -= 2000; G.moveCd = 300; h.x = t.x; h.y = t.y; G.camps = []; for (let i = 0; i < 5; i++) spawnCamp(); say('遷城完成'); closeSheet(); }
+  else if (d.act === 'move') { pickFor = sel; closeSheet(); } else if (d.act === 'recall') { recall(sel); closeSheet(); } hud(); });
+$('bCity').onclick = cityPanel; $('bTrain').onclick = trainPanel; $('bHome').onclick = () => { const h = home(); cam.x = h.x; cam.y = h.y; cam.z = Math.max(cam.z, 2.2); clampCam(); };
+const HELP = '地圖可以拖、兩指縮放。方形是主城，圓形是名城，三角形是野蠻人。<br>「主城」：升建築、治療、開護盾。市政廳升上去會進入新時代，解鎖更高級的兵。<br>「練兵」：步兵、弓兵、騎兵、攻城四種，各五級，四個兵營可以同時練。<br>步兵剋騎兵、弓兵剋步兵、騎兵剋弓兵；攻城器械打城很強、野戰很弱。<br>點地圖上的目標或空地，選名將和兵出征。點自己的部隊可以改去別的地方。<br>路上碰到別人的部隊會直接打起來。<br>重傷的兵進醫院，醫院滿了就會死。前 3 分鐘別人不會打你。';
 $('bHelp').onclick = () => popup('怎麼玩', HELP); $('mB').onclick = () => { $('msg').style.display = 'none'; };
-// 觸控：拖曳、縮放、點選
 const pts = new Map(); let moved = 0, pinch = 0, downAt = null;
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { moved = 0; downAt = [e.clientX, e.clientY]; } pinch = 0; });
 cv.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 1) { cam.x -= dx / cam.z; cam.y -= dy / cam.z; moved += Math.abs(dx) + Math.abs(dy); } else if (pts.size === 2) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pinch) cam.z *= d / pinch; pinch = d; moved = 99; } clampCam(); });
-const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = 0; if (pts.size === 0 && moved < 8 && downAt && state === 'play') tap(downAt[0], downAt[1]); };
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
+cv.addEventListener('pointerup', e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = 0; if (pts.size === 0 && moved < 8 && downAt && state === 'play') tap(downAt[0], downAt[1]); });
+cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
 cv.addEventListener('wheel', e => { cam.z *= e.deltaY < 0 ? 1.15 : .87; clampCam(); }, { passive: true });
-function tap(sx, sy) { const [x, y] = s2w(sx, sy), R = 22 / cam.z; let best = null, bd = R;
+function tap(sx, sy) { const [x, y] = s2w(sx, sy), R = 22 / cam.z, h = home(); let best = null, bd = R;
   G.M.forEach(m => { const d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; best = m; } }); G.P.concat(G.camps).forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } });
-  if (pickFor) { const m = pickFor; pickFor = null; if (!G.M.includes(m) || m.st === 'duel') return; if (best === m) return; if (!best) { m.tg = { k: 'pt', name: onLand(x, y) ? '這塊地' : '這片海', x, y }; m.st = 'go'; } else if (best === home()) { m.st = 'back'; m.tg = home(); } else { m.tg = best; m.st = 'go'; } say(G.cms[m.cm].n + '改往' + tn(m.tg)); return; }
-  if (!best) { if (sheetOpen) return closeSheet(); if (x < 4 || y < 4 || x > WW - 4 || y > WH - 4) return; pick.pct = 1; return targetPanel({ k: 'pt', name: onLand(x, y) ? '這塊地' : '這片海', x, y, o: 'x', g: 0 }); } if (best === home()) cityPanel(); else if (best.st) marchPanel(best); else { pick.pct = 1; targetPanel(best); } }
+  const land = () => ({ k: 'pt', name: onLand(x, y) ? '這塊地' : '這片海', x, y, o: 'x', g: 0 });
+  if (pickFor) { const m = pickFor; pickFor = null; if (!G.M.includes(m) || m.st === 'duel' || best === m) return; if (!best) { m.tg = land(); m.st = 'go'; } else if (best === h) { m.st = 'back'; m.tg = h; } else { m.tg = best; m.st = 'go'; } say(cm(m.cm).n + '改往' + (best === h ? '主城' : tn(m.tg))); return; }
+  if (!best) { if (sheetOpen) return closeSheet(); if (x < 4 || y < 4 || x > WW - 4 || y > WH - 4) return; pick.pct = 1; return targetPanel(land()); } if (best === h) cityPanel(); else if (best.st) marchPanel(best); else { pick.pct = 1; targetPanel(best); } }
 // ---- 存檔 ----
-function save() { if (!G) return; const P = G.P, C = G.camps, ix = t => t.k === 'pt' ? { x: t.x, y: t.y, name: t.name } : t.st ? 'm' + G.M.indexOf(t) : t.k === 'camp' ? 'c' + C.indexOf(t) : 'p' + P.indexOf(t); try { localStorage.setItem(SAVE, JSON.stringify(Object.assign({}, G, { M: G.M.map(m => { const d = m.st === 'duel' && m.prev; return Object.assign({}, m, { st: d ? m.prev.st : m.st, tg: ix(d ? m.prev.tg : m.tg), foe: null, prev: null }); }) }))); } catch (e) {} }
-function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); if (!s || s.v !== 1) return false; const here = m => ({ k: 'pt', name: '原地', x: m.x, y: m.y }); s.M.forEach(m => { const g = m.tg; m.tg = typeof g === 'object' && g ? { k: 'pt', name: g.name, x: g.x, y: g.y } : g[0] === 'c' ? s.camps[+g.slice(1)] : g[0] === 'p' ? s.P[+g.slice(1)] : g; }); s.M.forEach(m => { if (typeof m.tg === 'string') m.tg = s.M[+m.tg.slice(1)]; if (!m.tg || m.st === 'duel') { m.tg = here(m); m.st = 'hold'; } }); s.M = s.M.filter(m => m.o === s.me || m.st !== 'hold'); s.cms.forEach((c, i) => { c.out = s.M.some(m => m.o === s.me && m.cm === i); }); G = s; return true; } catch (e) { return false; } }
+function save() { if (!G) return; const ix = t => t.k === 'pt' ? { x: t.x, y: t.y, name: t.name } : t.st ? 'm' + G.M.indexOf(t) : t.k === 'camp' ? 'c' + G.camps.indexOf(t) : 'p' + G.P.indexOf(t);
+  try { localStorage.setItem(SAVE, JSON.stringify(Object.assign({}, G, { M: G.M.map(m => { const d = m.st === 'duel' && m.prev; return Object.assign({}, m, { st: d ? m.prev.st : m.st, tg: ix(d ? m.prev.tg : m.tg), foe: null, prev: null }); }) }))); } catch (e) {} }
+function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); if (!s || s.v !== 2 || !civOf(s.me)) return false;
+  s.M.forEach(m => { const g = m.tg; m.tg = typeof g === 'object' && g ? { k: 'pt', name: g.name, x: g.x, y: g.y } : g[0] === 'c' ? s.camps[+g.slice(1)] : g[0] === 'p' ? s.P[+g.slice(1)] : g; });
+  s.M.forEach(m => { if (typeof m.tg === 'string') m.tg = s.M[+m.tg.slice(1)]; if (!m.tg || m.st === 'duel') { m.tg = HERE(m); m.st = 'hold'; } }); s.M = s.M.filter(m => m.o === s.me || m.st !== 'hold');
+  s.cms.forEach((c, i) => { c.out = s.M.some(m => m.o === s.me && m.cm === i); }); G = s; return true; } catch (e) { return false; } }
 function begin() { state = 'play'; $('start').style.display = 'none'; const h = home(); cam.x = h.x; cam.y = h.y; cam.z = 2.4; clampCam(); hud(); }
-NAT.forEach(n => { const b = document.createElement('button'); b.className = 'nat'; b.innerHTML = `<i style="background:${n.col}"></i><span>${n.n}　都城 ${n.cap}<small>統帥 ${n.cm}「${n.sk}」</small></span>`; b.onclick = () => { newGame(n.id); begin(); save(); popup(n.n, HELP); }; $('nats').appendChild(b); });
-if (localStorage.getItem(SAVE)) { $('bCont').style.display = 'block'; $('bCont').onclick = () => { if (load()) begin(); }; }
-function loop(ts) { const dt = Math.min(.25, (ts - last) / 1000 || 0); last = ts; if (state === 'play' && G) { step(dt); saveT += dt; if (saveT > 5) { saveT = 0; save(); } hud(); if (cityOpen && Math.floor(ts / 500) !== Math.floor((ts - dt * 1000) / 500)) { const st = $('sheet').scrollTop; cityPanel(); $('sheet').scrollTop = st; } } draw(); requestAnimationFrame(loop); }
+CIV.forEach(c => { const b = document.createElement('button'); b.className = 'civ'; b.innerHTML = `<i style="background:${c.col}"></i><span><b>${c.n}</b><small>${c.tr.join('；')}<br>特色兵：${c.sp[1]}（${TYN[c.sp[0]]}）　名將：${c.g[0][0]}</small></span>`; b.onclick = () => { newGame(c.id); begin(); save(); popup(c.n, HELP); }; $('nats').appendChild(b); });
+try { localStorage.removeItem('hegemony_v1'); } catch (e) {}
+if (localStorage.getItem(SAVE)) { $('bCont').style.display = 'block'; $('bCont').onclick = () => { if (load()) begin(); else { $('bCont').style.display = 'none'; } }; }
+function loop(ts) { const dt = Math.min(.25, (ts - last) / 1000 || 0); last = ts; if (state === 'play' && G) { step(dt); saveT += dt; if (saveT > 5) { saveT = 0; save(); } hud();
+  if ((panel === 'city' || panel === 'train') && Math.floor(ts / 1000) !== Math.floor((ts - dt * 1000) / 1000)) { const st = $('sheet').scrollTop; panel === 'city' ? cityPanel() : trainPanel(); $('sheet').scrollTop = st; } } draw(); requestAnimationFrame(loop); }
 buildLand(); resize(); addEventListener('resize', resize); cam.x = WW * .45; cam.y = WH * .5; cam.z = zMin(); requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); last = performance.now(); });
-window.__G = { get G() { return G; }, get pickFor() { return pickFor; }, set pickFor(v) { pickFor = v; }, marchPanel, load, step, send, save, cam, tap, home, cityPanel, targetPanel, get state() { return state; } };
+window.__G = { get G() { return G; }, get pickFor() { return pickFor; }, set pickFor(v) { pickFor = v; }, get panel() { return panel; }, marchPanel, trainPanel, cityPanel, targetPanel, load, step, send, pickUnits, save, cam, tap, home, T, tr, pick, CIV, get state() { return state; } };
 // 返回鍵：有面板先關面板；在地圖上要連按兩次才離開
 if (window.Kit) Kit.back.init({ isHome: () => state !== 'play' || (!sheetOpen && !pickFor && $('msg').style.display !== 'flex'), goHome: () => { if ($('msg').style.display === 'flex') $('msg').style.display = 'none'; else if (sheetOpen) closeSheet(); else if (pickFor) pickFor = null; } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,5 +1,5 @@
 // 霸權行軍：沒有網路也打得開（共用套件 ../kit/ 也一起存）。有網路一定拿最新的，沒網路才用上次存的。
-const C = 'hegemony-v1', BASE = new URL('./', self.location.href).pathname, KIT = new URL('../kit/', self.location.href).pathname;
+const C = 'hegemony-v2', BASE = new URL('./', self.location.href).pathname, KIT = new URL('../kit/', self.location.href).pathname;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
