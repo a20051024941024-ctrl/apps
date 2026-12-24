@@ -2,14 +2,14 @@
   "id": "./",
   "name": "霸權行軍",
   "short_name": "霸權行軍",
-  "description": "選一個文明，在真實的世界地圖上蓋城、練兵、派名將出征，搶下十座名城。",
+  "description": "選一個文明，在六角格的世界地圖上即時調兵、佔地，搶下五座名城。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#16324a",
-  "theme_color": "#16324a",
+  "background_color": "#101c26",
+  "theme_color": "#101c26",
   "icons": [
     {
       "src": "icon-192.png",
