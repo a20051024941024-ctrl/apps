@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + '\n' + (e.stack || '').split('\n').slice(0, 3).join('\n'))); await p.goto('http://localhost:8765/hegemony/_wb.html'); await p.waitForTimeout(2500);
+  await p.addScriptTag({ path: 'south.js' }); const r = await p.evaluate(() => { try { return window.buildSouth(); } catch (e) { return { err: e.message, st: (e.stack || '').split('\n').slice(0, 4) }; } }); console.log(JSON.stringify(r)); if (r.err) { console.log(errs); await b.close(); return; }
+  const d = await p.evaluate(() => JSON.stringify(exportMap())); fs.writeFileSync('map2.js', 'window.MAPDATA=' + d + ';'); console.log('map2.js', d.length, errs.slice(0, 2)); await b.close(); })();
