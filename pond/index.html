@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>池塘釣魚</title>
+<meta name="description" content="站在池塘邊，看著浮標，等牠沉下去。">
+<meta name="theme-color" content="#20352b">
+<meta property="og:title" content="池塘釣魚"><meta property="og:description" content="站在池塘邊，看著浮標，等牠沉下去。"><meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/pond/og.png"><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#20352b;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+#top{position:fixed;left:0;right:0;top:calc(8px + env(safe-area-inset-top));display:flex;justify-content:flex-end;gap:8px;padding:0 10px;z-index:6;pointer-events:none}
+.pill{pointer-events:auto;background:rgba(18,30,24,.72);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.25}
+.pill b{color:#f3d27a}
+#inset{position:fixed;left:10px;top:calc(8px + env(safe-area-inset-top));width:40vw;max-width:210px;aspect-ratio:4/3;border:2px solid #e9e4d2;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.45);z-index:5;pointer-events:none;display:none}
+#inset i{position:absolute;left:0;bottom:0;background:#e9e4d2;color:#1d2a22;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-top-right-radius:5px}
+#say{position:fixed;z-index:6;max-width:62vw;background:#fffdf4;color:#1e2620;border:2px solid #1e2620;border-radius:12px;padding:7px 11px;font-size:14px;font-weight:700;line-height:1.35;transform:translate(-50%,-100%);opacity:0;transition:opacity .25s;pointer-events:none}
+#say:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#1e2620;border-bottom:0}
+#say small{display:block;font-size:11px;color:#7a6a4a;font-weight:800}
+#hint{position:fixed;left:0;right:0;bottom:calc(196px + env(safe-area-inset-bottom));text-align:center;font-size:17px;font-weight:900;text-shadow:0 1px 4px rgba(0,0,0,.8),0 0 2px rgba(0,0,0,.9);z-index:6;pointer-events:none;padding:0 16px}
+#hint.warn{color:#ffd24a}#hint.bad{color:#ff7a6a}
+#ten{position:fixed;left:50%;bottom:calc(168px + env(safe-area-inset-bottom));width:min(78vw,340px);transform:translateX(-50%);height:16px;border-radius:9px;background:rgba(10,18,14,.75);border:1px solid rgba(255,255,255,.3);z-index:6;display:none;overflow:hidden}
+#ten u{position:absolute;top:0;bottom:0;left:35%;width:50%;background:rgba(110,200,130,.35)}
+#ten s{position:absolute;top:0;bottom:0;left:0;width:0;background:#6fd08a;transition:background .15s}
+#ten em{position:absolute;right:0;top:0;bottom:0;width:15%;background:repeating-linear-gradient(45deg,rgba(255,90,70,.55) 0 5px,rgba(255,90,70,.25) 5px 10px)}
+#dist{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(142px + env(safe-area-inset-bottom));font-size:12px;font-weight:800;z-index:6;text-shadow:0 1px 3px #000;display:none}
+#pw{position:fixed;left:50%;bottom:calc(168px + env(safe-area-inset-bottom));width:min(60vw,260px);transform:translateX(-50%);height:12px;border-radius:7px;background:rgba(10,18,14,.75);border:1px solid rgba(255,255,255,.3);z-index:6;display:none;overflow:hidden}
+#pw s{position:absolute;top:0;bottom:0;left:0;background:#f3d27a}
+#btn{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;margin-left:-58px;border-radius:50%;background:#c8432f;border:4px solid #fff3;box-shadow:0 6px 0 #7c261a,0 10px 18px rgba(0,0,0,.45);font-size:22px;font-weight:900;z-index:7;touch-action:none;line-height:1.15;white-space:pre-line}
+#btn.down{transform:translateY(4px);box-shadow:0 2px 0 #7c261a,0 4px 10px rgba(0,0,0,.45)}
+#btn.wait{background:#4b6b78;box-shadow:0 6px 0 #2c434d,0 10px 18px rgba(0,0,0,.45)}
+#btn.bite{background:#e0303a;animation:pu .22s infinite alternate}
+#btn.reel{background:#2f8f58;box-shadow:0 6px 0 #1b5a36,0 10px 18px rgba(0,0,0,.45)}
+@keyframes pu{to{transform:scale(1.09)}}
+#snd{position:fixed;right:12px;bottom:calc(24px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:12px;background:rgba(18,30,24,.72);border:1px solid rgba(255,255,255,.18);font-size:19px;z-index:7}
+#log{position:fixed;left:12px;bottom:calc(24px + env(safe-area-inset-bottom));min-width:44px;height:44px;border-radius:12px;background:rgba(18,30,24,.72);border:1px solid rgba(255,255,255,.18);font-size:13px;font-weight:800;z-index:7;padding:0 10px}
+#card{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(86vw,360px);background:#fffdf4;color:#1e2620;border:2px solid #1e2620;border-radius:14px;padding:12px 14px;z-index:8;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#card h2{margin:0 0 2px;font-size:22px;font-weight:900}#card h2 small{font-size:12px;color:#b0382a;margin-left:6px;font-weight:900}
+#card .n{font-size:15px;font-weight:800;color:#3b5a48}#card p{margin:6px 0 0;font-size:13px;line-height:1.5;color:#4a4a40}
+#book{position:fixed;inset:0;background:rgba(8,14,11,.82);z-index:20;display:none;align-items:flex-end}
+#book>div{width:100%;max-height:78vh;overflow:auto;background:#fffdf4;color:#1e2620;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));touch-action:pan-y}
+#book h3{margin:0 0 8px;font-size:18px}#book table{width:100%;border-collapse:collapse;font-size:14px}#book td{padding:7px 4px;border-top:1px solid #e3dcc6}#book td:last-child{text-align:right;color:#5b6a5e;font-weight:700}#book .q{color:#a9a08a}
+#book button{margin-top:12px;width:100%;padding:11px;border-radius:10px;background:#1e2620;color:#fff;font-weight:800}
+#title{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(64px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(10,20,15,.15) 0,rgba(10,20,15,.0) 40%,rgba(10,20,15,.75) 100%)}
+#title h1{margin:0;font-size:44px;font-weight:900;letter-spacing:6px;text-shadow:0 3px 10px rgba(0,0,0,.6)}
+#title p{margin:8px 0 22px;font-size:15px;font-weight:700;text-shadow:0 1px 4px #000}
+#title button{padding:13px 44px;border-radius:999px;background:#f3d27a;color:#27301f;font-size:19px;font-weight:900;box-shadow:0 5px 0 #a8873a}
+#title small{margin-top:14px;font-size:11px;opacity:.75}
+body.pre #btn,body.pre #log,body.pre #snd,body.pre #top,body.pre #hint{display:none}
+#load{position:fixed;inset:0;z-index:40;background:#20352b;display:flex;align-items:center;justify-content:center;font-weight:800}
+</style>
+</head>
+<body class="pre">
+<canvas id="cv"></canvas>
+<div id="inset"><i>水下</i></div>
+<div id="top"><div class="pill" id="tally">今天 <b>0</b> 尾</div></div>
+<div id="say"></div>
+<div id="hint"></div>
+<div id="pw"><s></s></div>
+<div id="ten"><u></u><em></em><s></s></div>
+<div id="dist"></div>
+<div id="card"></div>
+<button id="log">魚簍</button>
+<button id="snd" aria-label="聲音">🔊</button>
+<button id="btn">拋竿</button>
+<div id="book"><div><h3>魚簍</h3><div id="bookIn"></div><button id="bookX">關掉</button></div></div>
+<div id="title"><h1>池塘釣魚</h1><p>看著浮標，等牠沉下去</p><button id="go">開始</button><small>第一版　只有一個池塘、一支竿</small></div>
+<div id="load">準備釣具…</div>
+<script src="../kit/v1/kit.js"></script>
+<script type="importmap">{"imports":{"three":"../char3d/lib/three.module.js","three/addons/":"../char3d/lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const VER = '1798467242';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('pond_reload_' + v)) { sessionStorage.setItem('pond_reload_' + v, 1); location.reload(); } }).catch(() => {});
+const $ = s => document.querySelector(s), R = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, pick = a => a[Math.floor(Math.random() * a.length)];
+const store = window.Kit ? Kit.store('pond') : { get: (k, d) => d, set() {} };
+
+// ================= 池子裡有什麼（台灣埤塘常見的） =================
+// w：出現的機會；len：公分；k：重量係數（公克 = k × 公分³）；pull：拉力；shape：身形
+const FISH = [
+  { id: 'tilapia', n: '吳郭魚', w: 40, len: [12, 34], k: .020, pull: .55, c: 0x6f7a6a, b: 0xcfd2c2, shape: 'deep', say: ['吳郭魚啦，這池最多的就是這個。', '吳郭魚，煎一煎就很好吃。'] },
+  { id: 'crucian', n: '鯽魚', w: 22, len: [9, 24], k: .019, pull: .4, c: 0x8a8a6a, b: 0xe2dcc0, shape: 'deep', glb: 'crucian', say: ['鯽仔喔，小小一尾刺很多。', '鯽魚，拿來煮湯很甜。'] },
+  { id: 'carp', n: '鯉魚', w: 12, len: [28, 68], k: .016, pull: .8, c: 0x8b7a4a, b: 0xe6d9a8, shape: 'carp', say: ['鯉魚！這尾有力喔。', '喔唷，鯉魚，手會痠齁。'] },
+  { id: 'catfish', n: '土虱', w: 8, len: [25, 58], k: .009, pull: .7, c: 0x3c3a36, b: 0x9a958a, shape: 'cat', say: ['土虱！小心牠的刺，會痛好幾天。', '土虱喔，晚上比較會咬。'] },
+  { id: 'snakehead', n: '泰國鱧', w: 6, len: [30, 75], k: .010, pull: .95, c: 0x4a4f3a, b: 0xc9c7a8, shape: 'long', say: ['泰國鱧！這個很兇，池裡的小魚都被牠吃。', '魚虎的親戚啦，外來的，不要放回去。'] },
+  { id: 'pleco', n: '琵琶鼠', w: 6, len: [15, 42], k: .012, pull: .45, c: 0x2e2a24, b: 0x5a5244, shape: 'pleco', say: ['琵琶鼠……這個不能放回去，會把池子挖壞。', '又是垃圾魚，外來種啦。'] },
+  { id: 'grass', n: '草魚', w: 4, len: [42, 92], k: .014, pull: 1.0, c: 0x6a7a55, b: 0xdfe3c8, shape: 'long2', say: ['草魚！這麼大一尾，你今天運氣真好。', '哇，草魚，慢慢來不要急。'] },
+  { id: 'koi', n: '錦鯉', w: 2, len: [30, 66], k: .016, pull: .85, c: 0xe8612a, b: 0xfff3e0, shape: 'carp', glb: 'koi', rare: 1, say: ['錦鯉？不知道誰放生的啦。', '這尾漂亮，拍個照就放回去吧。'] },
+  { id: 'slipper', n: '藍白拖', w: 3, junk: 1, len: [26, 28], k: 0, pull: .2, say: ['拖鞋也好啦，再釣一隻湊一雙。', '哈哈哈，這隻幾號的？'] },
+  { id: 'bag', n: '塑膠袋', w: 2, junk: 1, len: [30, 40], k: 0, pull: .15, say: ['塑膠袋。順便幫忙清池子，功德一件。'] },
+];
+const TW = FISH.reduce((s, f) => s + f.w, 0);
+const rollFish = () => { let r = Math.random() * TW; const f = FISH.find(x => (r -= x.w) < 0) || FISH[0]; const t = Math.pow(Math.random(), 1.8), len = lerp(f.len[0], f.len[1], t); return { f, len: Math.round(len * 10) / 10, g: Math.round(f.k * len * len * len), big: t > .72 }; };
+const SAY = {
+  hello: ['少年欸，第一次來喔？浮標沉下去再拉就對了。', '來，坐。這池我釣二十年了。'],
+  wait: ['浮標要看啦，不要看手機。', '釣魚就是等，急不來。', '今天風小，魚會靠岸邊。', '昨天有人在那個水車旁邊拉到一尾草魚，這麼大。', '餌不要一直動，魚會怕。', '白鷺鷥站那邊，就是那邊有魚。', '你吃飽沒？我有帶包子。'],
+  early: ['還沒吃進去你就拉，嚇到牠了。', '太早啦，牠只是在聞。'],
+  miss: ['餌被吃光囉，你是來請客的喔？', '慢了啦，牠吃完就走了。'],
+  snap: ['線斷了齁，就跟你說牠在衝的時候不要硬拉。', '唉唷，斷了。魚衝你就放，牠停你再收。'],
+  off: ['線太鬆，鉤子吐掉了。要一直繃著。', '跑了啦，線不能放太鬆。'],
+  small: ['這尾太小，放回去養大啦。', '小小的也是魚，不錯不錯。'],
+  big: ['喔唷！這尾可以喔！', '這尾大的啦，今天沒白來。'],
+  hooked: ['中了中了！', '有喔！慢慢收。'],
+};
+
+// ================= 畫面 =================
+const cv = $('#cv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.autoClear = false;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .05, 400);
+const EYE = new THREE.Vector3(0, 1.5, .9); cam.position.copy(EYE);
+const SKY = new THREE.Color(0xbfd8e6), HAZE = new THREE.Color(0xcfdcd6);
+scene.fog = new THREE.Fog(HAZE, 40, 190);
+// 天空
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#6fa7d6'); gr.addColorStop(.45, '#a9cfe6'); gr.addColorStop(.62, '#dfe9e2'); gr.addColorStop(.7, '#f1e8cf'); gr.addColorStop(1, '#f1e8cf'); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); scene.add(sky); }
+scene.add(new THREE.HemisphereLight(0xdcecf5, 0x5a6a48, 1.15));
+const sun = new THREE.DirectionalLight(0xfff0d0, 1.7); sun.position.set(-30, 38, 20); scene.add(sun);
+const M = (c, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o));
+const box = (w, h, d, m, x = 0, y = 0, z = 0, p = scene) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+const cyl = (r1, r2, h, m, x = 0, y = 0, z = 0, p = scene, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m); o.position.set(x, y, z); p.add(o); return o; };
+const sph = (r, m, x = 0, y = 0, z = 0, p = scene, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); p.add(o); return o; };
+
+// 水面：混濁的綠，遠的地方反光；浮標落水、魚拉扯會有水圈
+const RIP = 6, ripples = []; for (let i = 0; i < RIP; i++) ripples.push(new THREE.Vector4(0, 0, -99, 0));
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: { t: { value: 0 }, rp: { value: ripples }, eye: { value: EYE }, sky: { value: new THREE.Color(0xc4dbe6) }, deep: { value: new THREE.Color(0x35502f) }, shal: { value: new THREE.Color(0x6b7d45) }, fogC: { value: HAZE } },
+  vertexShader: 'varying vec3 wp; void main(){ vec4 w = modelMatrix * vec4(position,1.); wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform float t; uniform vec4 rp[${RIP}]; uniform vec3 eye, sky, deep, shal, fogC; varying vec3 wp;
+float h(vec2 q){ vec2 p = q*2.6; return sin(p.x*1.7+t*1.1)*.5 + sin(p.y*2.3-t*.9)*.5 + sin((p.x+p.y)*4.1+t*1.7)*.25 + sin((p.x*.6-p.y*1.3)*7.+t*2.3)*.12; }
+void main(){ vec2 p = wp.xz; float e = .06; float hx = h(p+vec2(e,0.))-h(p-vec2(e,0.)), hz = h(p+vec2(0.,e))-h(p-vec2(0.,e));
+  float dist = length(eye.xz - p); float rr = 0.; for(int i=0;i<${RIP};i++){ float age = t - rp[i].z; if(age>0. && age<3.5){ float d = distance(p, rp[i].xy); float ring = sin((d - age*.7)*9.) * exp(-abs(d-age*.7)*3.2) * (1.-age/3.5) * rp[i].w; rr += ring; } }
+  float wk = .42 / (1. + dist*.09); float rk = 1. / (1. + dist*.05); vec3 n = normalize(vec3(-hx*wk - dFdx(rr)*9.*rk, 1., -hz*wk - dFdy(rr)*9.*rk)); vec3 v = normalize(eye - wp);
+  float fr = pow(1. - max(dot(n, v), 0.), 3.);
+  vec3 body = mix(shal, deep, smoothstep(1., 9., dist));
+  float bank = smoothstep(30., 37.5, -wp.z) * .55;              // 對岸的倒影：遠處暗一條
+  vec3 refl = mix(sky, vec3(.22,.33,.2), bank);
+  vec3 col = mix(body, refl, clamp(fr*.9 + .06, 0., 1.));
+  float gl = pow(max(dot(reflect(-normalize(vec3(-.5,.62,.33)), n), v), 0.), 90.) ; col += vec3(1.,.95,.8) * gl * .55;
+  col += rr * .12 * rk; col = mix(col, fogC, smoothstep(60., 190., dist) * .8);
+  gl_FragColor = vec4(pow(col, vec3(1./2.2)), 1.);
+}` });
+waterMat.extensions = { derivatives: true };
+const water = new THREE.Mesh(new THREE.PlaneGeometry(140, 62), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(0, 0, -30.4); scene.add(water);
+let ripI = 0; const ripple = (x, z, s = 1) => { ripples[ripI].set(x, z, T, s); ripI = (ripI + 1) % RIP; };
+
+// 這邊的岸：水泥護岸、木棧板
+const mCon = M(0x9a978c), mCon2 = M(0x86837a), mWood = M(0x8b6a44), mDirt = M(0x7a6a4c), mGrass = M(0x6f9a45), mGrassD = M(0x4f7a37);
+box(60, .6, 6, mCon, 0, -.02, 3.55); box(60, .5, .5, mCon2, 0, .1, .65);
+for (let i = -3; i <= 3; i++) box(.56, .06, 1.7, mWood, i * .6, .31, 1.5).rotation.y = (i % 2) * .01;
+// 腳邊的東西：水桶、餌盒、撈網
+const bucket = new THREE.Group(); scene.add(bucket); bucket.position.set(-.95, .34, .62);
+cyl(.17, .14, .3, M(0x2a67b8), 0, .15, 0, bucket, 14); cyl(.155, .155, .02, M(0x3a5a50), 0, .27, 0, bucket, 14);
+const baitBox = box(.24, .09, .16, M(0xe8e0c8), -.5, .385, .7); box(.24, .02, .16, M(0xc8432f), -.5, .44, .7);
+{ const net = new THREE.Group(); scene.add(net); net.position.set(-1.5, .36, .9); net.rotation.y = .5; cyl(.012, .012, 1.3, M(0x555a55), 0, 0, 0, net, 6).rotation.z = Math.PI / 2; const ring = new THREE.Mesh(new THREE.TorusGeometry(.19, .012, 6, 16), M(0x555a55)); ring.rotation.x = Math.PI / 2; ring.position.set(.84, 0, 0); net.add(ring); }
+// 岸邊的草
+const tuft = (x, z, s = 1, m = mGrass) => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(.05 * s, R(.35, .7) * s, 4), m); b.position.set(R(-.12, .12) * s, .2 * s, R(-.1, .1) * s); b.rotation.set(R(-.3, .3), 0, R(-.35, .35)); g.add(b); } g.position.set(x, .3, z); scene.add(g); return g; };
+for (let i = 0; i < 16; i++) tuft(R(-9, 9), R(.2, .5), R(.7, 1.2), i % 3 ? mGrass : mGrassD);
+
+// 對岸：土堤、鐵皮屋、檳榔樹、香蕉樹、竹叢、電線桿
+const FAR = -38;
+box(160, 1.6, 14, mDirt, 0, .3, FAR - 6.6); box(160, .3, 13.5, mGrass, 0, 1.15, FAR - 6.8);
+for (let i = 0; i < 60; i++) { const x = R(-60, 60); const r = cyl(.03, .05, R(1.2, 2.2), M(i % 4 ? 0x7f9a4a : 0xa59a55), x, .9, FAR + R(-.3, .5), scene, 4); r.rotation.z = R(-.12, .12); }
+const shed = new THREE.Group(); scene.add(shed); shed.position.set(-9, 1.3, FAR - 5);
+box(7, 2.6, 4, M(0xb9b3a3), 0, 1.3, 0, shed); { const rf = box(7.6, .14, 4.9, M(0x8c3b30), 0, 2.85, 0, shed); rf.rotation.x = .12; } box(1.1, 1.9, .1, M(0x4a5a58), -1.6, .95, 2.02, shed); box(1.5, .9, .1, M(0x5f7f8a), 1.4, 1.6, 2.02, shed);
+box(2.4, .7, .08, M(0xf1ead2), 1.2, 3.6, 2.2, shed); box(.08, 1, .08, M(0x666), .2, 3.2, 2.2, shed); box(.08, 1, .08, M(0x666), 2.2, 3.2, 2.2, shed);
+const palm = (x, z, h) => { const g = new THREE.Group(); const tr = cyl(.09, .13, h, M(0x8a8474), 0, h / 2, 0, g, 7); for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(.22, 2.3, 4), M(0x3f7a3a)); l.scale.z = .25; const a = i / 9 * Math.PI * 2; l.position.set(Math.cos(a) * .85, h + .15, Math.sin(a) * .85); l.rotation.set(0, -a, -Math.PI / 2 + .55, 'YXZ'); g.add(l); } g.position.set(x, 1.3, z); scene.add(g); g.rotation.z = R(-.04, .04); return g; };
+[[-22, -4, 9], [-19.5, -6, 10.5], [-17, -3.5, 8.2], [-4.6, -5, 9.6], [-3.2, -6.5, 11], [3.2, -5.5, 8.6], [14, -5, 10], [16.5, -3, 8.8], [19, -6, 11], [31, -4, 9.5]].forEach(a => palm(a[0], FAR + a[1], a[2]));
+const banana = (x, z, s) => { const g = new THREE.Group(); cyl(.1 * s, .14 * s, 1.6 * s, M(0x7f9a55), 0, .8 * s, 0, g, 7); for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.5, 6, 5), M(i % 2 ? 0x5fa043 : 0x4f8f3c)); l.scale.set(.42 * s, .06, 1.9 * s); const a = i / 6 * 6.28 + R(-.3, .3); l.position.set(Math.cos(a) * .7 * s, 1.75 * s, Math.sin(a) * .7 * s); l.rotation.set(R(.25, .6), -a + Math.PI / 2, 0, 'YXZ'); g.add(l); } g.position.set(x, 1.3, z); scene.add(g); };
+[[-3, -3, 1.3], [-1.2, -4.2, 1.1], [0.6, -3.2, 1.45], [5.5, -4, 1.2], [-28, -3, 1.3]].forEach(a => banana(a[0], FAR + a[1], a[2]));
+{ const g = new THREE.Group(); for (let i = 0; i < 22; i++) { const h = R(6, 10), c = cyl(.04, .06, h, M(0x7a9a4a), R(-1.6, 1.6), h / 2, R(-1, 1), g, 5); c.rotation.set(R(-.12, .12), 0, R(-.16, .16)); const top = sph(R(.7, 1.2), M(0x5a8a3c), c.position.x + R(-.5, .5), h - R(.2, 1.4), c.position.z, g, 1.2, .7, 1); } g.position.set(8.5, 1.3, FAR - 4); scene.add(g); }
+for (let i = 0; i < 26; i++) { const x = R(-60, 60), s = R(1.6, 3.4); sph(s, M(i % 3 ? 0x4f8040 : 0x3f6f38), x, 1.3 + s * .55, FAR - R(8, 12), scene, R(1.2, 1.9), .8, 1); }
+const pole = (x, z) => { cyl(.09, .11, 9, M(0x6a665e), x, 5.6, z, scene, 6); box(1.8, .1, .1, M(0x5a564e), x, 9.4, z); };
+const PX = [-34, -12, 10, 32]; PX.forEach(x => pole(x, FAR - 10));
+for (let i = 0; i < PX.length - 1; i++) for (const dz of [-.7, .7]) { const pts = []; for (let k = 0; k <= 12; k++) { const u = k / 12; pts.push(new THREE.Vector3(lerp(PX[i], PX[i + 1], u) + dz * 0, 10.7 - Math.sin(u * Math.PI) * .9, FAR - 10)); pts[k].x += 0; } const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => p.clone().add(new THREE.Vector3(0, 0, 0)))), new THREE.LineBasicMaterial({ color: 0x3a3a3a })); l.position.x = dz * 0; l.position.y = dz > 0 ? 0 : -.25; scene.add(l); }
+// 遠山：三層
+const hill = (z, col, amp, y0, seed) => { const sh = new THREE.Shape(); sh.moveTo(-260, -5); for (let x = -260; x <= 260; x += 8) sh.lineTo(x, y0 + amp * (Math.sin(x * .021 + seed) * .5 + Math.sin(x * .053 + seed * 2) * .28 + Math.sin(x * .011 + seed * 3) * .6 + .9)); sh.lineTo(260, -5); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.z = z; scene.add(m); };
+hill(-250, 0x9fb8c8, 26, 10, 1.3); hill(-210, 0x86a89c, 17, 6, 4.1); hill(-150, 0x6a9470, 9, 3, 2.2);
+// 雲
+for (let i = 0; i < 7; i++) { const g = new THREE.Group(); for (let k = 0; k < 4; k++) sph(R(6, 11), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: .85 }), k * 9 + R(-2, 2), R(-1, 1), 0, g, 1.5, .5, 1); g.position.set(-160 + i * 55 + R(-10, 10), R(55, 90), -230); scene.add(g); }
+// 水車（打氣用的）：池子中間偏左
+const aer = new THREE.Group(); scene.add(aer); aer.position.set(-3, 0, -27);
+box(1.9, .22, .5, M(0x2f6fb5), 0, .1, -.55, aer); box(1.9, .22, .5, M(0x2f6fb5), 0, .1, .55, aer); box(.5, .45, .6, M(0xd9d4c6), 0, .42, 0, aer);
+const wheels = []; for (const sx of [-1, 1]) { const w = new THREE.Group(); w.position.set(sx * 1.25, .3, 0); for (let i = 0; i < 6; i++) { const b = box(.08, .62, .34, M(0xe6e2d6), 0, 0, 0, w); b.rotation.x = i / 6 * Math.PI; } aer.add(w); wheels.push(w); }
+const spray = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffffff, size: .11, transparent: true, opacity: .8 })); { const n = 70, a = new Float32Array(n * 3); spray.geometry.setAttribute('position', new THREE.BufferAttribute(a, 3)); spray.userData = { v: Array.from({ length: n }, () => ({ x: 0, y: -1, z: 0, vx: 0, vy: 0, vz: 0 })) }; aer.add(spray); }
+// 白鷺鷥：站在左邊淺水
+const egret = new THREE.Group(); scene.add(egret); egret.position.set(-3.2, 0, -10.6); egret.rotation.y = .5;
+{ const lm = [M(0x4f8a3a), M(0x5f9a44), M(0x3f7a34)]; const patch = (cx, cz, n, r) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), d = Math.sqrt(Math.random()) * r, s = R(.1, .2); const l = new THREE.Mesh(new THREE.CircleGeometry(s, 7), lm[i % 3]); l.rotation.x = -Math.PI / 2; l.position.set(cx + Math.cos(a) * d * 1.6, .012 + i * .0004, cz + Math.sin(a) * d); scene.add(l); if (i % 9 === 0) { const f = new THREE.Mesh(new THREE.ConeGeometry(.05, .2, 5), M(0xb9a0e0)); f.position.set(l.position.x, .12, l.position.z); scene.add(f); } } }; patch(-3.4, -10.4, 70, 1.2); patch(-3.4, -5.2, 45, .9); patch(3.6, -15, 60, 1.4); patch(-8, -30, 120, 3); patch(7, -33, 140, 3.5); }
+{ const w = M(0xfafaf5), k = M(0x2a2a2a), y = M(0xe0b040); sph(.17, w, 0, .62, 0, egret, 1.5, .85, .8); const nk = cyl(.03, .045, .5, w, .22, .92, 0, egret, 6); nk.rotation.z = -.35; sph(.055, w, .31, 1.17, 0, egret, 1.3, .9, .8); const bk = new THREE.Mesh(new THREE.ConeGeometry(.02, .2, 5), y); bk.position.set(.46, 1.16, 0); bk.rotation.z = -Math.PI / 2; egret.add(bk); cyl(.012, .012, .62, k, .02, .3, .05, egret, 4); cyl(.012, .012, .62, k, -.04, .3, -.05, egret, 4); egret.userData.nk = nk; }
+
+// 旁邊的阿伯
+box(7, .08, 1.5, mWood, 4.4, .3, -6.6); for (const px of [1.1, 2.9, 4.7, 6.5]) for (const pz of [-7.25, -5.95]) cyl(.07, .07, 1.2, M(0x6a5236), px, -.25, pz, scene, 6);
+const abo = new THREE.Group(); scene.add(abo); abo.position.set(1.45, .34, -6.6); abo.rotation.y = .8;
+{ const skin = M(0xc99772), shirt = M(0xdfe6ea), pants = M(0x5a5f66), hat = M(0xd9c48a);
+  cyl(.16, .2, .28, M(0xc8432f), 0, .14, 0, abo, 8);                                   // 紅色塑膠椅
+  box(.36, .14, .34, pants, 0, .36, 0, abo); const t1 = box(.13, .13, .42, pants, -.1, .36, -.28, abo), t2 = box(.13, .13, .42, pants, .1, .36, -.28, abo); box(.11, .4, .11, pants, -.1, .16, -.46, abo); box(.11, .4, .11, pants, .1, .16, -.46, abo);
+  box(.14, .05, .24, M(0x2a5aa8), -.1, -.03, -.5, abo); box(.14, .05, .24, M(0x2a5aa8), .1, -.03, -.5, abo);   // 藍白拖
+  const body = box(.38, .46, .22, shirt, 0, .66, 0, abo); body.rotation.x = -.12; sph(.12, skin, 0, 1.03, -.05, abo, 1, 1.1, 1); const h = new THREE.Mesh(new THREE.ConeGeometry(.3, .15, 14), hat); h.position.set(0, 1.19, -.05); abo.add(h);
+  const a1 = box(.09, .09, .36, skin, -.2, .68, -.2, abo); a1.rotation.x = .5; const a2 = box(.09, .09, .36, skin, .2, .68, -.2, abo); a2.rotation.x = .5; abo.userData.head = new THREE.Vector3(0, 1.45, -.05);
+  const rod = cyl(.006, .014, 3.6, M(0x2f2f2f), 0, 1.25, -1.9, abo, 5); rod.rotation.x = -Math.PI / 2 + .42; }
+const aboFloat = new THREE.Group(); scene.add(aboFloat); aboFloat.position.set(-.9, 0, -10.2); cyl(.02, .03, .12, M(0xf2c23a), 0, .04, 0, aboFloat, 6); cyl(.004, .004, .14, M(0xf2c23a), 0, .16, 0, aboFloat, 4);
+
+// ================= 手上的竿子 =================
+const mRod = M(0x26292c), mRod2 = M(0xb8402e), skin = M(0xd6a27c), mBand = M(0x222222);
+const rodG = new THREE.Group(); scene.add(rodG);
+const SEG = 11, segs = []; for (let i = 0; i < SEG; i++) { const r0 = lerp(.016, .003, i / SEG), r1 = lerp(.016, .003, (i + 1) / SEG); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 1, 6), i === 2 || i === 5 ? mRod2 : mRod); rodG.add(m); segs.push(m); }
+const grip = new THREE.Mesh(new THREE.CylinderGeometry(.021, .024, .5, 8), M(0x1b1b1b)); rodG.add(grip);
+const armR = new THREE.Group(), armL = new THREE.Group(); rodG.add(armR, armL);
+const mkArm = g => { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.047, .46, 4, 8), skin); f.position.y = -.3; g.add(f); const fist = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), skin); fist.scale.set(1, .9, 1.15); g.add(fist); for (let i = 0; i < 4; i++) { const k = new THREE.Mesh(new THREE.CapsuleGeometry(.014, .05, 3, 6), skin); k.position.set(-.03 + i * .02, .01, -.05); k.rotation.x = 1.2; g.add(k); } };
+mkArm(armR); mkArm(armL); { const b = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .03, 10), mBand); b.position.y = -.12; armL.add(b); }
+const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+const fline = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xf2f2e6, transparent: true, opacity: .75 })); fline.frustumCulled = false; scene.add(fline);
+const flt = new THREE.Group(); scene.add(flt); cyl(.02, .034, .09, M(0xfbf7ea), 0, .0, 0, flt, 8); cyl(.034, .02, .07, M(0xe0352b), 0, .08, 0, flt, 8); cyl(.004, .004, .2, M(0xe0352b), 0, .2, 0, flt, 4); sph(.011, M(0xf2c23a), 0, .31, 0, flt); flt.scale.setScalar(2.1); flt.visible = false;
+const tip = new THREE.Vector3(), base = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
+// 竿子的姿勢：pitch 往上抬多少、yaw 左右、bend 被拉彎多少（0～1）、pull 彎向哪
+const rodPose = { pitch: .3, yaw: -.1, bend: 0, tx: 0 };
+function layRod() {
+  base.set(.22, 1.0, .08); const L = 3.3, p = rodPose.pitch, y = rodPose.yaw;
+  const dir = _a.set(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)).normalize();
+  // 彎的方向：朝浮標（往下、往前、往 tx 那邊）
+  const pull = _b.set(rodPose.tx * .5, -1, -.35).normalize();
+  let prev = base.clone();
+  for (let i = 0; i < SEG; i++) { const u = (i + 1) / SEG, b = rodPose.bend * u * u * u; const pt = _c.copy(base).addScaledVector(dir, L * u * (1 - b * .3)).addScaledVector(pull, L * b * .55); const m = segs[i]; const d = pt.clone().sub(prev), len = d.length(); m.position.copy(prev).addScaledVector(d, .5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(UP, d.normalize()); prev = pt.clone(); }
+  tip.copy(prev);
+  grip.position.copy(base).addScaledVector(dir, -.12); grip.quaternion.setFromUnitVectors(UP, dir);
+  armR.position.copy(base).addScaledVector(dir, .05); armR.quaternion.setFromUnitVectors(UP, _b.set(.25, .62, -.74).normalize());
+  armL.position.copy(base).addScaledVector(dir, -.3); armL.quaternion.setFromUnitVectors(UP, _b.set(-.5, .55, -.67).normalize());
+}
+function layLine(fx, fy, fz, slack) { const a = lineGeo.attributes.position.array; for (let i = 0; i < 16; i++) { const u = i / 15; a[i * 3] = lerp(tip.x, fx, u); a[i * 3 + 1] = lerp(tip.y, fy, u) - Math.sin(u * Math.PI) * slack; a[i * 3 + 2] = lerp(tip.z, fz, u); } lineGeo.attributes.position.needsUpdate = true; }
+
+// ================= 魚的樣子（程式捏的；鯽魚、錦鯉有模型就換模型） =================
+function mkFish(f) {
+  const g = new THREE.Group(); if (f.junk) { if (f.id === 'slipper') { box(1, .08, .38, M(0xf4f2ea), 0, 0, 0, g); const s1 = box(.5, .04, .06, M(0x2a5aa8), .2, .09, .1, g); s1.rotation.y = .5; const s2 = box(.5, .04, .06, M(0x2a5aa8), .2, .09, -.1, g); s2.rotation.y = -.5; } else { const b = sph(.4, M(0xf2f2f2, { transparent: true, opacity: .7 }), 0, 0, 0, g, 1.2, .9, .5); } return g; }
+  const S = { deep: [.36, .15, 0], carp: [.28, .16, 0], cat: [.2, .2, 1], long: [.17, .15, 0], long2: [.2, .15, 0], pleco: [.2, .24, 2] }[f.shape] || [.3, .15, 0];
+  const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; let r = Math.pow(Math.sin(Math.PI * Math.pow(u, .72)), .8); if (S[2] === 1) r = Math.pow(Math.sin(Math.PI * Math.pow(u, .55)), .7) * (1 - u * .35); pts.push(new THREE.Vector2(r * .5 + .005, (u - .5))); }
+  const geo = new THREE.LatheGeometry(pts, 12); geo.rotateZ(Math.PI / 2); geo.scale(1, S[0] * 2, S[1] * 2);   // 頭朝 +x
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), ca = new THREE.Color(f.c), cb = new THREE.Color(f.b), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / S[0]; let t = clamp((.15 - y) * 1.6, 0, 1); if (S[2] === 2) { t = y < -.2 ? .6 : 0; if (y < -.1) pos.setY(i, Math.max(pos.getY(i), -S[0] * .45)); } c.copy(ca).lerp(cb, t); if (f.id === 'koi') { const x = pos.getX(i), z = pos.getZ(i); if (Math.sin(x * 9 + 1.3) + Math.sin(z * 30 + x * 5) > .5 && y > -.1) c.set(0xffffff); } if (f.id === 'pleco' && Math.sin(pos.getX(i) * 40) * Math.sin(pos.getZ(i) * 70) > .3) c.multiplyScalar(1.5); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const body = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); g.add(body);
+  const fm = new THREE.MeshLambertMaterial({ color: new THREE.Color(f.c).multiplyScalar(f.id === 'koi' ? 1 : .8), side: THREE.DoubleSide, transparent: true, opacity: .92 });
+  const fin = (ptsArr, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const s = new THREE.Shape(); s.moveTo(ptsArr[0][0], ptsArr[0][1]); for (let i = 1; i < ptsArr.length; i++) s.lineTo(ptsArr[i][0], ptsArr[i][1]); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), fm); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); par.add(m); return m; };
+  const tail = new THREE.Group(); tail.position.x = -.47; g.add(tail);
+  if (S[2] === 1 || f.shape === 'long') fin([[0, 0], [-.16, .1], [-.2, 0], [-.16, -.1]], 0, 0, 0, 0, 0, 0, tail); else fin([[0, .02], [-.22, .17], [-.15, 0], [-.22, -.17], [0, -.02]], 0, 0, 0, 0, 0, 0, tail);
+  if (f.shape === 'long' || S[2] === 1) fin([[.2, 0], [.15, .06], [-.4, .06], [-.45, 0]], 0, S[0] * .78, 0); else if (S[2] === 2) fin([[.12, 0], [.1, .24], [-.12, .2], [-.2, 0]], .05, S[0] * .7, 0); else fin([[.16, 0], [.08, .12], [-.2, .07], [-.24, 0]], 0, S[0] * .86, 0);
+  fin([[.05, 0], [-.1, -.09], [-.14, 0]], -.12, -S[0] * .8, 0);
+  for (const s of [-1, 1]) { fin([[0, 0], [-.14, .03], [-.12, -.07]], .2, -S[0] * .25, s * S[1] * .8, 0, s * .5, 0); const e = sph(.022, M(0x111111), .4, S[0] * .22, s * S[1] * .52, g); sph(.03, M(0xe8d9a0), .397, S[0] * .22, s * S[1] * .49, g); }
+  if (S[2] === 1) for (const s of [-1, 1]) for (const k of [0, 1]) { const b = cyl(.004, .006, .22, M(0x2a2a26), .5, -.02 - k * .04, s * (.05 + k * .03), g, 4); b.rotation.set(0, 0, Math.PI / 2 - .3 - k * .3); b.rotation.y = s * (.5 + k * .3); }
+  g.userData = { tail, body }; return g;
+}
+const GLB = {}; const loader = new GLTFLoader();
+function loadGlb(name) { loader.load('fish/' + name + '.glb', gl => { const o = gl.scene, bx = new THREE.Box3().setFromObject(o), sz = bx.getSize(new THREE.Vector3()), ct = bx.getCenter(new THREE.Vector3()); const w = new THREE.Group(); o.position.sub(ct); w.add(o); const mx = Math.max(sz.x, sz.y, sz.z); if (sz.z === mx) w.rotation.y = Math.PI / 2; const h = new THREE.Group(); h.add(w); h.scale.setScalar(1 / mx); o.traverse(m => { if (m.isMesh) { m.material = new THREE.MeshLambertMaterial({ map: m.material.map, side: THREE.DoubleSide }); } }); GLB[name] = h; }, undefined, () => {}); }
+const fishObj = f => { if (f.glb && GLB[f.glb]) { const g = new THREE.Group(); g.add(GLB[f.glb].clone()); g.userData = {}; return g; } return mkFish(f); };
+
+// ================= 水下的小視窗 =================
+const sceneU = new THREE.Scene(), camU = new THREE.PerspectiveCamera(46, 4 / 3, .05, 30); const UC = new THREE.Color(0x5f7a48);
+sceneU.background = UC; sceneU.fog = new THREE.Fog(UC, .9, 7);
+const weeds = [];
+sceneU.add(new THREE.HemisphereLight(0xdfeecb, 0x2a3a22, 1.5)); { const d = new THREE.DirectionalLight(0xfff6d8, 1.3); d.position.set(.5, 4, 1); sceneU.add(d); }
+{ const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 14, 14, 14), M(0x5a5238)); fl.rotation.x = -Math.PI / 2; fl.position.y = -1.1; const p = fl.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, R(-.07, .07)); fl.geometry.computeVertexNormals(); sceneU.add(fl);
+  for (let i = 0; i < 26; i++) { const w = new THREE.Mesh(new THREE.ConeGeometry(.03, R(.4, 1.1), 4), M(i % 2 ? 0x4f7a35 : 0x3f6a30)); w.position.set(R(-3, 3), -.75, R(-3.5, -.6)); w.rotation.z = R(-.2, .2); sceneU.add(w); w.userData.ph = R(0, 6); weeds.push(w); } }
+const motes = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xdfe8c0, size: .012, sizeAttenuation: true, transparent: true, opacity: .4 })); { const n = 120, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = R(-2.5, 2.5); a[i * 3 + 1] = R(-1, 1.2); a[i * 3 + 2] = R(-3.5, 1); } motes.geometry.setAttribute('position', new THREE.BufferAttribute(a, 3)); sceneU.add(motes); }
+const bait = new THREE.Group(); sceneU.add(bait); { const ln = cyl(.0025, .0025, 3, new THREE.MeshBasicMaterial({ color: 0xf2f2e6 }), 0, 1.56, 0, bait, 4); const hk = new THREE.Mesh(new THREE.TorusGeometry(.03, .005, 5, 12, Math.PI * 1.4), M(0x9aa0a6)); hk.position.y = .03; hk.rotation.z = 2.4; bait.add(hk); const w = sph(.042, M(0xe0a868), 0, 0, 0, bait, 1, 1.3, 1); sph(.012, M(0x6a6a6a), 0, .28, 0, bait); bait.userData.w = w; }
+camU.position.set(.1, .08, .95); camU.lookAt(0, -.02, 0);
+let uFish = null, uSp = null;   // 水下那尾魚
+const others = []; for (let i = 0; i < 3; i++) { const o = mkFish(FISH[i % 2]); o.scale.setScalar(R(.22, .34)); o.position.set(R(-2, 2), R(-.6, .3), R(-3, -1.6)); o.userData.v = R(.15, .3) * (Math.random() < .5 ? -1 : 1); sceneU.add(o); others.push(o); }
+
+// ================= 聲音 =================
+let AC = null, mute = store.get('mute', false); const snd = () => { if (mute) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; };
+const noise = (dur, f0, f1, vol) => { const a = snd(); if (!a) return; const n = a.sampleRate * dur, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(f0, a.currentTime); f.frequency.exponentialRampToValueAtTime(f1, a.currentTime + dur); const g = a.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(a.destination); s.start(); };
+const beep = (fr, dur, vol = .12, type = 'sine', when = 0) => { const a = snd(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = fr; g.gain.setValueAtTime(vol, a.currentTime + when); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + when + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + when); o.stop(a.currentTime + when + dur + .02); };
+const SFX = { splash: () => noise(.5, 900, 300, .5), plop: () => { noise(.18, 500, 200, .4); beep(220, .12, .1); }, tick: () => beep(1900, .02, .03, 'square'), whoosh: () => noise(.35, 300, 1800, .18), snap: () => { beep(900, .08, .2, 'sawtooth'); noise(.15, 2500, 800, .3); }, got: () => { beep(523, .12, .12, 'triangle'); beep(659, .12, .12, 'triangle', .11); beep(784, .22, .12, 'triangle', .22); } };
+$('#snd').textContent = mute ? '🔇' : '🔊'; $('#snd').onclick = () => { mute = !mute; store.set('mute', mute); $('#snd').textContent = mute ? '🔇' : '🔊'; if (!mute) snd(); };
+
+// ================= 釣魚的流程 =================
+// st：idle 還沒拋 → charge 蓄力 → fly 餌在飛 → wait 等 → nib 魚在碰 → bite 咬了 → fight 拉扯 → land 上岸 / idle
+let T = 0, st = 'idle', stT = 0, down = false, power = 0, fx = 0, fz = -8, fy = 0, cur = null, nibs = 0, nibT = 0, waitT = 0, flyFrom = new THREE.Vector3(), dist = 0, ten = 0, over = 0, slackT = 0, stam = 1, rush = 0, rushT = 0, swim = 0, swimV = 0, landObj = null, sayT = 0, idleSay = 0, tickT = 0, shake = 0, biteWin = 0;
+const tally = store.get('tally', {}), best = store.get('best', {}); let today = 0;
+const hint = (s, c = '') => { const h = $('#hint'); h.textContent = s; h.className = c; };
+const btn = $('#btn'); const setBtn = (s, c = '') => { btn.textContent = s; btn.className = c + (down ? ' down' : ''); };
+function say(s, ms = 3400) { const e = $('#say'); e.innerHTML = '<small>阿伯</small>' + s; e.style.opacity = 1; sayT = T + ms / 1000; }
+function go(s) { st = s; stT = 0; }
+function reset(msg, cls) { go('idle'); flt.visible = false; fline.visible = false; $('#inset').style.display = 'none'; $('#ten').style.display = 'none'; $('#dist').style.display = 'none'; if (uFish) { sceneU.remove(uFish); uFish = null; } hint(msg || '按住蓄力，放開拋出去', cls || ''); setBtn('拋竿'); bait.userData.w.visible = true; }
+function startCast() { go('charge'); power = 0; $('#pw').style.display = 'block'; hint('放開就拋出去'); }
+function cast() { $('#pw').style.display = 'none'; go('fly'); const p = clamp(power, .15, 1); fz = -lerp(4, 9.5, p); fx = R(-1.5, .5); flyFrom.copy(tip); flt.visible = true; fline.visible = true; SFX.whoosh(); hint(''); setBtn('…', 'wait'); if ($('#card').style.display === 'block') { $('#card').style.display = 'none'; if (landObj) { scene.remove(landObj); landObj = null; } } }
+function landed() { go('wait'); ripple(fx, fz, 1); SFX.splash(); waitT = R(2.5, 7.5); cur = rollFish(); nibs = cur.f.junk ? 0 : Math.floor(R(1, 3.99)); $('#inset').style.display = 'block'; hint('等魚來。浮標沉下去再拉'); setBtn('收回', 'wait'); spawnU(); }
+function spawnU() { if (uFish) sceneU.remove(uFish); uFish = fishObj(cur.f); const s = cur.f.junk ? .35 : clamp(cur.len / 100 * 1.25, .24, .7); uFish.scale.setScalar(s); const side = Math.random() < .5 ? -1 : 1; uFish.position.set(side * 2.6, R(-.4, .2), -1.6); uFish.userData.side = side; uFish.userData.s = s; sceneU.add(uFish); uSp = { x: uFish.position.x, y: uFish.position.y, z: uFish.position.z }; }
+function press() {
+  down = true; btn.classList.add('down'); snd();
+  if (st === 'idle') startCast();
+  else if (st === 'wait') { reset('收回來了。再拋一次'); }
+  else if (st === 'nib') { say(pick(SAY.early)); go('wait'); waitT = R(4, 8); nibs = Math.max(1, nibs); uFish.userData.flee = 1; hint('太早了，牠還在試。等浮標整個沉下去', 'warn'); }
+  else if (st === 'bite') hook();
+}
+function release() { down = false; btn.classList.remove('down'); if (st === 'charge') cast(); }
+function hook() { go('fight'); dist = Math.hypot(fx, fz); ten = .45; over = 0; slackT = 0; stam = 1; rush = 0; rushT = R(.6, 1.2); swim = fx; swimV = 0; $('#ten').style.display = 'block'; $('#dist').style.display = 'block'; setBtn('按住\n收線', 'reel'); hint('按住收線。牠衝的時候先放手'); SFX.plop(); ripple(fx, fz, 1.4); if (Math.random() < .6) say(pick(SAY.hooked), 1600); if (navigator.vibrate) navigator.vibrate(60); bait.userData.w.visible = false; }
+function finish() {
+  go('land'); $('#ten').style.display = 'none'; $('#dist').style.display = 'none'; $('#inset').style.display = 'none'; flt.visible = false; SFX.got(); ripple(swim, -1.6, 1.5);
+  const f = cur.f; landObj = fishObj(f); const s = f.junk ? .42 : clamp(cur.len / 100 * 1.5, .3, .8); landObj.scale.setScalar(s); landObj.userData.s = s; scene.add(landObj);
+  if (!f.junk) { today++; tally[f.id] = (tally[f.id] || 0) + 1; if (!best[f.id] || cur.len > best[f.id]) { best[f.id] = cur.len; cur.rec = Object.keys(tally).length > 0 && tally[f.id] > 1; } store.set('tally', tally); store.set('best', best); $('#tally').innerHTML = '今天 <b>' + today + '</b> 尾'; }
+  const kg = cur.g >= 1000 ? (cur.g / 1000).toFixed(2) + ' 公斤' : cur.g + ' 公克';
+  $('#card').innerHTML = f.junk ? `<h2>${f.n}</h2><p>不是魚。不過池子乾淨了一點。</p>` : `<h2>${f.n}${f.rare ? '<small>少見</small>' : ''}${cur.rec ? '<small>你釣過最大的</small>' : ''}</h2><div class="n">${cur.len} 公分　${kg}</div>`;
+  $('#card').style.display = 'block'; say(f.junk ? pick(f.say) : Math.random() < .55 ? pick(f.say) : pick(cur.big ? SAY.big : cur.len < f.len[0] + (f.len[1] - f.len[0]) * .25 ? SAY.small : f.say), 4200); hint(''); setBtn('再拋\n一次'); if (navigator.vibrate) navigator.vibrate([40, 40, 80]);
+}
+function lose(kind) { say(pick(SAY[kind])); if (kind === 'snap') SFX.snap(); reset(kind === 'snap' ? '線斷了。牠衝的時候要放手' : kind === 'off' ? '脫鉤了。線要一直繃著' : '餌被吃掉了。再拋一次', 'bad'); }
+
+function step(dt) {
+  T += dt; stT += dt; waterMat.uniforms.t.value = T;
+  // 竿子的目標姿勢
+  let tp = .3, ty = -.1, tb = 0;
+  if (st === 'charge') { power = (Math.sin(stT * 2.6 - Math.PI / 2) + 1) / 2; tp = lerp(.75, 1.5, power); $('#pw').firstChild.style.width = power * 100 + '%'; }
+  else if (st === 'fly') { tp = lerp(1.2, .15, clamp(stT / .25, 0, 1)); }
+  else if (st === 'wait' || st === 'nib' || st === 'bite') { tp = .2; ty = Math.atan2(fx - .27, -fz) * .8; }
+  else if (st === 'fight') { tp = lerp(.5, .95, ten); ty = Math.atan2(swim - .27, dist) * .7; tb = clamp(ten * .95, 0, .95); }
+  else if (st === 'land') { tp = 1.15; ty = -.25; tb = .25; }
+  const k = 1 - Math.exp(-dt * (st === 'fly' ? 22 : 9)); rodPose.pitch = lerp(rodPose.pitch, tp, k); rodPose.yaw = lerp(rodPose.yaw, ty, k); rodPose.bend = lerp(rodPose.bend, tb + (st === 'fight' ? Math.sin(T * 31) * .02 * rush : 0), 1 - Math.exp(-dt * 14)); rodPose.tx = clamp(swim * .3, -1, 1);
+  layRod();
+  if (st === 'fly') { const u = clamp(stT / .85, 0, 1); flt.position.set(lerp(flyFrom.x, fx, u), lerp(flyFrom.y, 0, u) + Math.sin(u * Math.PI) * 2.2, lerp(flyFrom.z, fz, u)); flt.rotation.z = (1 - u) * 1.2; layLine(flt.position.x, flt.position.y, flt.position.z, .25); if (u >= 1) landed(); }
+  if (st === 'wait' || st === 'nib' || st === 'bite') {
+    let y = Math.sin(T * 2.1) * .006 - .012, tilt = Math.sin(T * 1.3) * .04;
+    if (st === 'wait') { waitT -= dt; if (uFish && !uFish.userData.flee) { /* 慢慢游過來 */ } if (waitT <= 0) { if (nibs > 0) { go('nib'); nibT = R(.5, 1.1); hint('有東西在碰……先不要拉', 'warn'); } else { go('bite'); biteWin = cur.f.junk ? 2.2 : lerp(1.15, .75, cur.f.pull); SFX.plop(); ripple(fx, fz, 1.2); hint('拉！', 'bad'); setBtn('拉！', 'bite'); if (navigator.vibrate) navigator.vibrate(30); } }
+      if (T > idleSay && T > sayT + 2) { idleSay = T + R(9, 16); say(pick(SAY.wait)); } }
+    if (st === 'nib') { const ph = stT / nibT; y -= Math.max(0, Math.sin(ph * Math.PI * (2 + (nibs & 1)))) * .03; tilt += Math.sin(stT * 30) * .06; if (Math.floor(stT * 6) !== Math.floor((stT - dt) * 6) && Math.random() < .5) ripple(fx, fz, .35); if (stT >= nibT) { nibs--; go('wait'); waitT = R(.5, 1.8); hint('等魚來。浮標沉下去再拉'); } }
+    if (st === 'bite') { y = -.03 - Math.min(stT * 1.1, .2); tilt = 0; if (stT > biteWin) { lose('miss'); return; } }
+    flt.position.set(fx + Math.sin(T * .7) * .03, y, fz); flt.rotation.set(tilt, 0, tilt * .6); layLine(flt.position.x, Math.max(flt.position.y * 2.1, -.05) + .6, flt.position.z, .3);
+  }
+  if (st === 'fight') {
+    const f = cur.f, P = f.pull * lerp(.75, 1.25, clamp((cur.len - f.len[0]) / (f.len[1] - f.len[0] + .01), 0, 1));
+    rushT -= dt; if (rushT <= 0) { if (rush > 0) { rush = 0; rushT = R(.9, 2.1) * lerp(1, 1.6, 1 - stam); } else { rush = lerp(.35, 1, stam) * (f.junk ? 0 : 1); rushT = R(.7, 1.6) * lerp(.6, 1, stam); swimV = R(-1, 1) * 2.2 * P; if (rush > .5) ripple(swim, -dist, 1); } }
+    const reel = down;
+    if (reel) { dist -= dt * lerp(2.3, .5, rush) * lerp(1, .8, P); ten += dt * (rush > 0 ? lerp(.45, 1.15, rush) * P * 1.1 : .16); tickT -= dt; if (tickT <= 0) { tickT = .07; SFX.tick(); } }
+    else { ten -= dt * .7; if (rush > 0) dist += dt * rush * P * 1.3; }
+    if (rush > 0) ten += dt * rush * P * .22; ten = clamp(ten, 0, 1.08); dist = Math.min(dist, 17);
+    swim += swimV * dt; swimV *= Math.exp(-dt * .8); const lim = Math.max(.6, dist * .45); if (Math.abs(swim) > lim) { swim = Math.sign(swim) * lim; swimV *= -.5; }
+    if (ten > .35 && ten < .85) stam = Math.max(0, stam - dt * .11 / Math.max(.4, P));
+    if (ten >= 1) { over += dt; shake = .5; if (over > .55) { lose('snap'); return; } } else over = Math.max(0, over - dt * .7);
+    if (ten < .06 && !f.junk) { slackT += dt; if (slackT > 2.6) { lose('off'); return; } } else slackT = Math.max(0, slackT - dt);
+    const tb = $('#ten'); tb.lastChild.style.width = clamp(ten, 0, 1) * 100 + '%'; tb.lastChild.style.background = ten > .85 ? '#ff5a46' : ten < .2 ? '#e8d06a' : '#6fd08a';
+    $('#dist').textContent = '還有 ' + Math.max(0, dist - 1.3).toFixed(1) + ' 公尺';
+    hint(ten > .85 ? '線快斷了，放手！' : rush > .5 ? '牠在衝，先放手' : ten < .12 ? '線太鬆，收！' : '趁現在收', ten > .85 ? 'bad' : rush > .5 ? 'warn' : '');
+    const ez = -Math.max(1.3, dist); flt.position.set(swim, -.4, ez); layLine(swim + Math.sin(T * 40) * .01 * rush, 0, ez, .02 + (1 - ten) * .5);
+    if (Math.random() < dt * (2 + rush * 6)) ripple(swim + R(-.2, .2), ez + R(-.2, .2), .4 + rush * .5);
+    if (dist <= 1.3) { finish(); return; }
+  }
+  if (st === 'land' && landObj) { const y = lerp(.2, 1.12, clamp(stT / .5, 0, 1)); const px = -.08, pz = -.7; landObj.position.set(px, y + Math.sin(T * 2) * .01, pz); landObj.rotation.set(0, Math.sin(T * 1.1) * .5 + .4, cur.f.junk ? 0 : -Math.PI / 2 + Math.sin(T * 14) * .12 * Math.max(0, 1 - stT / 6)); if (landObj.userData.tail) landObj.userData.tail.rotation.y = Math.sin(T * 16) * .5 * Math.max(.15, 1 - stT / 5); layLine(px, y + (cur.f.junk ? .05 : landObj.userData.s * .5), pz, 0); fline.visible = true; }
+  // 水下
+  const inset = st === 'wait' || st === 'nib' || st === 'bite' || st === 'fight';
+  if (inset && uFish) { const u = uFish, s = u.userData.s; let tx, ty2, tz, face;
+    if (st === 'fight') { tx = Math.sin(T * 5.3) * .25 * (.4 + rush); ty2 = Math.sin(T * 3.1) * .12; tz = Math.cos(T * 4.1) * .2; u.position.set(lerp(u.position.x, tx, .2), lerp(u.position.y, ty2, .2), lerp(u.position.z, tz, .2)); u.rotation.set(0, Math.sin(T * 6) * .9 + Math.PI / 2, Math.sin(T * 9) * .3 * (.3 + rush)); bait.position.set(u.position.x + .5 * s * Math.sin(u.rotation.y + Math.PI / 2) * 0, u.position.y, u.position.z); }
+    else { bait.position.set(0, Math.sin(T * 2.1) * .008 - (st === 'bite' ? Math.min(stT * 1.2, .5) : 0), 0);
+      if (u.userData.flee) { u.position.x += u.userData.side * dt * 3.2; u.rotation.y = u.userData.side > 0 ? 0 : Math.PI; if (Math.abs(u.position.x) > 3.4) { u.userData.flee = 0; u.position.z = -1.6; } }
+      else { const near = st === 'nib' ? .5 * s + .05 : st === 'bite' ? .5 * s - .02 : lerp(2.4, .5 * s + .28, clamp(1 - waitT / 4, 0, 1)); const side = u.userData.side; tx = side * near; ty2 = bait.position.y + (st === 'nib' ? Math.sin(stT * 18) * .012 : Math.sin(T * 1.3) * .05); tz = st === 'wait' ? lerp(-1.2, 0, clamp(1 - waitT / 4, 0, 1)) : 0; const kk = 1 - Math.exp(-dt * (st === 'nib' ? 9 : st === 'bite' ? 12 : 1.6)); u.position.set(lerp(u.position.x, tx + (st === 'nib' ? side * Math.max(0, Math.sin(stT * 9)) * .07 : 0), kk), lerp(u.position.y, ty2, kk), lerp(u.position.z, tz, kk)); u.rotation.set(0, side > 0 ? Math.PI : 0, 0); if (st === 'bite') { u.position.y = bait.position.y; } } }
+    if (u.userData.tail) u.userData.tail.rotation.y = Math.sin(T * (st === 'fight' ? 22 : 7)) * (st === 'fight' ? .7 : .35);
+    for (const o of others) { o.position.x += o.userData.v * dt; o.rotation.y = o.userData.v > 0 ? 0 : Math.PI; if (o.userData.tail) o.userData.tail.rotation.y = Math.sin(T * 6 + o.position.z) * .4; if (Math.abs(o.position.x) > 3.2) o.userData.v *= -1; }
+    for (const w of weeds) w.rotation.z = Math.sin(T * .9 + (w.userData.ph || 0)) * .12; motes.position.x = Math.sin(T * .2) * .1; }
+  // 場景裡會動的
+  for (const w of wheels) w.rotation.x += dt * 7; { const a = spray.geometry.attributes.position.array, v = spray.userData.v; for (let i = 0; i < v.length; i++) { const p = v[i]; if (p.y < 0) { const sx = Math.random() < .5 ? -1.25 : 1.25; p.x = sx + R(-.1, .1); p.y = .25; p.z = R(-.2, .2); p.vx = R(-.4, .4); p.vy = R(1.4, 2.8); p.vz = R(-1.5, 1.5); } p.vy -= 6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; } spray.geometry.attributes.position.needsUpdate = true; }
+  aboFloat.position.y = Math.sin(T * 1.7 + 1) * .008; egret.userData.nk.rotation.z = -.35 + Math.sin(T * .4) * .06;
+  if (sayT && T > sayT) { $('#say').style.opacity = 0; sayT = 0; }
+  shake = Math.max(0, shake - dt * 2.5);
+}
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 64 : 48; cam.updateProjectionMatrix(); }
+  const look = st === 'fight' ? swim * .12 : (st === 'wait' || st === 'nib' || st === 'bite') ? fx * .25 : 0, lz = st === 'land' ? -3 : (st === 'wait' || st === 'nib' || st === 'bite') ? fz * .8 : -9;
+  cam.position.set(EYE.x + (Math.random() - .5) * shake * .02, EYE.y + Math.sin(T * 1.1) * .006 + (Math.random() - .5) * shake * .02, EYE.z); _a.set(look, st === 'land' ? .7 : st === 'fight' ? -.9 : -1.3, lz); camT.lerp(_a, .06); cam.lookAt(camT);
+  renderer.setViewport(0, 0, w, h); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, cam);
+  const e = $('#inset'); if (e.style.display === 'block') { const r = e.getBoundingClientRect(); renderer.setScissorTest(true); renderer.setViewport(r.left + 2, h - r.bottom + 2, r.width - 4, r.height - 4); renderer.setScissor(r.left + 2, h - r.bottom + 2, r.width - 4, r.height - 4); renderer.clear(); camU.lookAt(bait.position.x * .5, bait.position.y * .5 - .02, 0); renderer.render(sceneU, camU); renderer.setScissorTest(false); }
+  if (sayT) { const p = abo.localToWorld(abo.userData.head.clone()).project(cam); const s = $('#say'); s.style.left = clamp((p.x * .5 + .5) * w, w * .33, w * .67) + 'px'; s.style.top = clamp((-p.y * .5 + .5) * h, 90, h * .6) + 'px'; }
+}
+const camT = new THREE.Vector3(0, -1.3, -9);
+let last = 0, run = false; function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (run) step(dt); else { T += dt; waterMat.uniforms.t.value = T; layRod(); for (const w of wheels) w.rotation.x += dt * 7; } draw(); }
+
+// ================= 按鈕 =================
+btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} if (st === 'land') { $('#card').style.display = 'none'; if (landObj) { scene.remove(landObj); landObj = null; } reset(); down = true; btn.classList.add('down'); startCast(); return; } press(); });
+const up = e => { if (down) release(); }; btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) btn.dispatchEvent(new PointerEvent('pointerdown')); }); addEventListener('keyup', e => { if (e.code === 'Space') up(); });
+const closeBook = () => { $('#book').style.display = 'none'; if (window.Kit) Kit.back.close(closeBook); };
+$('#log').onclick = () => { $('#bookIn').innerHTML = '<table>' + FISH.filter(f => !f.junk).map(f => tally[f.id] ? `<tr><td><b>${f.n}</b></td><td>${tally[f.id]} 尾　最大 ${best[f.id]} 公分</td></tr>` : `<tr><td class="q">？？？</td><td class="q">還沒釣到</td></tr>`).join('') + '</table>'; $('#book').style.display = 'flex'; if (window.Kit) Kit.back.open(closeBook); };
+$('#bookX').onclick = closeBook; $('#book').onclick = e => { if (e.target.id === 'book') closeBook(); };
+$('#go').onclick = () => { $('#title').style.display = 'none'; document.body.classList.remove('pre'); run = true; snd(); reset(); say(pick(SAY.hello), 4500); idleSay = T + 12; if (window.Kit) { try { Kit.lockPortrait(); } catch (e) {} } };
+if (window.Kit) Kit.back.init({ isHome: () => true });
+document.addEventListener('visibilitychange', () => { if (document.hidden && AC) AC.suspend(); });
+layRod(); reset(''); hint(''); $('#load').style.display = 'none'; requestAnimationFrame(loop);
+loadGlb('crucian'); loadGlb('koi');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// 測試用
+window.__P = { set run(v) { run = v; }, get st() { return st; }, get cur() { return cur; }, get ten() { return ten; }, get dist() { return dist; }, get rush() { return rush; }, get today() { return today; }, get T() { return T; }, ff(s, d = 1 / 30) { for (let i = 0; i < s / d; i++) step(d); }, press, release, get down() { return down; }, set down(v) { down = v; }, FISH, rollFish, GLB, setFish(id, len) { const f = FISH.find(x => x.id === id); cur = { f, len: len || f.len[1], g: Math.round(f.k * Math.pow(len || f.len[1], 3)), big: true }; spawnU(); }, tally, best, rodPose };
+</script>
+</body>
+</html>
