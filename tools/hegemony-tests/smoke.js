@@ -1,4 +1,4 @@
-// 霸權行軍的整體測試：node smoke.js [網址] [portrait]
+// 列國會盟的整體測試：node smoke.js [網址] [portrait]
 // 需要全域的 playwright（NODE_PATH=$(npm root -g)）。預設測本機 http://localhost:8765/hegemony/index.html
 const { chromium } = require('playwright'); const URL = process.argv[2] || 'http://localhost:8765/hegemony/index.html', PORT = process.argv[3] === 'portrait';
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: PORT ? { width: 390, height: 844 } : { width: 844, height: 390 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 4).map(l => l.trim().replace(/http.*index.html/, '')).join(' | '))); let fail = 0; const ok = (c, t) => { console.log((c ? 'PASS ' : 'FAIL ') + t); if (!c) fail++; };
