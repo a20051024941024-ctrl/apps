@@ -125,7 +125,7 @@ const MUS = {}; let mNow = null, mWant = false;
 const LINES = {"saladin":["勝利，就是多忍耐一刻。","我答應的事，對敵人也算數。","埃及和敘利亞連成一塊了。現在，往耶路撒冷。"],"richard":["我生來就是打仗的。","前進，到雅法去！","拿不下耶路撒冷，我就不看它一眼。"],"barbarossa":["我是皇帝。這個帝國是神聖的。","再翻一次阿爾卑斯山！","鬍子都白了，我還是要騎馬去耶路撒冷。"],"genghis":["靠著長生天的力量。","上馬！往前！","草原合成一個了。"],"yuefei":["文臣不愛錢，武臣不惜死，天下太平矣。","直抵黃龍府，與諸君痛飲爾！","凍死不拆屋，餓死不擄掠。"],"yoshitsune":["鹿下得去的坡，馬也下得去。","把弓撿回來。別讓敵人笑這把弱弓。","兄長，義經沒有二心。"],"manuel":["我是羅馬人的皇帝。","安條克跪下了。","這座城不會倒。"]};
 const VOX = {}, lastLn = {}; let vNow = null, sayT = 0;
 // 試聽用：這幾位有不只一套聲音，右邊會多一排按鈕切換（作者挑完就拿掉）
-const ALT = { yuefei: 1 }, altSel = { yuefei: 'c' }; try { Object.assign(altSel, JSON.parse(localStorage.getItem('look_alt2') || '{}')); } catch (e) {}
+const ALT = {}, altSel = {}; try { Object.assign(altSel, JSON.parse(localStorage.getItem('look_alt2') || '{}')); } catch (e) {}
 const fade = (a, to, ms, done) => { clearInterval(a._f); const from = a.volume, t0 = performance.now(); a._f = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); done && done(); } }, 30); };
 function placeSay() { const s = $('#say'), b = $('#side div'); s.style.cssText = ''; if (!b || innerHeight > innerWidth) return; const r = b.getBoundingClientRect(), L = innerWidth / 2 + innerHeight * .11;
   s.style.top = r.top + 'px'; s.style.minHeight = r.height + 'px'; s.style.left = 'auto'; s.style.right = (innerWidth - r.left + 10) + 'px'; s.style.maxWidth = Math.max(100, r.left - 10 - L) + 'px';
