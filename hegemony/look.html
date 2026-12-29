@@ -89,7 +89,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke
       <div class="unit"><i style="width:40px;height:40px"></i><span>1,200</span></div>
       <div class="unit foe"><i style="width:30px;height:30px"></i><span>敵軍</span></div>
     </div></div>
-    <div id="alt"><span>聲音</span><button data-v="v">原本</button><button data-v="a">A 粗獷</button><button data-v="b">B 沉穩</button></div>
+    <div id="alt"><span>聲音</span><button data-v="c">新的</button><button data-v="v">原本</button><button data-v="a">A</button><button data-v="b">B</button></div>
     <button class="pri" id="go"><svg class="i"><use href="#i-march"/></svg>派他帶兵</button>
     <button class="sec" id="up"><svg class="i"><use href="#i-up"/></svg>升級</button>
     <div id="note"></div>
@@ -125,7 +125,7 @@ const MUS = {}; let mNow = null, mWant = false;
 const LINES = {"saladin":["勝利，就是多忍耐一刻。","我答應的事，對敵人也算數。","埃及和敘利亞連成一塊了。現在，往耶路撒冷。"],"richard":["我生來就是打仗的。","前進，到雅法去！","拿不下耶路撒冷，我就不看它一眼。"],"barbarossa":["我是皇帝。這個帝國是神聖的。","再翻一次阿爾卑斯山！","鬍子都白了，我還是要騎馬去耶路撒冷。"],"genghis":["靠著長生天的力量。","上馬！往前！","草原合成一個了。"],"yuefei":["文臣不愛錢，武臣不惜死，天下太平矣。","直抵黃龍府，與諸君痛飲爾！","凍死不拆屋，餓死不擄掠。"],"yoshitsune":["鹿下得去的坡，馬也下得去。","把弓撿回來。別讓敵人笑這把弱弓。","兄長，義經沒有二心。"],"manuel":["我是羅馬人的皇帝。","安條克跪下了。","這座城不會倒。"]};
 const VOX = {}, lastLn = {}; let vNow = null, sayT = 0;
 // 試聽用：這幾位有不只一套聲音，右邊會多一排按鈕切換（作者挑完就拿掉）
-const ALT = { yuefei: 1 }, altSel = {}; try { Object.assign(altSel, JSON.parse(localStorage.getItem('look_alt') || '{}')); } catch (e) {}
+const ALT = { yuefei: 1 }, altSel = { yuefei: 'c' }; try { Object.assign(altSel, JSON.parse(localStorage.getItem('look_alt2') || '{}')); } catch (e) {}
 const fade = (a, to, ms, done) => { clearInterval(a._f); const from = a.volume, t0 = performance.now(); a._f = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); done && done(); } }, 30); };
 function placeSay() { const s = $('#say'), b = $('#side div'); s.style.cssText = ''; if (!b || innerHeight > innerWidth) return; const r = b.getBoundingClientRect(), L = innerWidth / 2 + innerHeight * .11;
   s.style.top = r.top + 'px'; s.style.minHeight = r.height + 'px'; s.style.left = 'auto'; s.style.right = (innerWidth - r.left + 10) + 'px'; s.style.maxWidth = Math.max(100, r.left - 10 - L) + 'px';
@@ -159,7 +159,7 @@ function show(i, first) { cur = i; const g = GEN[i];
 let AC = null; const beep = (f, d, t = 'triangle', v = .1) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02); } catch (e) {} };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1300); };
 document.querySelectorAll('#gens button').forEach(b => b.onclick = () => { if (+b.dataset.i === cur) { theme(GEN[cur]); return; } beep(520, .06); show(+b.dataset.i); });
-document.querySelectorAll('#alt button').forEach(b => b.onclick = () => { const g = GEN[cur]; altSel[g.id] = b.dataset.v; try { localStorage.setItem('look_alt', JSON.stringify(altSel)); } catch (e) {} document.querySelectorAll('#alt button').forEach(e => e.classList.toggle('on', e === b)); line(g, mNow); if (mNow) fade(mNow, .3, 200); });
+document.querySelectorAll('#alt button').forEach(b => b.onclick = () => { const g = GEN[cur]; altSel[g.id] = b.dataset.v; try { localStorage.setItem('look_alt2', JSON.stringify(altSel)); } catch (e) {} document.querySelectorAll('#alt button').forEach(e => e.classList.toggle('on', e === b)); line(g, mNow); if (mNow) fade(mNow, .3, 200); });
 $('#go').onclick = () => { beep(392, .09); setTimeout(() => beep(587, .16), 90); if (navigator.vibrate) navigator.vibrate(25); toast('（試看頁）這裡會跳出建立部隊'); };
 $('#up').onclick = () => { beep(660, .07); toast('（試看頁）這裡會升級'); };
 $('#back').onclick = () => { beep(330, .06); toast('（試看頁）返回'); };
