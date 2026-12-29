@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>列國會盟：武將頁試看</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:'Noto Serif TC','Noto Serif CJK TC','Songti TC','PMingLiU',serif;user-select:none;-webkit-user-select:none;overflow:hidden}
+button{font:inherit;border:0;cursor:pointer;color:inherit}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-rows:auto 1fr auto;padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));gap:0 14px}
+#bar{grid-column:1/3;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#bar .sp{flex:1}
+.ib{width:38px;height:38px;border-radius:10px;font-size:19px;display:grid;place-items:center}
+#sw{display:flex;border-radius:999px;overflow:hidden;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:800}
+#sw button{padding:8px 13px}
+#info{min-width:0;overflow:hidden;display:flex;flex-direction:column}
+#nm{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+#nm small{font-size:13px;letter-spacing:1px}
+#nm h1{margin:0;font-size:clamp(28px,6.2vh + 8px,44px);line-height:1.05;letter-spacing:3px}
+#stars{font-size:14px;letter-spacing:2px;margin-left:2px}
+#tags{display:flex;gap:7px;margin:8px 0 6px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 8px;font-size:13px;font-weight:700;font-family:system-ui,sans-serif}
+#hist{flex:1;min-height:0;overflow:auto;font-size:clamp(12.5px,1.6vh + 7px,15px);line-height:1.72;padding-right:4px;touch-action:pan-y}
+#hist h4{margin:0 0 3px;font-size:12px;letter-spacing:3px;font-family:system-ui,sans-serif}
+#hist p{margin:0 0 7px}
+#stat{display:flex;gap:16px;margin-top:6px;font-family:system-ui,sans-serif;font-size:12.5px}
+#stat b{font-size:17px;display:block;line-height:1.1}
+#art{position:relative;min-height:0;display:flex;align-items:flex-end;justify-content:center}
+#art svg{height:100%;max-width:100%}
+#cap{position:absolute;right:2px;bottom:2px;font-size:10.5px;font-family:system-ui,sans-serif;opacity:.7;text-align:right;line-height:1.3}
+#act{grid-column:1/3;display:flex;align-items:center;gap:10px;margin-top:8px}
+.pri{min-width:168px;height:48px;padding:0 26px;border-radius:12px;font-size:18px;font-weight:900;letter-spacing:2px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .06s,box-shadow .06s}
+.sec{height:42px;padding:0 16px;border-radius:10px;font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;font-family:system-ui,sans-serif;transition:transform .06s}
+.pri:active{transform:translateY(3px)}.sec:active,.ib:active{transform:translateY(2px)}
+#note{flex:1;text-align:right;font-family:system-ui,sans-serif;font-size:11px;opacity:.65;line-height:1.35}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:9px 18px;border-radius:10px;font-family:system-ui,sans-serif;font-weight:800;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+
+/* ===== A：古畫、手抄本風 ===== */
+body.A{background:#e9dcc0;color:#33261a}
+body.A #app{background:radial-gradient(120% 90% at 30% 20%,#f3e8cf 0,#e6d6b4 55%,#d3bf96 100%)}
+body.A #app:before{content:'';position:absolute;inset:6px;border:1.5px solid #8a6a3c;outline:1px solid #8a6a3c;outline-offset:3px;pointer-events:none;border-radius:3px}
+body.A .ib{background:transparent;border:1.5px solid #8a6a3c;color:#5a4022}
+body.A #sw{border:1.5px solid #8a6a3c}body.A #sw button{background:transparent;color:#5a4022}body.A #sw button.on{background:#7b2d22;color:#f6ead0}
+body.A #nm small{color:#7b2d22}body.A #nm h1{color:#2a1d12}
+body.A #stars{color:#a8842e}
+body.A .tag{border:1.3px solid #7b2d22;color:#7b2d22;border-radius:2px;background:rgba(255,250,235,.5)}
+body.A #hist h4{color:#7b2d22}body.A #hist p:first-of-type:first-letter{font-size:2.5em;float:left;line-height:.9;margin:3px 6px 0 0;color:#7b2d22;font-weight:900}
+body.A #stat{color:#5a4022;border-top:1px solid #b79a66;padding-top:6px}
+body.A .pri{background:#7b2d22;color:#f6ead0;box-shadow:0 4px 0 #4a1710,0 0 0 2px #c9a24a inset;border-radius:4px}
+body.A .pri:active{box-shadow:0 1px 0 #4a1710,0 0 0 2px #c9a24a inset}
+body.A .sec{background:transparent;border:1.5px solid #8a6a3c;color:#5a4022;border-radius:4px}
+body.A #toast{background:#33261a;color:#f6ead0}
+
+/* ===== C：徽章、平面風 ===== */
+body.C{background:#12202b;color:#eaf1f5;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
+body.C #app{background:linear-gradient(115deg,#16303f 0,#122431 55%,#0e1a23 100%)}
+body.C .ib{background:#213a4a;color:#cfe0ea}
+body.C #sw{background:#213a4a}body.C #sw button{background:transparent;color:#9fb6c4}body.C #sw button.on{background:#f0c75e;color:#2a2110}
+body.C #nm small{color:#8fd0a8}body.C #nm h1{font-weight:900;letter-spacing:2px}
+body.C #stars{color:#f0c75e}
+body.C .tag{background:#213a4a;border-radius:999px;color:#dbe8ef}
+body.C .tag svg{color:#f0c75e}
+body.C #hist{color:#c6d6df}body.C #hist h4{color:#8fd0a8}
+body.C #stat{color:#9fb6c4}body.C #stat b{color:#fff}
+body.C .pri{background:#f0c75e;color:#2a2110;box-shadow:0 4px 0 #a8842e}
+body.C .pri:active{box-shadow:0 1px 0 #a8842e}
+body.C .sec{background:#213a4a;color:#dbe8ef}
+body.C #toast{background:#f0c75e;color:#2a2110}
+
+@media (orientation:portrait){#app{grid-template-columns:1fr;grid-template-rows:auto 34vh 1fr auto}#bar,#act{grid-column:1}#art{order:-1;grid-row:2}#info{grid-row:3}#note{display:none}}
+</style>
+</head>
+<body class="A">
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></symbol>
+<symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 4H20v5.5L9.5 20 4 14.5z" style="display:none"/><path d="M20 4l-9.5 9.5M20 4h-4.5L8 11.5l4.500 4.5L20 8.500zM6.500 13L11 17.500M4 20l3.500-3.500M7 14.500L9.500 17"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 5h11l-2.500 3.500L16 12H5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.300 5.900.900-4.300 4.100 1 5.800L12 16.900 6.800 19.600l1-5.800L3.500 9.700l5.900-.900z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6M6.500 11.500L12 6l5.500 5.500"/></symbol>
+<symbol id="i-march" viewBox="0 0 24 24"><path d="M4 12h13M12 6.500l5.500 5.500-5.500 5.500"/><path d="M20.500 5v14"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 4h11a2 2 0 012 2v1H9M7 4a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1H9v1a2 2 0 01-2 2M9 7v10"/></symbol>
+</defs></svg>
+
+<div id="app">
+  <div id="bar">
+    <button class="ib" id="back" aria-label="返回"><svg class="i"><use href="#i-back"/></svg></button>
+    <div id="sw"><button data-s="A" class="on">古畫風</button><button data-s="C">徽章風</button></div>
+    <div class="sp"></div>
+    <button class="ib" id="snd" aria-label="聲音"><svg class="i"><use href="#i-snd"/></svg></button>
+  </div>
+  <div id="info">
+    <div id="nm"><div><small>法蒂瑪王朝・猛攻</small><h1>薩拉丁</h1></div><div id="stars">★★★★★</div></div>
+    <div id="tags"><span class="tag"><svg class="i"><use href="#i-sword"/></svg>猛攻</span><span class="tag"><svg class="i"><use href="#i-flag"/></svg>統帥</span><span class="tag"><svg class="i"><use href="#i-scroll"/></svg>埃及、敘利亞</span></div>
+    <div id="hist"><h4>史　事</h4>
+      <p>薩拉丁（約 1137 至 1193 年），庫德人，生在提克里特。他跟著叔父到埃及，1171 年結束了法蒂瑪王朝，自己建立阿尤布王朝，把埃及和敘利亞連成一塊。</p>
+      <p>1187 年，他在哈丁打垮十字軍的主力，同年收回耶路撒冷。之後第三次十字軍東來，他和英格蘭的理查一世打了三年，1192 年議和：耶路撒冷留在他手上，基督徒可以進城朝聖。隔年病逝於大馬士革。</p>
+    </div>
+    <div id="stat"><div><b>Lv 12</b>等級</div><div><b>+18%</b>進攻</div><div><b>1,600</b>帶兵上限</div></div>
+  </div>
+  <div id="art"><div id="cap"></div></div>
+  <div id="act">
+    <button class="pri" id="go"><svg class="i"><use href="#i-march"/></svg>派他帶兵</button>
+    <button class="sec" id="up"><svg class="i"><use href="#i-up"/></svg>升級</button>
+    <div id="note">試看頁：只有這一個畫面，按鈕不會真的出兵<br>數字是示意</div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+// 人像：現在是程式畫的示意圖。古畫風這一版之後要換成真的古畫（手抄本插圖、畫像）。
+const ART = {
+A: `<svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMax meet">
+<defs><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
+<pattern id="hat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0v5" stroke="#3a2a1a" stroke-width=".9"/></pattern></defs>
+<rect x="34" y="14" width="232" height="356" fill="#f4e9cf" stroke="#7b2d22" stroke-width="3"/><rect x="42" y="22" width="216" height="340" fill="none" stroke="#c9a24a" stroke-width="2"/>
+<g fill="#c9a24a">${[0,1,2,3].map(i=>`<path d="M${i%2?258:42} ${i<2?22:362}l${i%2?-16:16} 0a16 16 0 0 ${i%2^(i<2)?1:0} ${i%2?16:-16} ${i<2?16:-16}z" opacity=".85"/>`).join('')}</g>
+<g filter="url(#ink)" stroke="#2f2114" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M70 362c2-62 22-96 58-108l44 0c36 12 56 46 58 108" fill="#8a3324"/>
+<path d="M70 362c2-62 22-96 58-108l44 0c36 12 56 46 58 108" fill="url(#hat)" opacity=".35"/>
+<path d="M128 254c6 20 38 20 44 0" fill="#f4e9cf"/><path d="M150 268v94" stroke="#c9a24a" stroke-width="3"/>
+<path d="M104 296c14 8 30 12 46 12s32-4 46-12" stroke="#c9a24a"/>
+<path d="M118 170c-2 44 10 86 32 86s34-42 32-86" fill="#e6c9a0"/>
+<path d="M120 214c4 34 16 52 30 52s26-18 30-52c-8 10-18 16-30 16s-22-6-30-16z" fill="#3a2a1a"/>
+<path d="M134 206c6-5 12-5 16 0 4-5 10-5 16 0" stroke-width="2.6"/>
+<path d="M128 184c5-4 11-4 15-1M157 183c4-3 10-3 15 1"/><circle cx="136" cy="190" r="2.2" fill="#2f2114"/><circle cx="164" cy="190" r="2.2" fill="#2f2114"/>
+<path d="M150 190v12l-4 3"/>
+<path d="M104 164c-6-44 16-78 46-78s52 34 46 78c-10-14-26-22-46-22s-36 8-46 22z" fill="#f1ead8"/>
+<path d="M108 150c14-12 28-16 42-16s28 4 42 16M112 132c12-10 24-14 38-14s26 4 38 14M122 112c8-6 18-9 28-9s20 3 28 9"/>
+<path d="M150 86c-2-14 4-22 12-24-2 10 0 18-4 26" fill="#c9a24a"/>
+<path d="M196 164c8 18 6 44-2 66" /><path d="M104 164c-8 18-6 44 2 66"/>
+<path d="M214 300l34-118" stroke-width="3.4"/><path d="M240 196l16-10-2 20z" fill="#9aa0a6"/><path d="M206 318l14 4" stroke-width="4"/>
+</g>
+<g transform="translate(222 314)"><rect width="30" height="38" fill="#a8281c" opacity=".88"/><text x="15" y="17" font-size="12" text-anchor="middle" fill="#f4e9cf" font-weight="900">會</text><text x="15" y="32" font-size="12" text-anchor="middle" fill="#f4e9cf" font-weight="900">盟</text></g>
+</svg>`,
+C: `<svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMax meet">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7d5a"/><stop offset="1" stop-color="#17463a"/></linearGradient><clipPath id="hx"><path d="M150 18l112 64v152l-112 64-112-64V82z"/></clipPath></defs>
+<path d="M150 6l124 70v170l-124 70-124-70V76z" fill="#f0c75e"/><path d="M150 18l112 64v152l-112 64-112-64V82z" fill="url(#bg)"/>
+<g clip-path="url(#hx)">
+<circle cx="150" cy="120" r="150" fill="#fff" opacity=".05"/>
+<path d="M54 310c4-58 30-86 66-96h60c36 10 62 38 66 96z" fill="#b8402e"/><path d="M122 214c8 22 48 22 56 0v-12h-56z" fill="#e2b58a"/>
+<path d="M150 232v80" stroke="#f0c75e" stroke-width="6"/><path d="M96 262c18 10 36 14 54 14s36-4 54-14" stroke="#f0c75e" stroke-width="5" fill="none"/>
+<path d="M112 150c0 44 14 74 38 74s38-30 38-74z" fill="#eec39a"/><path d="M114 186c4 30 18 46 36 46s32-16 36-46c-10 10-22 14-36 14s-26-4-36-14z" fill="#2b2420"/>
+<circle cx="134" cy="166" r="4" fill="#2b2420"/><circle cx="166" cy="166" r="4" fill="#2b2420"/><path d="M124 154h20M156 154h20" stroke="#2b2420" stroke-width="4" stroke-linecap="round"/>
+<path d="M98 150c-8-52 20-88 52-88s60 36 52 88c-12-14-30-22-52-22s-40 8-52 22z" fill="#f5f1e6"/><path d="M104 132c16-12 30-16 46-16s30 4 46 16M114 110c12-8 24-12 36-12s24 4 36 12" stroke="#cfc7b2" stroke-width="4" fill="none"/>
+<path d="M150 62c-3-16 4-26 14-28-2 12 0 20-4 30z" fill="#f0c75e"/>
+</g>
+<path d="M150 18l112 64v152l-112 64-112-64V82z" fill="none" stroke="#0e1a23" stroke-width="3" opacity=".35"/>
+<g transform="translate(150 334)"><rect x="-58" y="-16" width="116" height="34" rx="17" fill="#0e1a23"/><text y="7" text-anchor="middle" font-size="17" font-weight="900" fill="#f0c75e" font-family="system-ui,sans-serif" letter-spacing="3">★★★★★</text></g>
+</svg>` };
+const CAP = { A: '人像是程式畫的示意圖，之後換成真的古畫', C: '人像是程式畫的徽章' };
+function setStyle(s) { document.body.className = s; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); const a = $('#art'); a.querySelector('svg') && a.querySelector('svg').remove(); a.insertAdjacentHTML('afterbegin', ART[s]); $('#cap').innerHTML = ''; $('#note').innerHTML = CAP[s] + '<br>試看頁：按鈕不會真的出兵，數字是示意'; try { localStorage.setItem('look_s', s); } catch (e) {} }
+let AC = null, mute = false; const beep = (f, d, t = 'triangle', v = .1) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02); } catch (e) {} };
+const toast = s => { const t = $('#toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1300); };
+document.querySelectorAll('#sw button').forEach(b => b.onclick = () => { beep(520, .06); setStyle(b.dataset.s); });
+$('#go').onclick = () => { beep(392, .09); setTimeout(() => beep(587, .16), 90); if (navigator.vibrate) navigator.vibrate(25); toast('（試看頁）這裡會跳出建立部隊'); };
+$('#up').onclick = () => { beep(660, .07); toast('（試看頁）這裡會升級'); };
+$('#back').onclick = () => { beep(330, .06); toast('（試看頁）返回'); };
+$('#snd').onclick = () => { mute = !mute; $('#snd').style.opacity = mute ? .45 : 1; if (!mute) beep(520, .06); };
+let s0 = 'A'; try { s0 = localStorage.getItem('look_s') || 'A'; } catch (e) {} if (new URLSearchParams(location.search).get('s')) s0 = new URLSearchParams(location.search).get('s'); setStyle(s0 === 'C' ? 'C' : 'A');
+</script>
+</body>
+</html>
