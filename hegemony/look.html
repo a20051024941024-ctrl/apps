@@ -50,11 +50,11 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .sec{height:40px;border-radius:10px;font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(20,12,16,.6);border:1px solid rgba(255,220,160,.3);color:#ffeccc;transition:transform .06s}
 .sec:active{transform:translateY(2px)}
 #note{text-align:center;font-size:10px;opacity:.65;line-height:1.35}
-#say{position:fixed;left:calc(50% + 11vh);top:calc(13vh + env(safe-area-inset-top));max-width:max(112px,calc(21vw - 11vh - 8px));background:#fff;color:#2a1c14;border-radius:14px;padding:8px 11px;font-size:clamp(12.5px,1.4vh + 7.5px,15px);font-weight:700;line-height:1.45;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:0;transform:scale(.9);transform-origin:0 70%;transition:opacity .18s,transform .18s;pointer-events:none;z-index:5}
+#say{position:fixed;left:calc(50% + 11vh);top:calc(13vh + env(safe-area-inset-top));max-width:max(112px,calc(21vw - 11vh - 8px));display:flex;align-items:center;background:#fff;color:#2a1c14;border-radius:12px;padding:6px 11px;font-size:clamp(12.5px,1.4vh + 7.5px,15px);font-weight:700;line-height:1.45;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:0;transform:scale(.9);transform-origin:0 70%;transition:opacity .18s,transform .18s;pointer-events:none;z-index:5}
 #say.on{opacity:1;transform:none}
-#say:before{content:'';position:absolute;left:-9px;top:14px;border:7px solid transparent;border-right:10px solid #fff;border-left:0}
+#say:before{content:'';position:absolute;left:-9px;top:calc(34% - 7px);border:7px solid transparent;border-right:10px solid #fff;border-left:0}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:9px 18px;border-radius:10px;font-weight:800;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;background:#f2c14e;color:#2a1c08}
-@media (orientation:portrait){#say{left:calc(50% + 7vh);top:calc(9vh + env(safe-area-inset-top));max-width:calc(50vw - 7vh - 12px)}#bg,#bg2{background-size:auto 62%;background-position:center 12%}#shade{background:linear-gradient(180deg,rgba(28,18,24,.5) 0,rgba(28,18,24,0) 14%,rgba(28,18,24,0) 46%,#1c1218 66%)}#app{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto}#bar{grid-column:1/3}#info{grid-column:1/3;grid-row:3;max-height:30vh}#act{grid-column:1/3;grid-row:4;padding:8px 0 0}#mapv{display:none}}
+@media (orientation:portrait){#say{left:calc(50% + 7vh) !important;right:auto !important;top:calc(9vh + env(safe-area-inset-top)) !important;min-height:0 !important;max-width:calc(50vw - 7vh - 12px) !important}#bg,#bg2{background-size:auto 62%;background-position:center 12%}#shade{background:linear-gradient(180deg,rgba(28,18,24,.5) 0,rgba(28,18,24,0) 14%,rgba(28,18,24,0) 46%,#1c1218 66%)}#app{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto}#bar{grid-column:1/3}#info{grid-column:1/3;grid-row:3;max-height:30vh}#act{grid-column:1/3;grid-row:4;padding:8px 0 0}#mapv{display:none}}
 </style>
 </head>
 <body>
@@ -120,11 +120,15 @@ let cur = 0, flip = 0;
 // 主題音樂：點到誰就播誰的那一段（播一次，不重複）；換人時前一段淡出。再點一次同一位會重播。
 const MUS = {}; let mNow = null, mWant = false;
 // 台詞：每位三句，語音在 look/<id>_v1.mp3 到 _v3.mp3，用各自的語言說；對話框顯示中文意思
-const LINES = {"saladin":["勝利，就是多忍耐一刻。","我答應的事，對敵人也算數。","埃及和敘利亞已經連成一塊。現在，往耶路撒冷。"],"richard":["我生來就是打仗的。","前進，到雅法去！","拿不下耶路撒冷，我就不看它一眼。"],"barbarossa":["我是皇帝。這個帝國是神聖的。","再翻一次阿爾卑斯山！","鬍子都白了，我還是要騎馬去耶路撒冷。"],"genghis":["靠著長生天的力量。","上馬！往前！","草原合成一個了。"],"yuefei":["文臣不愛錢，武臣不惜死，天下太平矣。","直抵黃龍府，與諸君痛飲爾！","凍死不拆屋，餓死不擄掠。"],"yoshitsune":["鹿下得去的坡，馬也下得去。","把弓撿回來。別讓敵人笑這把弱弓。","兄長，義經沒有二心。"],"manuel":["我是羅馬人的皇帝。","安條克跪下了。","這座城不會倒。"]};
+const LINES = {"saladin":["勝利，就是多忍耐一刻。","我答應的事，對敵人也算數。","埃及和敘利亞連成一塊了。現在，往耶路撒冷。"],"richard":["我生來就是打仗的。","前進，到雅法去！","拿不下耶路撒冷，我就不看它一眼。"],"barbarossa":["我是皇帝。這個帝國是神聖的。","再翻一次阿爾卑斯山！","鬍子都白了，我還是要騎馬去耶路撒冷。"],"genghis":["靠著長生天的力量。","上馬！往前！","草原合成一個了。"],"yuefei":["文臣不愛錢，武臣不惜死，天下太平矣。","直抵黃龍府，與諸君痛飲爾！","凍死不拆屋，餓死不擄掠。"],"yoshitsune":["鹿下得去的坡，馬也下得去。","把弓撿回來。別讓敵人笑這把弱弓。","兄長，義經沒有二心。"],"manuel":["我是羅馬人的皇帝。","安條克跪下了。","這座城不會倒。"]};
 const VOX = {}, lastLn = {}; let vNow = null, sayT = 0;
 const fade = (a, to, ms, done) => { clearInterval(a._f); const from = a.volume, t0 = performance.now(); a._f = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); done && done(); } }, 30); };
+function placeSay() { const s = $('#say'), b = $('#side div'); s.style.cssText = ''; if (!b || innerHeight > innerWidth) return; const r = b.getBoundingClientRect(), L = innerWidth / 2 + innerHeight * .11;
+  s.style.top = r.top + 'px'; s.style.minHeight = r.height + 'px'; s.style.left = 'auto'; s.style.right = (innerWidth - r.left + 10) + 'px'; s.style.maxWidth = Math.max(100, r.left - 10 - L) + 'px';
+  /* 字多的句子：字縮小一點，盡量塞進跟格子一樣高 */ s.style.fontSize = ''; s.style.lineHeight = ''; let f = parseFloat(getComputedStyle(s).fontSize); while (s.offsetHeight > r.height + 1 && f > 10.5) { f -= .5; s.style.fontSize = f + 'px'; s.style.lineHeight = '1.3'; s.style.padding = '4px 9px'; } }
+addEventListener('resize', placeSay);
 function line(g, music) { if (vNow) { vNow.pause(); vNow.onended = null; vNow = null; } const L = LINES[g.id]; let k; do { k = Math.floor(Math.random() * L.length); } while (L.length > 1 && k === lastLn[g.id]); lastLn[g.id] = k;
-  const s = $('#say'); s.textContent = L[k]; s.classList.add('on'); clearTimeout(sayT); const hide = ms => { sayT = setTimeout(() => s.classList.remove('on'), ms); }, up = () => { if (music && mNow === music) fade(music, .85, 500); };
+  const s = $('#say'); s.textContent = L[k]; placeSay(); s.classList.add('on'); clearTimeout(sayT); const hide = ms => { sayT = setTimeout(() => s.classList.remove('on'), ms); }, up = () => { if (music && mNow === music) fade(music, .85, 500); };
   if (mute) { hide(3200); return; }
   const key = g.id + '_v' + (k + 1), v = VOX[key] || (VOX[key] = Object.assign(new Audio('look/' + key + '.mp3'), { preload: 'auto' })); try { v.currentTime = 0; } catch (e) {} v.volume = 1; vNow = v;
   v.onended = () => { if (vNow !== v) return; vNow = null; up(); clearTimeout(sayT); hide(1400); }; const p = v.play(); if (p && p.catch) p.catch(() => { if (vNow !== v) return; /* 已經換下一句了，別動到新的 */ vNow = null; up(); clearTimeout(sayT); hide(3200); }); }
