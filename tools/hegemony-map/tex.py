@@ -4,7 +4,7 @@ s = open('/home/claude/apps/hegemony/index.html', encoding='utf-8').read()
 def sub(a, b, n=1):
     global s
     assert s.count(a) == n, (s.count(a), a[:70]); s = s.replace(a, b)
-sub("const SAVE = 'hegemony_v9';", "const SAVE = 'hegemony_tex1';")
+sub("const SAVE = 'hegemony_v9';", "const SAVE = 'hegemony_v9t';")
 sub("<title>", "<meta name=\"robots\" content=\"noindex\"><title>")
 # 質感：每種地形一張 512 的小圖，重複鋪。TEXW＝一張圖在地圖上佔多寬（地圖單位）
 sub("function resize() {", """const TEXN = ['plain', 'forest', 'steppe', 'hills', 'desert', 'peak', 'hills'], TEXP = [], TEXW = +(new URLSearchParams(location.search).get('tw')) || 64; let TEXSEA = null;
