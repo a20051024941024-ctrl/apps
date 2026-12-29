@@ -29,7 +29,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #stat{display:flex;gap:16px;margin-top:6px;font-family:system-ui,sans-serif;font-size:12.5px}
 #stat b{font-size:17px;display:block;line-height:1.1}
 #art{position:relative;min-height:0;display:flex;align-items:flex-end;justify-content:center}
-#art svg{height:100%;max-width:100%}
+#art svg{height:100%;max-width:100%}#art img.pt{height:172%;max-width:none;object-fit:contain;align-self:flex-start;margin-top:-3%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}#art{overflow:hidden}
 #cap{position:absolute;right:2px;bottom:2px;font-size:10.5px;font-family:system-ui,sans-serif;opacity:.7;text-align:right;line-height:1.3}
 #act{grid-column:1/3;display:flex;align-items:center;gap:10px;margin-top:8px}
 .pri{min-width:168px;height:48px;padding:0 26px;border-radius:12px;font-size:18px;font-weight:900;letter-spacing:2px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .06s,box-shadow .06s}
@@ -151,8 +151,9 @@ C: `<svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMax meet">
 <path d="M150 18l112 64v152l-112 64-112-64V82z" fill="none" stroke="#0e1a23" stroke-width="3" opacity=".35"/>
 <g transform="translate(150 334)"><rect x="-58" y="-16" width="116" height="34" rx="17" fill="#0e1a23"/><text y="7" text-anchor="middle" font-size="17" font-weight="900" fill="#f0c75e" font-family="system-ui,sans-serif" letter-spacing="3">★★★★★</text></g>
 </svg>` };
-const CAP = { A: '人像是程式畫的示意圖，之後換成真的古畫', C: '人像是程式畫的徽章' };
-function setStyle(s) { document.body.className = s; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); const a = $('#art'); a.querySelector('svg') && a.querySelector('svg').remove(); a.insertAdjacentHTML('afterbegin', ART[s]); $('#cap').innerHTML = ''; $('#note').innerHTML = CAP[s] + '<br>試看頁：按鈕不會真的出兵，數字是示意'; try { localStorage.setItem('look_s', s); } catch (e) {} }
+const PIC = new URLSearchParams(location.search).get('pic') !== '0';   // 網址加 ?pic=0 看原本程式畫的
+const CAP0 = { A: '人像是程式畫的示意圖，之後換成真的古畫', C: '人像是程式畫的徽章' };
+function setStyle(s) { document.body.className = s; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); const a = $('#art'); a.querySelector('svg,img.pt') && a.querySelector('svg,img.pt').remove(); a.insertAdjacentHTML('afterbegin', PIC ? '<img class="pt" src="look/saladin.webp" alt="">' : ART[s]); $('#cap').innerHTML = ''; $('#note').innerHTML = (PIC ? '人像是作者用 AI 生的圖（12-29）' : CAP0[s]) + '<br>試看頁：按鈕不會真的出兵，數字是示意'; try { localStorage.setItem('look_s', s); } catch (e) {} }
 let AC = null, mute = false; const beep = (f, d, t = 'triangle', v = .1) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02); } catch (e) {} };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1300); };
 document.querySelectorAll('#sw button').forEach(b => b.onclick = () => { beep(520, .06); setStyle(b.dataset.s); });
