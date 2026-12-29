@@ -70,10 +70,36 @@ body.C .pri:active{box-shadow:0 1px 0 #a8842e}
 body.C .sec{background:#213a4a;color:#dbe8ef}
 body.C #toast{background:#f0c75e;color:#2a2110}
 
+/* ===== S：整張場景鋪底（作者 12-29 生的圖） ===== */
+body.S{background:#1c1218;color:#fff6e6;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
+body.S #app{background:#1c1218 url(look/scene1.webp) center/auto 100% no-repeat;grid-template-columns:minmax(0,33%) 1fr minmax(0,29%);gap:0}
+body.S #app:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#1c1218 0,rgba(28,18,24,.93) 9%,rgba(28,18,24,.72) 24%,rgba(28,18,24,0) 40%,rgba(28,18,24,0) 62%,rgba(28,18,24,.7) 76%,rgba(28,18,24,.93) 91%,#1c1218 100%)}
+body.S #app>*{position:relative}
+body.S #bar{grid-column:1/4}
+body.S #pk{display:none}
+body.S .ib{background:rgba(20,12,16,.6);color:#ffe9c2;border:1px solid rgba(255,220,160,.25)}
+body.S #sw{background:rgba(20,12,16,.6);border:1px solid rgba(255,220,160,.25)}body.S #sw button{background:transparent;color:#e6cfa8}body.S #sw button.on{background:#f2c14e;color:#2a1c08}
+body.S #info{grid-column:1;grid-row:2/4;padding-right:6px}
+body.S #nm small{color:#f2c14e}body.S #nm h1{font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+body.S #stars{color:#f2c14e}
+body.S .tag{background:rgba(20,12,16,.55);border:1px solid rgba(255,220,160,.3);border-radius:8px;color:#ffeccc}body.S .tag svg{color:#f2c14e}
+body.S #hist{color:#f1e3cc;text-shadow:0 1px 3px rgba(0,0,0,.7)}body.S #hist h4{color:#f2c14e}
+body.S #art{grid-column:2;grid-row:2/4}body.S #art>svg,body.S #art>img{display:none}
+body.S #stat{display:none}
+body.S #act{grid-column:3;grid-row:2/4;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:8px;margin:0;padding-left:8px}
+body.S #side{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:auto;margin-top:4px}
+body.S #side div{background:rgba(20,12,16,.55);border:1px solid rgba(255,220,160,.22);border-radius:10px;padding:6px 8px;font-size:11.5px;color:#e6cfa8}body.S #side b{display:block;font-size:17px;color:#fff;line-height:1.15}
+body.S #side div.w{grid-column:1/3}
+body.S .pri{background:linear-gradient(#ffd66b,#f2b632);color:#2a1c08;box-shadow:0 4px 0 #a8741a,0 8px 16px rgba(0,0,0,.4);width:100%;min-width:0}
+body.S .pri:active{box-shadow:0 1px 0 #a8741a}
+body.S .sec{background:rgba(20,12,16,.6);border:1px solid rgba(255,220,160,.3);color:#ffeccc;justify-content:center}
+body.S #note{text-align:center;flex:0;font-size:10px}
+body.S #toast{background:#f2c14e;color:#2a1c08}
+#side{display:none}
 @media (orientation:portrait){#app{grid-template-columns:1fr;grid-template-rows:auto 34vh 1fr auto}#bar,#act{grid-column:1}#art{order:-1;grid-row:2}#info{grid-row:3}#note{display:none}}
 </style>
 </head>
-<body class="A">
+<body class="S">
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></symbol>
@@ -88,7 +114,7 @@ body.C #toast{background:#f0c75e;color:#2a2110}
 <div id="app">
   <div id="bar">
     <button class="ib" id="back" aria-label="返回"><svg class="i"><use href="#i-back"/></svg></button>
-    <div id="sw"><button data-s="A" class="on">古畫風</button><button data-s="C">徽章風</button></div>
+    <div id="sw"><button data-s="S" class="on">場景</button><button data-s="A">古畫風</button><button data-s="C">徽章風</button></div>
     <div id="pk" class="sw2"><button data-p="3">遊戲感</button><button data-p="2">有氣勢</button><button data-p="1">圖鑑</button></div>
     <div class="sp"></div>
     <button class="ib" id="snd" aria-label="聲音"><svg class="i"><use href="#i-snd"/></svg></button>
@@ -104,6 +130,7 @@ body.C #toast{background:#f0c75e;color:#2a2110}
   </div>
   <div id="art"><div id="cap"></div></div>
   <div id="act">
+    <div id="side"><div><b>Lv 12</b>等級</div><div><b>+18%</b>進攻</div><div class="w"><b>1,600</b>帶兵上限</div></div>
     <button class="pri" id="go"><svg class="i"><use href="#i-march"/></svg>派他帶兵</button>
     <button class="sec" id="up"><svg class="i"><use href="#i-up"/></svg>升級</button>
     <div id="note">試看頁：只有這一個畫面，按鈕不會真的出兵<br>數字是示意</div>
@@ -155,7 +182,7 @@ C: `<svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMax meet">
 const PIC = new URLSearchParams(location.search).get('pic') !== '0';   // 網址加 ?pic=0 看原本程式畫的
 const CAP0 = { A: '人像是程式畫的示意圖，之後換成真的古畫', C: '人像是程式畫的徽章' };
 let pic = '3'; try { pic = localStorage.getItem('look_p') || '3'; } catch (e) {}
-function setStyle(s) { document.body.className = s; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); const a = $('#art'); a.querySelector('svg,img.pt') && a.querySelector('svg,img.pt').remove(); a.insertAdjacentHTML('afterbegin', PIC ? '<img class="pt" src="look/s' + pic + '.webp" alt="">' : ART[s]); $('#cap').innerHTML = ''; $('#note').innerHTML = (PIC ? '人像是作者用 AI 生的圖（12-29），右上可以換三張比' : CAP0[s]) + '<br>試看頁：按鈕不會真的出兵，數字是示意'; try { localStorage.setItem('look_s', s); } catch (e) {} }
+function setStyle(s) { document.body.className = s; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); const a = $('#art'); a.querySelector('svg,img.pt') && a.querySelector('svg,img.pt').remove(); a.insertAdjacentHTML('afterbegin', PIC ? '<img class="pt" src="look/s' + pic + '.webp" alt="">' : ART[s]); $('#cap').innerHTML = ''; $('#note').innerHTML = s === 'S' ? '試看頁：整張圖是作者 12-29 生的<br>按鈕不會真的出兵，數字是示意' : (PIC ? '人像是作者用 AI 生的圖（12-29），右上可以換三張比' : CAP0[s]) + '<br>試看頁：按鈕不會真的出兵，數字是示意'; try { localStorage.setItem('look_s3', s); } catch (e) {} }
 let AC = null, mute = false; const beep = (f, d, t = 'triangle', v = .1) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02); } catch (e) {} };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1300); };
 document.querySelectorAll('#sw button').forEach(b => b.onclick = () => { beep(520, .06); setStyle(b.dataset.s); });
@@ -164,7 +191,7 @@ $('#go').onclick = () => { beep(392, .09); setTimeout(() => beep(587, .16), 90);
 $('#up').onclick = () => { beep(660, .07); toast('（試看頁）這裡會升級'); };
 $('#back').onclick = () => { beep(330, .06); toast('（試看頁）返回'); };
 $('#snd').onclick = () => { mute = !mute; $('#snd').style.opacity = mute ? .45 : 1; if (!mute) beep(520, .06); };
-let s0 = 'A'; try { s0 = localStorage.getItem('look_s') || 'A'; } catch (e) {} if (new URLSearchParams(location.search).get('s')) s0 = new URLSearchParams(location.search).get('s'); setStyle(s0 === 'C' ? 'C' : 'A');
+let s0 = 'S'; try { s0 = localStorage.getItem('look_s3') || 'S'; } catch (e) {} if (new URLSearchParams(location.search).get('s')) s0 = new URLSearchParams(location.search).get('s'); setStyle(s0 === 'C' || s0 === 'A' ? s0 : 'S');
 </script>
 </body>
 </html>
