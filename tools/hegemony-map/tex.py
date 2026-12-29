@@ -51,5 +51,8 @@ sub("if (z >= 2.6 && !TEXP[1]) for (const P of vis) {", """if (SPR.pass && z >= 
   if (z >= 2.6 && !TEXP[1]) for (const P of vis) {""")
 # 每塊地之間的線弄淡，地面才會連成一片
 sub("cx.strokeStyle = '#00000038'; for (const P of vis) cx.stroke(P.path);", "cx.strokeStyle = TEXP[0] ? '#00000016' : '#00000038'; for (const P of vis) cx.stroke(P.path);")
+# 拉遠時不要擠成一團：資源點和小營地放大到 2.5 倍以上才出現，等級數字 3 倍以上才出現；城、要塞、城寨照舊
+sub("if (z >= 1.5 && (ND[p] || BB[p])) {", "if (z >= (SPR.camp && !(BB[p] >= 100) ? 2.5 : 1.5) && (ND[p] || BB[p])) {")
+sub("if (z >= 2.2) { const t = fort ? '城寨' :", "if (z >= (SPR.camp && !fort ? 3 : 2.2)) { const t = fort ? '城寨' :")
 open('/home/claude/apps/hegemony/tex.html', 'w', encoding='utf-8').write(s)
 print('tex.html', len(s))
