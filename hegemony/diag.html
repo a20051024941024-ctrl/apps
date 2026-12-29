@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>畫面檢查</title>
+<style>
+html,body{margin:0;height:100%;background:#10202b;color:#fff;font:14px/1.5 monospace;overflow:hidden}
+#box{position:fixed;inset:0;border:6px solid #f2c14e;box-sizing:border-box}
+#br{position:fixed;right:8px;bottom:8px;background:#f2c14e;color:#000;padding:2px 8px;font-weight:700}
+#tr{position:fixed;right:8px;top:8px;background:#f2c14e;color:#000;padding:2px 8px;font-weight:700}
+pre{margin:10px 12px;white-space:pre-wrap;max-width:330px;font:13px/1.45 monospace}
+#p1,#p2,#p3{position:fixed;left:0;top:0;visibility:hidden}
+#p1{width:100vw;height:100vh}#p2{width:100dvw;height:100dvh}#p3{width:100lvw;height:100svh}
+</style>
+</head>
+<body>
+<div id="box"></div><div id="tr">右上角</div><div id="br">右下角</div>
+<div id="p1"></div><div id="p2"></div><div id="p3"></div>
+<pre id="o"></pre>
+<script>
+function show() { const v = window.visualViewport, d = document.documentElement, r = id => { const b = document.getElementById(id).getBoundingClientRect(); return Math.round(b.width) + ' x ' + Math.round(b.height); };
+  const L = ['請截這一整個畫面給我', '看得到黃色外框的四個邊嗎？', '看得到「右上角」「右下角」嗎？', '',
+    'A inner   ' + innerWidth + ' x ' + innerHeight,
+    'B client  ' + d.clientWidth + ' x ' + d.clientHeight,
+    'C visual  ' + (v ? Math.round(v.width) + ' x ' + Math.round(v.height) + '  scale ' + v.scale.toFixed(3) + '  off ' + Math.round(v.offsetLeft) + ',' + Math.round(v.offsetTop) : '沒有'),
+    'D outer   ' + outerWidth + ' x ' + outerHeight,
+    'E screen  ' + screen.width + ' x ' + screen.height + '  avail ' + screen.availWidth + ' x ' + screen.availHeight,
+    'F dpr     ' + devicePixelRatio,
+    'G vw/vh   ' + r('p1'), 'H dvw/dvh ' + r('p2'), 'I lvw/svh ' + r('p3'),
+    'J 方向    ' + (matchMedia('(orientation:landscape)').matches ? '橫' : '直') + '  ' + (screen.orientation ? screen.orientation.type : ''),
+    'K 模式    ' + ['fullscreen', 'standalone', 'minimal-ui', 'browser'].filter(m => matchMedia('(display-mode:' + m + ')').matches).join(',') + (document.fullscreenElement ? ' 全螢幕中' : ''),
+    'L touch   ' + navigator.maxTouchPoints + '  mobile ' + (navigator.userAgentData ? navigator.userAgentData.mobile : '?'),
+    'M UA      ' + navigator.userAgent];
+  document.getElementById('o').textContent = L.join('\n'); }
+show(); addEventListener('resize', show); if (window.visualViewport) { visualViewport.addEventListener('resize', show); visualViewport.addEventListener('scroll', show); } setInterval(show, 1000);
+</script>
+</body>
+</html>
