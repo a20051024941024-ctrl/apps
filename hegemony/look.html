@@ -15,7 +15,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #bar .sp{flex:1}
 .ib{width:38px;height:38px;border-radius:10px;font-size:19px;display:grid;place-items:center}
 #sw{display:flex;border-radius:999px;overflow:hidden;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:800}
-#sw button{padding:8px 13px}
+#sw button,.sw2 button{padding:8px 13px}.sw2{display:flex;border-radius:999px;overflow:hidden;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:800}
 #info{min-width:0;overflow:hidden;display:flex;flex-direction:column}
 #nm{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
 #nm small{font-size:13px;letter-spacing:1px}
@@ -43,7 +43,7 @@ body.A{background:#e9dcc0;color:#33261a}
 body.A #app{background:radial-gradient(120% 90% at 30% 20%,#f3e8cf 0,#e6d6b4 55%,#d3bf96 100%)}
 body.A #app:before{content:'';position:absolute;inset:6px;border:1.5px solid #8a6a3c;outline:1px solid #8a6a3c;outline-offset:3px;pointer-events:none;border-radius:3px}
 body.A .ib{background:transparent;border:1.5px solid #8a6a3c;color:#5a4022}
-body.A #sw{border:1.5px solid #8a6a3c}body.A #sw button{background:transparent;color:#5a4022}body.A #sw button.on{background:#7b2d22;color:#f6ead0}
+body.A #sw,body.A .sw2{border:1.5px solid #8a6a3c}body.A #sw button,body.A .sw2 button{background:transparent;color:#5a4022}body.A #sw button.on,body.A .sw2 button.on{background:#7b2d22;color:#f6ead0}
 body.A #nm small{color:#7b2d22}body.A #nm h1{color:#2a1d12}
 body.A #stars{color:#a8842e}
 body.A .tag{border:1.3px solid #7b2d22;color:#7b2d22;border-radius:2px;background:rgba(255,250,235,.5)}
@@ -58,7 +58,7 @@ body.A #toast{background:#33261a;color:#f6ead0}
 body.C{background:#12202b;color:#eaf1f5;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
 body.C #app{background:linear-gradient(115deg,#16303f 0,#122431 55%,#0e1a23 100%)}
 body.C .ib{background:#213a4a;color:#cfe0ea}
-body.C #sw{background:#213a4a}body.C #sw button{background:transparent;color:#9fb6c4}body.C #sw button.on{background:#f0c75e;color:#2a2110}
+body.C #sw,body.C .sw2{background:#213a4a}body.C #sw button,body.C .sw2 button{background:transparent;color:#9fb6c4}body.C #sw button.on,body.C .sw2 button.on{background:#f0c75e;color:#2a2110}
 body.C #nm small{color:#8fd0a8}body.C #nm h1{font-weight:900;letter-spacing:2px}
 body.C #stars{color:#f0c75e}
 body.C .tag{background:#213a4a;border-radius:999px;color:#dbe8ef}
@@ -89,6 +89,7 @@ body.C #toast{background:#f0c75e;color:#2a2110}
   <div id="bar">
     <button class="ib" id="back" aria-label="返回"><svg class="i"><use href="#i-back"/></svg></button>
     <div id="sw"><button data-s="A" class="on">古畫風</button><button data-s="C">徽章風</button></div>
+    <div id="pk" class="sw2"><button data-p="3">遊戲感</button><button data-p="2">有氣勢</button><button data-p="1">圖鑑</button></div>
     <div class="sp"></div>
     <button class="ib" id="snd" aria-label="聲音"><svg class="i"><use href="#i-snd"/></svg></button>
   </div>
@@ -153,10 +154,12 @@ C: `<svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMax meet">
 </svg>` };
 const PIC = new URLSearchParams(location.search).get('pic') !== '0';   // 網址加 ?pic=0 看原本程式畫的
 const CAP0 = { A: '人像是程式畫的示意圖，之後換成真的古畫', C: '人像是程式畫的徽章' };
-function setStyle(s) { document.body.className = s; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); const a = $('#art'); a.querySelector('svg,img.pt') && a.querySelector('svg,img.pt').remove(); a.insertAdjacentHTML('afterbegin', PIC ? '<img class="pt" src="look/saladin.webp" alt="">' : ART[s]); $('#cap').innerHTML = ''; $('#note').innerHTML = (PIC ? '人像是作者用 AI 生的圖（12-29）' : CAP0[s]) + '<br>試看頁：按鈕不會真的出兵，數字是示意'; try { localStorage.setItem('look_s', s); } catch (e) {} }
+let pic = '3'; try { pic = localStorage.getItem('look_p') || '3'; } catch (e) {}
+function setStyle(s) { document.body.className = s; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); const a = $('#art'); a.querySelector('svg,img.pt') && a.querySelector('svg,img.pt').remove(); a.insertAdjacentHTML('afterbegin', PIC ? '<img class="pt" src="look/s' + pic + '.webp" alt="">' : ART[s]); $('#cap').innerHTML = ''; $('#note').innerHTML = (PIC ? '人像是作者用 AI 生的圖（12-29），右上可以換三張比' : CAP0[s]) + '<br>試看頁：按鈕不會真的出兵，數字是示意'; try { localStorage.setItem('look_s', s); } catch (e) {} }
 let AC = null, mute = false; const beep = (f, d, t = 'triangle', v = .1) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02); } catch (e) {} };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1300); };
 document.querySelectorAll('#sw button').forEach(b => b.onclick = () => { beep(520, .06); setStyle(b.dataset.s); });
+const setPk = () => document.querySelectorAll('#pk button').forEach(b => b.classList.toggle('on', b.dataset.p === pic)); document.querySelectorAll('#pk button').forEach(b => b.onclick = () => { beep(520, .06); pic = b.dataset.p; try { localStorage.setItem('look_p', pic); } catch (e) {} setPk(); setStyle(document.body.className); }); if (new URLSearchParams(location.search).get('p')) pic = new URLSearchParams(location.search).get('p'); setPk();
 $('#go').onclick = () => { beep(392, .09); setTimeout(() => beep(587, .16), 90); if (navigator.vibrate) navigator.vibrate(25); toast('（試看頁）這裡會跳出建立部隊'); };
 $('#up').onclick = () => { beep(660, .07); toast('（試看頁）這裡會升級'); };
 $('#back').onclick = () => { beep(330, .06); toast('（試看頁）返回'); };
