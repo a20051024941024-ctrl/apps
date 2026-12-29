@@ -12,9 +12,10 @@ if (new URLSearchParams(location.search).get('tex') !== '0') [...new Set(TEXN), 
 function resize() {""")
 # 塗地：先照地形鋪質感，再把有主的地蓋一層半透明的聯盟顏色
 sub("{ const by = new Map(); for (const P of vis) { const o = O[P.id], f = fillOf(o < 0 && CT[P.id] >= 0 ? alOf(CT[P.id]) : o, P.ter); let q = by.get(f); if (!q) by.set(f, q = new Path2D()); q.addPath(P.path); } by.forEach((q, f) => { cx.fillStyle = f; cx.fill(q); }); }",
-    "{ const byT = new Map(), byO = new Map(); for (const P of vis) { const o0 = O[P.id], o = o0 < 0 && CT[P.id] >= 0 ? alOf(CT[P.id]) : o0; let q = byT.get(P.ter); if (!q) byT.set(P.ter, q = new Path2D()); q.addPath(P.path); if (o >= 0) { let r = byO.get(o); if (!r) byO.set(o, r = new Path2D()); r.addPath(P.path); } } byT.forEach((q, t) => { cx.fillStyle = TEXP[t] || TERC[t]; cx.fill(q); }); byO.forEach((q, o) => { const me = G && o === ME().al; cx.globalAlpha = me ? .6 : .58; cx.fillStyle = me ? MYCOL : alCol(o); cx.fill(q); }); cx.globalAlpha = 1; }")
+    "{ const byT = new Map(), byO = new Map(); for (const P of vis) { const o0 = O[P.id], o = o0 < 0 && CT[P.id] >= 0 ? alOf(CT[P.id]) : o0; let q = byT.get(P.ter); if (!q) byT.set(P.ter, q = new Path2D()); q.addPath(P.path); if (o >= 0) { let r = byO.get(o); if (!r) byO.set(o, r = new Path2D()); r.addPath(P.path); } } { const base = !!TEXP[0], soft = base && !lq && z >= .9, edge = new Map(); if (base) { cx.fillStyle = TEXP[0]; cx.fill(lp); } /* 只描「兩種地形交界」的那幾段邊，不是每塊地都描，才不會慢 */ if (soft) for (const P of vis) { if (!P.ter) continue; P.segs.forEach((s, b) => { if (PR[b].ter === P.ter) return; let e = edge.get(P.ter); if (!e) edge.set(P.ter, e = new Path2D()); for (let k = 0; k < s.length; k += 4) { e.moveTo(s[k], s[k + 1]); e.lineTo(s[k + 2], s[k + 3]); } }); } [...byT.keys()].sort((a, b) => a - b).forEach(t => { if (base && !t) return; const q = byT.get(t), f = TEXP[t] || TERC[t], e = edge.get(t); if (e) { cx.strokeStyle = f; cx.lineCap = 'round'; cx.globalAlpha = .32; cx.lineWidth = 8; cx.stroke(e); cx.globalAlpha = .55; cx.lineWidth = 4; cx.stroke(e); cx.globalAlpha = 1; } cx.fillStyle = f; cx.fill(q); }); } byO.forEach((q, o) => { const me = G && o === ME().al; cx.globalAlpha = me ? .6 : .58; cx.fillStyle = me ? MYCOL : alCol(o); cx.fill(q); }); cx.globalAlpha = 1; }")
 # 海
-sub("sea.addPath(lp); cx.fillStyle = '#1d4259'; cx.fill(sea, 'evenodd'); }", "sea.addPath(lp); cx.fillStyle = TEXSEA || '#1d4259'; cx.fill(sea, 'evenodd'); }")
+sub("sea.addPath(lp); cx.fillStyle = '#1d4259'; cx.fill(sea, 'evenodd'); }", "sea.addPath(lp); cx.fillStyle = TEXSEA || SEAC; cx.fill(sea, 'evenodd'); if (TEXSEA && !lq) { cx.save(); cx.clip(sea, 'evenodd'); cx.lineJoin = 'round'; cx.strokeStyle = '#8fe3df'; cx.globalAlpha = .16; cx.lineWidth = 9; cx.stroke(lp); cx.globalAlpha = .26; cx.lineWidth = 4.5; cx.stroke(lp); cx.globalAlpha = .8; cx.translate(0, 1.5); cx.fillStyle = '#5a4127'; cx.fill(lp); cx.translate(0, -1.5); cx.restore(); cx.globalAlpha = 1; } }")
+sub("cx.strokeStyle = '#0b151dbb'; cx.lineWidth = Math.min(.6, 1 / z); cx.stroke(lp);", "cx.strokeStyle = TEXSEA ? '#f6e7b4' : '#0b151dbb'; cx.lineWidth = TEXSEA ? Math.min(.9, 1.4 / z) : Math.min(.6, 1 / z); cx.stroke(lp);")
 # 放大時原本每塊地會畫三個小圖示代表地形，有質感之後不用了（高山和關口的圖示留著）
 sub("if (z >= 2.6) for (const P of vis) { if (!P.ter || P.ter >= 5) continue;", "if (z >= 2.6 && !TEXP[1]) for (const P of vis) { if (!P.ter || P.ter >= 5) continue;")
 
@@ -50,9 +51,16 @@ sub("if (z >= 2.6 && !TEXP[1]) for (const P of vis) {", """if (SPR.pass && z >= 
   if (SPR.trees && z >= 1.8) for (const P of vis) if (P.ter === 1 && !ND[P.id] && !BB[P.id] && CT[P.id] < 0 && !cityOf(P.id) && KD[P.id] !== 2) { const bw = P.x1 - P.x0, bh = P.y1 - P.y0, u = Math.min(bw, bh) * .17; spr('trees', P.x + bw * .2, P.y - bh * .16, u * .85); spr('trees', P.x - bw * .2, P.y + bh * .1, u); }
   if (z >= 2.6 && !TEXP[1]) for (const P of vis) {""")
 # 每塊地之間的線弄淡，地面才會連成一片
-sub("cx.strokeStyle = '#00000038'; for (const P of vis) cx.stroke(P.path);", "cx.strokeStyle = TEXP[0] ? '#00000016' : '#00000038'; for (const P of vis) cx.stroke(P.path);")
+sub("cx.strokeStyle = '#00000038'; for (const P of vis) cx.stroke(P.path);", "cx.strokeStyle = TEXP[0] ? '#0000000e' : '#00000038'; if (!TEXP[0] || z >= 3.2) for (const P of vis) cx.stroke(P.path);")
 # 拉遠時不要擠成一團：資源點和小營地放大到 2.5 倍以上才出現，等級數字 3 倍以上才出現；城、要塞、城寨照舊
 sub("if (z >= 1.5 && (ND[p] || BB[p])) {", "if (z >= (SPR.camp && !(BB[p] >= 100) ? 2.5 : 1.5) && (ND[p] || BB[p])) {")
 sub("if (z >= 2.2) { const t = fort ? '城寨' :", "if (z >= (SPR.camp && !fort ? 3 : 2.2)) { const t = fort ? '城寨' :")
+# 海的底色（圖還沒載好、或畫面外面露出來的地方）跟新的海一樣
+sub("function resize() {", "const SEAC = '#1f7391';\nfunction resize() {")
+sub("cx.fillStyle = '#1d4259'; cx.fillRect(0, 0, w, h);", "cx.fillStyle = SEAC; cx.fillRect(0, 0, w, h);")
+sub("cx.fillStyle = '#1d4259'; cx.fillRect(0, 0, VW, VH);", "cx.fillStyle = SEAC; cx.fillRect(0, 0, VW, VH);")
+# 光：左上角一片暖黃的光、四個角暗一點，跟武將頁傍晚的光同一個方向。蓋在地圖上面、按鈕下面，不擋手指
+sub("#mapwrap{position:relative;flex:1;min-height:150px;overflow:hidden;background:var(--sea)}", "#mapwrap{position:relative;flex:1;min-height:150px;overflow:hidden;background:#1f7391}#cv+#glow,#glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 130% at 12% 0%,rgba(255,206,120,.22) 0,rgba(255,190,110,.08) 38%,rgba(0,0,0,0) 60%),radial-gradient(130% 120% at 50% 45%,rgba(0,0,0,0) 55%,rgba(45,18,30,.34) 100%)}")
+sub('<div id="mapwrap"><canvas id="cv"></canvas>', '<div id="mapwrap"><canvas id="cv"></canvas><div id="glow"></div>')
 open('/home/claude/apps/hegemony/tex.html', 'w', encoding='utf-8').write(s)
 print('tex.html', len(s))
