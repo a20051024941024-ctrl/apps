@@ -110,8 +110,17 @@ const GEN = [
   { id: 'manuel', n: '曼努埃爾一世', nat: '拜占庭', ty: '騎兵', place: '君士坦丁堡',
     h: ['曼努埃爾一世（1118 至 1180 年），科穆寧王朝的皇帝，1143 年即位。他喜歡西方騎士那一套，自己也下場比武。', '1159 年他帶兵進安條克，讓十字軍的公國向他低頭；1167 年在西爾米烏姆打敗匈牙利。1176 年，他想一口氣解決小亞細亞的突厥人，卻在密列奧塞法隆的山谷裡中了魯姆蘇丹的埋伏，大敗而回。四年後去世，帝國此後一路走下坡。'] },
 ];
+let mute = false;
 const EFFN = { 騎兵: '騎兵戰力', 弓兵: '弓兵戰力', 步兵: '步兵戰力' };
 let cur = 0, flip = 0;
+// 主題音樂：點到誰就播誰的那一段（播一次，不重複）；換人時前一段淡出。再點一次同一位會重播。
+const MUS = {}; let mNow = null, mWant = false;
+const fade = (a, to, ms, done) => { clearInterval(a._f); const from = a.volume, t0 = performance.now(); a._f = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); done && done(); } }, 30); };
+function theme(g) { if (mNow) { const o = mNow; fade(o, 0, 350, () => o.pause()); mNow = null; } if (mute) return;
+  const a = MUS[g.id] || (MUS[g.id] = Object.assign(new Audio('look/' + g.id + '_theme.mp3'), { preload: 'auto' })); clearInterval(a._f); try { a.currentTime = 0; } catch (e) {} a.volume = 0; mNow = a;
+  const p = a.play(); if (p && p.then) p.then(() => { mWant = false; if (mNow === a) fade(a, .85, 400); }).catch(() => { mWant = true; }); else fade(a, .85, 400); }
+// 手機瀏覽器要先點一下畫面才准出聲：剛打開時播不出來就等第一次點
+addEventListener('pointerdown', () => { if (mWant && !mute) { mWant = false; theme(GEN[cur]); } }, true);
 const head = g => 'look/' + g.id + '_head.webp', scene = g => 'look/' + (g.scene || g.id) + '.webp';
 $('#gens').innerHTML = GEN.map((g, i) => `<button data-i="${i}" aria-label="${g.n}" style="background-image:url(${head(g)})"></button>`).join('');
 function show(i, first) { cur = i; const g = GEN[i];
@@ -122,15 +131,16 @@ function show(i, first) { cur = i; const g = GEN[i];
   $('#hist').innerHTML = '<h4>史　事</h4>' + g.h.map(p => `<p>${p}</p>`).join(''); $('#hist').scrollTop = 0;
   $('#effN').textContent = EFFN[g.ty]; document.querySelectorAll('.unit i').forEach(e => e.style.backgroundImage = `url(${head(g)})`);
   document.querySelectorAll('#gens button').forEach((e, k) => e.classList.toggle('on', k === i));
-  $('#note').innerHTML = (g.cut ? '這位的頭像還沒生，先從大圖裁的，會比較糊<br>' : '') + '試看頁：按鈕不會真的出兵';
+  $('#note').innerHTML = (g.cut ? '這位的頭像還沒生，先從大圖裁的，會比較糊<br>' : '') + '試看頁：按鈕不會真的出兵。點頭像會播他的音樂';
+  theme(g);
   try { localStorage.setItem('look_g', g.id); } catch (e) {} }
-let AC = null, mute = false; const beep = (f, d, t = 'triangle', v = .1) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02); } catch (e) {} };
+let AC = null; const beep = (f, d, t = 'triangle', v = .1) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02); } catch (e) {} };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1300); };
-document.querySelectorAll('#gens button').forEach(b => b.onclick = () => { if (+b.dataset.i === cur) return; beep(520, .06); show(+b.dataset.i); });
+document.querySelectorAll('#gens button').forEach(b => b.onclick = () => { if (+b.dataset.i === cur) { theme(GEN[cur]); return; } beep(520, .06); show(+b.dataset.i); });
 $('#go').onclick = () => { beep(392, .09); setTimeout(() => beep(587, .16), 90); if (navigator.vibrate) navigator.vibrate(25); toast('（試看頁）這裡會跳出建立部隊'); };
 $('#up').onclick = () => { beep(660, .07); toast('（試看頁）這裡會升級'); };
 $('#back').onclick = () => { beep(330, .06); toast('（試看頁）返回'); };
-$('#snd').onclick = () => { mute = !mute; $('#snd').style.opacity = mute ? .45 : 1; if (!mute) beep(520, .06); };
+$('#snd').onclick = () => { mute = !mute; $('#snd').style.opacity = mute ? .45 : 1; theme(GEN[cur]); };
 let g0 = new URLSearchParams(location.search).get('g'); try { g0 = g0 || localStorage.getItem('look_g'); } catch (e) {}
 show(Math.max(0, GEN.findIndex(g => g.id === g0)), true);
 GEN.forEach(g => { new Image().src = scene(g); });   // 先把七張大圖抓下來，換人的時候才不會等
