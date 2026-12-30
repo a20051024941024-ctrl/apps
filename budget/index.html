@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>每日預算</title>
+<meta name="theme-color" content="#2b2620">
+<meta name="description" content="每天一個額度，花一筆記一筆，馬上看到今天還剩多少；沒花完的會累積起來，變成可以多花的預算。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="每日預算">
+<meta property="og:description" content="每天一個額度，花一筆記一筆，馬上看到今天還剩多少；沒花完的會累積起來。">
+<meta property="og:url" content="https://a20051024941024-ctrl.github.io/apps/budget/">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/budget/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#2b2620;--sub:#7a7166;--line:#e2dbcd;--acc:#8a5a2b;--acc2:#f0e3cf;--bad:#b3402e;--ok:#2f7a45}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1916;--card:#26231f;--ink:#efe8dc;--sub:#a59b8c;--line:#3a352e;--acc:#d9a566;--acc2:#3a2f22;--bad:#e2806f;--ok:#8bc79a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+body{padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 30px);max-width:560px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:44px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.bad{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.45}
+input,select{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hd h1{font-size:18px;margin:0}.hd small{color:var(--sub);font-weight:400;font-size:12px;margin-left:8px}
+.hd button{min-height:36px;padding:6px 12px;font-size:14px}
+.big{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;text-align:center}
+.big .lb{color:var(--sub);font-size:14px}
+.big .n{font-size:64px;font-weight:800;line-height:1.05;letter-spacing:-1px;margin:2px 0;font-variant-numeric:tabular-nums}
+.big .n.neg{color:var(--bad)}
+.big .eq{color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.two>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.two .lb{color:var(--sub);font-size:12px}.two .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.two .v.pos{color:var(--ok)}.two .v.neg{color:var(--bad)}.two .s{color:var(--sub);font-size:12px;min-height:18px}
+.add{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px}
+.add .r{display:flex;gap:8px}.add .r input{flex:1;min-width:0;font-size:22px;font-weight:700}
+.add .r button{flex:none;min-width:96px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.opt{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px;color:var(--sub);align-items:center}
+.opt label{display:flex;align-items:center;gap:6px;min-height:36px}.opt input{width:20px;height:20px;min-height:0;padding:0}
+.sec{font-size:13px;color:var(--sub);font-weight:700;margin:16px 2px 6px;display:flex;justify-content:space-between}
+.it{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:6px;width:100%;text-align:left;min-height:52px}
+.it .c{flex:1;min-width:0}.it .c b{font-weight:600}.it .c small{display:block;color:var(--sub);font-size:12px;overflow-wrap:anywhere}
+.it .a{font-weight:800;font-variant-numeric:tabular-nums}.it.x .a{color:var(--sub);font-weight:600}
+.day{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:baseline;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:6px;font-variant-numeric:tabular-nums}
+.day .d{font-weight:600}.day .sp{color:var(--sub);font-size:14px}.day .lf{font-weight:800;min-width:64px;text-align:right}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.empty{color:var(--sub);text-align:center;padding:18px 8px;font-size:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.tabs button.on{background:var(--acc2);border-color:var(--acc);font-weight:700}
+.sh{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
+.sh.on{display:flex}
+.box{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.box h2{margin:0 0 10px;font-size:17px}
+.fm{display:flex;flex-direction:column;gap:8px}.fm label{font-size:13px;color:var(--sub)}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.bt .w{grid-column:1/-1}
+.note{font-size:13px;color:var(--sub);margin-top:8px;white-space:pre-wrap}
+textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hd"><h1>每日預算<small id="dayLb"></small></h1><button id="setBtn">設定</button></div>
+
+<div class="big">
+  <div class="lb" id="bigLb">今天還能花</div>
+  <div class="n" id="bigN">–</div>
+  <div class="eq" id="bigEq"></div>
+</div>
+<div class="two">
+  <div><div class="lb">存下來可以多花的</div><div class="v" id="poolV">–</div><div class="s" id="poolS"></div></div>
+  <div><div class="lb">今天最多可以花到</div><div class="v" id="maxV">–</div><div class="s" id="maxS"></div></div>
+</div>
+
+<div class="add">
+  <div class="r"><input id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="金額" autocomplete="off"><button class="pri" id="addBtn">記一筆</button></div>
+  <div class="chips" id="cats"></div>
+  <div class="opt">
+    <label><input type="checkbox" id="yest">記在昨天</label>
+    <label><input type="checkbox" id="excl">不算在額度裡（醫療、固定帳單）</label>
+  </div>
+</div>
+
+<div class="tabs"><button id="tabT" class="on">今天的</button><button id="tabH">每一天</button></div>
+<div id="list"></div>
+
+<div class="sh" id="sh"><div class="box" id="box"></div></div>
+
+<script src="../kit/v1/kit.js"></script>
+<script>
+'use strict';
+const VER = '1798648100';
+const KEY = 'daybudget_v1';
+const CATS = ['早餐', '午餐', '晚餐', '宵夜', '飲料', '加油', '日用品', '社交', '購物', '遊戲', '其他'];
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+const WK = '日一二三四五六';
+const nice = s => { const d = parse(s); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WK[d.getDay()] + '）'; };
+const money = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('en-US');
+
+/* ---------- 資料 ---------- */
+// S = { v, cut 幾點換日, rates:[{from:'YYYY-MM-DD', daily}], items:[{id, d 算在哪一天, a 金額, c 類別, n 備註, x 不算額度, t 記的時間}] }
+let S = null, cat = '午餐', tab = 'T';
+function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.v === 1 && Array.isArray(o.rates) && o.rates.length && Array.isArray(o.items)) return o; } catch (e) {} return null; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { Kit.toast('存不進去，手機空間可能滿了'); return false; } }
+// 「今天」：凌晨換日時間以前都還算前一天（下班後的宵夜算在上班那天）
+const bizDay = (now = new Date()) => ymd(new Date(now.getTime() - (S ? S.cut : 5) * 3600000));
+const startDay = () => S.rates[0].from;
+const dailyOn = d => { let v = S.rates[0].daily; for (const r of S.rates) if (r.from <= d) v = r.daily; return v; };
+const spentOn = d => S.items.reduce((s, i) => s + (i.d === d && !i.x ? i.a : 0), 0);
+// 到某一天「開始的時候」，前面每天沒花完的加總（超支會扣）
+function poolBefore(d) { let p = 0; const n = diffDays(startDay(), d); for (let k = 0; k < n; k++) { const x = addDays(startDay(), k); p += dailyOn(x) - spentOn(x); } return p; }
+window.__calc = { bizDay, dailyOn, spentOn, poolBefore, get S() { return S; } };
+
+/* ---------- 畫面 ---------- */
+function draw() {
+  const today = bizDay(), before = today < startDay();
+  $('dayLb').textContent = nice(today);
+  const daily = dailyOn(today), spent = spentOn(today), left = daily - spent, pool = before ? 0 : poolBefore(today), mx = left + pool;
+  $('bigLb').textContent = before ? '還沒開始（' + nice(startDay()) + ' 開始算）' : left >= 0 ? '今天還能花' : '今天超過了';
+  $('bigN').textContent = before ? money(daily) : money(Math.abs(left)); $('bigN').className = 'n' + (!before && left < 0 ? ' neg' : '');
+  $('bigEq').textContent = before ? '每天的額度' : money(daily) + ' − ' + money(spent) + ' ＝ ' + money(left);
+  $('poolV').textContent = money(pool); $('poolV').className = 'v' + (pool > 0 ? ' pos' : pool < 0 ? ' neg' : '');
+  $('poolS').textContent = before ? '' : pool < 0 ? '之前超支的，之後補回來' : diffDays(startDay(), today) > 0 ? '前 ' + diffDays(startDay(), today) + ' 天累積的' : '明天開始累積';
+  $('maxV').textContent = before ? '–' : money(Math.max(0, mx)); $('maxV').className = 'v' + (!before && mx < 0 ? ' neg' : '');
+  $('maxS').textContent = before ? '' : mx < 0 ? '已經超出 ' + money(-mx) : '今天剩的加上存下來的';
+  const cb = $('cats'); cb.textContent = '';
+  CATS.forEach(c => { const b = el('button', 'chip' + (c === cat ? ' on' : ''), c); b.onclick = () => { cat = c; draw(); }; cb.appendChild(b); });
+  $('tabT').className = tab === 'T' ? 'on' : ''; $('tabH').className = tab === 'H' ? 'on' : '';
+  const L = $('list'); L.textContent = '';
+  if (tab === 'T') {
+    const its = S.items.filter(i => i.d === today).sort((a, b) => b.t - a.t);
+    if (!its.length) L.appendChild(el('div', 'empty', '今天還沒有記任何一筆'));
+    its.forEach(i => L.appendChild(row(i)));
+    const y = addDays(today, -1), yi = S.items.filter(i => i.d === y).sort((a, b) => b.t - a.t);
+    if (yi.length) { const h = el('div', 'sec'); h.appendChild(el('span', '', '昨天 ' + nice(y))); h.appendChild(el('span', '', '花了 ' + money(spentOn(y)))); L.appendChild(h); yi.forEach(i => L.appendChild(row(i))); }
+  } else {
+    const days = []; for (let d = today; d >= startDay() && days.length < 120; d = addDays(d, -1)) days.push(d);
+    if (!days.length) L.appendChild(el('div', 'empty', '還沒開始'));
+    let mk = '';
+    days.forEach(d => {
+      const m = d.slice(0, 7);
+      if (m !== mk) { mk = m; let sp = 0, bd = 0, ex = 0; S.items.forEach(i => { if (i.d.slice(0, 7) === m) { if (i.x) ex += i.a; else sp += i.a; } }); for (let x = d; x.slice(0, 7) === m && x >= startDay(); x = addDays(x, -1)) bd += dailyOn(x);
+        const h = el('div', 'sec'); h.appendChild(el('span', '', Number(m.slice(5)) + ' 月　花了 ' + money(sp) + '／額度 ' + money(bd))); h.appendChild(el('span', '', ex ? '不算額度的 ' + money(ex) : '')); L.appendChild(h); }
+      const sp = spentOn(d), lf = dailyOn(d) - sp, r = el('div', 'day');
+      r.appendChild(el('span', 'd', nice(d) + (d === today ? ' 今天' : ''))); r.appendChild(el('span', 'sp', '花 ' + money(sp)));
+      r.appendChild(el('span', 'lf ' + (lf >= 0 ? 'pos' : 'neg'), (lf >= 0 ? '剩 ' : '超 ') + money(Math.abs(lf)))); L.appendChild(r);
+    });
+  }
+}
+function row(i) {
+  const b = el('button', 'it' + (i.x ? ' x' : '')), c = el('div', 'c');
+  c.appendChild(el('b', '', i.c)); const sm = [i.x ? '不算在額度裡' : '', i.n || ''].filter(Boolean).join('　'); if (sm) c.appendChild(el('small', '', sm));
+  b.appendChild(c); b.appendChild(el('span', 'a', money(i.a))); b.onclick = () => editItem(i.id); return b;
+}
+
+/* ---------- 記一筆 ---------- */
+function addItem() {
+  const a = Math.round(Number($('amt').value));
+  if (!(a > 0) || a > 9999999) { Kit.toast('先輸入金額'); $('amt').focus(); return; }
+  const today = bizDay(), d = $('yest').checked ? addDays(today, -1) : today;
+  const ex = $('excl').checked;
+  S.items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d, a, c: cat, n: '', x: ex ? 1 : 0, t: Date.now() });
+  if (!save()) { S.items.pop(); return; }
+  $('amt').value = ''; $('yest').checked = false; $('excl').checked = false; tab = 'T'; draw();
+  const left = dailyOn(today) - spentOn(today);
+  Kit.toast(ex ? '記好了，這筆不算在額度裡' : d !== today ? '記在昨天了' : left >= 0 ? '記好了，今天還剩 ' + money(left) : '記好了，今天超過 ' + money(-left));
+}
+$('addBtn').onclick = addItem;
+$('amt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } });
+$('tabT').onclick = () => { tab = 'T'; draw(); }; $('tabH').onclick = () => { tab = 'H'; draw(); };
+
+/* ---------- 視窗 ---------- */
+let closer = null;
+function sheet(build) { const box = $('box'); box.textContent = ''; build(box); $('sh').classList.add('on'); if (!closer) closer = Kit.back.open(() => { closer = null; hide(); }); }
+function hide() { $('sh').classList.remove('on'); $('box').textContent = ''; }
+function closeSheet() { if (closer) { Kit.back.close(closer); closer = null; } hide(); }
+$('sh').onclick = e => { if (e.target === $('sh')) closeSheet(); };
+const field = (lb, node) => { const w = el('div'); w.appendChild(el('label', '', lb)); w.appendChild(node); return w; };
+
+function editItem(id) {
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  sheet(box => {
+    box.appendChild(el('h2', '', '改這一筆'));
+    const fm = el('div', 'fm');
+    const a = el('input'); a.type = 'number'; a.inputMode = 'numeric'; a.value = i.a; a.id = 'eA';
+    const c = el('select'); c.id = 'eC'; CATS.concat(CATS.includes(i.c) ? [] : [i.c]).forEach(k => { const o = el('option', '', k); o.value = k; if (k === i.c) o.selected = true; c.appendChild(o); });
+    const d = el('input'); d.type = 'date'; d.value = i.d; d.id = 'eD';
+    const n = el('input'); n.value = i.n || ''; n.maxLength = 40; n.placeholder = '備註（可不填）'; n.id = 'eN';
+    const xl = el('label'); xl.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:40px'; const x = el('input'); x.type = 'checkbox'; x.checked = !!i.x; x.id = 'eX'; x.style.cssText = 'width:20px;height:20px;min-height:0'; xl.appendChild(x); xl.appendChild(document.createTextNode('不算在額度裡'));
+    [field('金額', a), field('類別', c), field('算在哪一天', d), field('備註', n), xl].forEach(z => fm.appendChild(z)); box.appendChild(fm);
+    const bt = el('div', 'bt'), ok = el('button', 'pri', '儲存'), del = el('button', 'bad', '刪掉這筆'), no = el('button', 'w', '取消');
+    ok.onclick = () => { const v = Math.round(Number(a.value)); if (!(v > 0)) { Kit.toast('金額不對'); return; } if (!/^\d{4}-\d\d-\d\d$/.test(d.value)) { Kit.toast('日期不對'); return; }
+      const old = Object.assign({}, i); Object.assign(i, { a: v, c: c.value, d: d.value, n: n.value.trim(), x: x.checked ? 1 : 0 }); if (!save()) { Object.assign(i, old); return; } closeSheet(); draw(); Kit.toast('改好了'); };
+    let armed = 0; del.onclick = () => { if (Date.now() - armed > 3000) { armed = Date.now(); del.textContent = '再按一次就刪掉'; return; } const k = S.items.indexOf(i); S.items.splice(k, 1); if (!save()) { S.items.splice(k, 0, i); return; } closeSheet(); draw(); Kit.toast('刪掉了'); };
+    no.onclick = closeSheet; bt.appendChild(ok); bt.appendChild(del); bt.appendChild(no); box.appendChild(bt);
+  });
+}
+
+function settings(first) {
+  sheet(box => {
+    box.appendChild(el('h2', '', first ? '先設定兩個數字' : '設定'));
+    const fm = el('div', 'fm'), today = bizDay();
+    const da = el('input'); da.type = 'number'; da.inputMode = 'numeric'; da.id = 'sDaily'; da.value = first ? 600 : dailyOn(today);
+    const st = el('input'); st.type = 'date'; st.id = 'sStart'; st.value = first ? today : startDay();
+    const cu = el('select'); cu.id = 'sCut'; for (let h = 0; h <= 8; h++) { const o = el('option', '', h === 0 ? '半夜 12 點' : '凌晨 ' + h + ' 點'); o.value = h; if (h === (S ? S.cut : 5)) o.selected = true; cu.appendChild(o); }
+    fm.appendChild(field('每天的額度', da)); fm.appendChild(field('從哪一天開始算', st)); fm.appendChild(field('幾點以後才算新的一天（晚下班、吃宵夜的人選凌晨）', cu)); box.appendChild(fm);
+    if (!first) box.appendChild(el('div', 'note', '改每天的額度：從今天開始用新的數字，之前的日子照舊。\n改開始日：存下來的錢會照新的開始日重算。'));
+    const bt = el('div', 'bt'), ok = el('button', 'pri w', first ? '開始' : '儲存');
+    ok.onclick = () => {
+      const v = Math.round(Number(da.value)), cut = Number(cu.value);
+      if (!(v > 0) || v > 999999) { Kit.toast('額度不對'); return; } if (!/^\d{4}-\d\d-\d\d$/.test(st.value)) { Kit.toast('日期不對'); return; }
+      if (first) S = { v: 1, cut, rates: [{ from: st.value, daily: v }], items: [] };
+      else { const bak = JSON.stringify(S); S.cut = cut; const t = bizDay();
+        if (st.value !== startDay()) { const base = S.rates.filter(r => r.from > st.value); const d0 = dailyOn(st.value < startDay() ? startDay() : st.value); S.rates = [{ from: st.value, daily: d0 }].concat(base); }
+        if (v !== dailyOn(t)) { if (t <= startDay()) S.rates[0].daily = v; else { S.rates = S.rates.filter(r => r.from < t); S.rates.push({ from: t, daily: v }); } }
+        if (!save()) { S = JSON.parse(bak); return; } }
+      save(); closeSheet(); draw(); Kit.toast(first ? '開始了' : '存好了');
+    };
+    bt.appendChild(ok);
+    if (!first) { const bk = el('button', '', '備份／還原'), no = el('button', '', '關閉'); bk.onclick = backup; no.onclick = closeSheet; bt.appendChild(bk); bt.appendChild(no); }
+    box.appendChild(bt);
+    box.appendChild(el('div', 'note', '資料只存在這支手機的這個瀏覽器裡，不會傳到任何地方。清掉瀏覽器資料或換手機就會不見，重要的話記得備份。'));
+  });
+}
+function backup() {
+  sheet(box => {
+    box.appendChild(el('h2', '', '備份／還原'));
+    const ta = el('textarea'); ta.id = 'bkTa'; ta.value = JSON.stringify(S); box.appendChild(ta);
+    const bt = el('div', 'bt'), cp = el('button', 'pri', '複製備份'), dl = el('button', '', '存成檔案'), im = el('button', 'bad w', '用上面框框裡的內容還原'), no = el('button', 'w', '關閉'), nt = el('div', 'note', '備份：按「複製備份」，貼到記事本或傳給自己。\n還原：把之前的備份貼進上面的框框，再按還原。現在的資料會被換掉。');
+    cp.onclick = async () => { try { await navigator.clipboard.writeText(ta.value); Kit.toast('複製好了'); } catch (e) { ta.select(); Kit.toast('複製不了，請長按自己選取'); } };
+    dl.onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = '每日預算備份_' + bizDay() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    let armed = 0; im.onclick = () => { let o = null; try { o = JSON.parse(ta.value); } catch (e) {}
+      if (!o || o.v !== 1 || !Array.isArray(o.rates) || !o.rates.length || !Array.isArray(o.items) || !o.rates.every(r => /^\d{4}-\d\d-\d\d$/.test(r.from) && r.daily > 0) || !o.items.every(i => /^\d{4}-\d\d-\d\d$/.test(i.d) && i.a > 0)) { Kit.toast('這不是備份的內容'); return; }
+      if (Date.now() - armed > 3000) { armed = Date.now(); im.textContent = '再按一次：現在的資料會被換掉'; return; }
+      const bak = S; S = { v: 1, cut: Number(o.cut) >= 0 && Number(o.cut) <= 8 ? Number(o.cut) : 5, rates: o.rates.map(r => ({ from: r.from, daily: Math.round(r.daily) })).sort((a, b) => a.from < b.from ? -1 : 1), items: o.items.map(i => ({ id: String(i.id || Math.random().toString(36).slice(2)), d: i.d, a: Math.round(i.a), c: String(i.c || '其他').slice(0, 12), n: String(i.n || '').slice(0, 40), x: i.x ? 1 : 0, t: Number(i.t) || 0 })) };
+      if (!save()) { S = bak; return; } closeSheet(); draw(); Kit.toast('還原好了，共 ' + S.items.length + ' 筆'); };
+    no.onclick = closeSheet; [cp, dl, im, no].forEach(b => bt.appendChild(b)); box.appendChild(bt); box.appendChild(nt);
+  });
+}
+$('setBtn').onclick = () => settings(false);
+
+/* ---------- 開始 ---------- */
+Kit.back.init({ isHome: () => tab === 'T', goHome: () => { tab = 'T'; draw(); } });
+S = load();
+if (S) draw(); else { S = { v: 1, cut: 5, rates: [{ from: ymd(new Date(Date.now() - 5 * 3600000)), daily: 600 }], items: [] }; draw(); settings(true); }   // 第一次：先用預設值，跳出設定讓他改；直接關掉也能用
+// 過了換日時間、或從背景回來，重畫一次
+let lastDay = S ? bizDay() : '';
+setInterval(() => { if (S && bizDay() !== lastDay) { lastDay = bizDay(); draw(); } }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { lastDay = bizDay(); draw(); chkVer(); } });
+// 有新版就自動換
+const chkVer = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('db_reload_' + v) && !$('sh').classList.contains('on') && !$('amt').value) { sessionStorage.setItem('db_reload_' + v, '1'); location.reload(); } }).catch(() => {});
+chkVer();
+</script>
+</body>
+</html>
