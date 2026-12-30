@@ -1138,8 +1138,8 @@ function terGlyph(t, x, y, u) { if (t === 5) { for (const [dx, sc] of [[-1.1, .8
 const terTxt = t => { if (t === 5) return '部隊過不去，要繞路或走關口'; const T = TER[t], a = []; if (t === 6) a.push('天然的山口，誰都能過。在這裡蓋一段城牆，就能把整條山脈封起來'); if (T[2] > 1) a.push(`守方強 ${Math.round((T[2] - 1) * 10)} 成`); if (T[3] > 1) a.push(`走過去慢 ${Math.round((T[3] - 1) * 10)} 成`); else if (T[3] < 1) a.push(`走過去快 ${Math.round((1 - T[3]) * 10)} 成`); return a.join('、'); };
 
 // ---- 大地圖美術（mapart/）：地形質感圖 + 立體圖示，畫風跟武將圖統一。圖還沒載好或載不到時 paintMap 自動退回原本的平面畫法；只影響外觀，不碰規則 ----
-const MA = (() => { const names = ['ter_plain', 'ter_forest', 'ter_steppe', 'ter_hills', 'ter_desert', 'ter_peak', 'ter_sea', 'spr_castle', 'spr_town', 'spr_holycity', 'spr_fort', 'spr_flag', 'spr_pass', 'spr_farm', 'spr_lumber', 'spr_quarry', 'spr_goldmine', 'spr_camp', 'spr_stockade', 'ter_world_v5', 'spr_ship'], img = {}, pat = {};
-  for (const n of names) { const i = new Image(); i.onload = () => { img[n] = i; mapForce = true; }; i.onerror = () => { if (n === 'ter_world_v5' && !i._fb) { i._fb = 1; i.src = 'mapart/ter_world_v4.webp'; } else if (n === 'ter_world_v5' && i._fb === 1) { i._fb = 2; i.src = 'mapart/ter_world.webp'; } }; i.src = 'mapart/' + n + '.webp'; }
+const MA = (() => { const names = ['ter_plain', 'ter_forest', 'ter_steppe', 'ter_hills', 'ter_desert', 'ter_peak', 'ter_sea', 'spr_castle', 'spr_town', 'spr_holycity', 'spr_fort', 'spr_flag', 'spr_pass', 'spr_farm', 'spr_lumber', 'spr_quarry', 'spr_goldmine', 'spr_camp', 'spr_stockade', 'ter_world_v6', 'spr_ship'], img = {}, pat = {};
+  for (const n of names) { const i = new Image(); i.onload = () => { img[n] = i; mapForce = true; }; i.onerror = () => { if (n === 'ter_world_v6' && !i._fb) { i._fb = 1; i.src = 'mapart/ter_world_v5.webp'; } else if (n === 'ter_world_v6' && i._fb === 1) { i._fb = 2; i.src = 'mapart/ter_world_v4.webp'; } else if (n === 'ter_world_v6' && i._fb === 2) { i._fb = 3; i.src = 'mapart/ter_world.webp'; } }; i.src = 'mapart/' + n + '.webp'; }
   /* 質感圖本身不保證能無縫平鋪：先鏡射拼成 2x2 再平鋪，接縫就看不出來 */
   const mirror = i => { const c = document.createElement('canvas'); c.width = c.height = i.naturalWidth * 2; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.save(); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(i, 0, 0); g.restore(); g.save(); g.translate(0, c.height); g.scale(1, -1); g.drawImage(i, 0, 0); g.restore(); g.save(); g.translate(c.width, c.height); g.scale(-1, -1); g.drawImage(i, 0, 0); g.restore(); return c; };
   return { ready: n => !!img[n], get: n => img[n] || null,
@@ -1160,8 +1160,8 @@ const maJit = id => { const a = ((id * 2654435761) >>> 0) / 4294967295, b = ((id
 function paintMap(lq) { /* lq：鏡頭正在動的時候先畫一張粗的（解析度一半、範圍大一點），停下來再補一張清楚的 */ const LD = lq ? Math.min(1, DPR) : DPR, LMx = lq ? 1.9 : LM, z = cam.z, w = VW * LMx, h = VH * LMx, pw = Math.round(w * LD), ph = Math.round(h * LD); if (layer.width !== pw || layer.height !== ph) { layer.width = pw; layer.height = ph; }
   LY = { x: cam.x, y: cam.y, z, w, h, lq: !!lq }; cx = layerCx; cx.setTransform(LD, 0, 0, LD, 0, 0); cx.fillStyle = '#0a2c50'; cx.fillRect(0, 0, w, h); cx.setTransform(LD * z, 0, 0, LD * z, LD * (w / 2 - cam.x * z), LD * (h / 2 - cam.y * z));
   const my = ME().al, x0 = cam.x - w / 2 / z, x1 = cam.x + w / 2 / z, y0 = cam.y - h / 2 / z, y1 = cam.y + h / 2 / z, vis = PR.filter(P => P.x1 > x0 && P.x0 < x1 && P.y1 > y0 && P.y0 < y1);
-  /* 連續地形底圖 v5（ter_world_v5，4096x1920，雪山／丘陵照導引圖範圍畫進底圖、不再疊山樹圖示 = 世界 1600x750 的 2.56 倍）：照遊戲自己的海岸／地形分區當導引、AI 重繪成 3D 算圖地形（山脈雪頂、森林、沙丘、河流、海深淺），海岸再用遊戲海岸遮罩校正對齊。畫的時候只裁切貼上。載不到時自動退回 v3 底圖（3200x1500，倍率照圖寬算），再不行退回舊畫法 */
-  const world = MA.get('ter_world_v5'), mg = 12 / z + 4, lp = coastNear(x0 - mg, y0 - mg, x1 + mg, y1 + mg, z); /* lp 之後拿來把領土染色裁在陸地上（地塊外框會伸進海裡） */
+  /* 連續地形底圖 v6（ter_world_v6，4096x1920 = 世界 1600x750 的 2.56 倍）：山以外照 v5 不動，白色高山／咖啡山地照導引圖範圍用 AI 重算山體（雪脊、岩壁、陰影），邊緣自然外散羽化、不跟六角格。畫的時候只裁切貼上。載不到依序退回 v5、v4、v3 底圖（倍率照圖寬算），再不行退回原本畫法 */
+  const world = MA.get('ter_world_v6'), mg = 12 / z + 4, lp = coastNear(x0 - mg, y0 - mg, x1 + mg, y1 + mg, z); /* lp 之後拿來把領土染色裁在陸地上（地塊外框會伸進海裡） */
   if (world) { const ws = world.naturalWidth / 1600, sx = Math.max(0, x0 * ws), sy = Math.max(0, y0 * ws), ex = Math.min(world.naturalWidth, x1 * ws), ey = Math.min(world.naturalHeight, y1 * ws); if (ex > sx && ey > sy) cx.drawImage(world, sx, sy, ex - sx, ey - sy, sx / ws, sy / ws, (ex - sx) / ws, (ey - sy) / ws); }
   else { cx.fillStyle = MA.pattern('ter_sea', 92 * Math.sqrt(z)) || '#1d4259'; cx.fillRect(x0, y0, x1 - x0, y1 - y0); cx.fillStyle = '#c2ab7d'; cx.fill(lp); }
   cx.save(); cx.lineJoin = 'round'; cx.lineCap = 'round';
@@ -1169,7 +1169,7 @@ function paintMap(lq) { /* lq：鏡頭正在動的時候先畫一張粗的（解
   if (world || MA.ready('ter_plain')) { if (!world) { const tile = 125 / Math.sqrt(z), byT = new Map(); for (const P of vis) { let q = byT.get(P.ter); if (!q) byT.set(P.ter, q = new Path2D()); q.addPath(P.path); } byT.forEach((q, t) => { cx.fillStyle = MA.pattern(terN[t], tile) || TERC[t]; cx.fill(q); }); }
     /* 領土染色：半透明聯盟色疊在連續地形上，不蓋掉地形；拉遠濃一點（歸屬優先）、拉近淡一點（地形優先），邊界另外描線。主城那格沒插旗也塗城主聯盟色，跟原本一樣 */
     const byA = new Map(); for (const P of vis) { const o = O[P.id] < 0 && CT[P.id] >= 0 ? alOf(CT[P.id]) : O[P.id]; if (o < 0) continue; const col = o === my ? MYCOL : alCol(o); let q = byA.get(col); if (!q) byA.set(col, q = new Path2D()); q.addPath(P.path); }
-    cx.save(); cx.clip(lp); cx.globalAlpha = world ? Math.max(.36, Math.min(.62, .70 - .055 * z)) : Math.max(.40, Math.min(.62, .74 - .13 * z)); byA.forEach((q, col) => { cx.fillStyle = col; cx.fill(q); }); cx.globalAlpha = 1; cx.restore(); }
+    cx.save(); cx.clip(lp); const tintA = world ? Math.max(.36, Math.min(.62, .70 - .055 * z)) : Math.max(.40, Math.min(.62, .74 - .13 * z)); const zoomT = world ? Math.max(0, Math.min(1, (z - 2.8) / 1.0)) : 0; cx.globalAlpha = tintA * (1 - zoomT) + .28 * zoomT; byA.forEach((q, col) => { cx.fillStyle = col; cx.fill(q); }); cx.globalAlpha = 1; cx.restore(); } /* v6：拉近（z 約 3.5 以上，z>=3.8 完全）染色淡到 0.28 看得到地形；中距離／拉遠照 v5 */
   else { const by = new Map(); for (const P of vis) { const o = O[P.id], f = fillOf(o < 0 && CT[P.id] >= 0 ? alOf(CT[P.id]) : o, P.ter); let q = by.get(f); if (!q) by.set(f, q = new Path2D()); q.addPath(P.path); } by.forEach((q, f) => { cx.fillStyle = f; cx.fill(q); }); } } /* v5：拉近（z>=2.8）才畫細半透明地塊邊線，拉遠不畫 */
   if (z >= 2.8) { cx.save(); cx.clip(lp); cx.globalAlpha = Math.min(.34, .16 + .04 * (z - 2.8)); cx.strokeStyle = 'rgba(24,18,6,.9)'; cx.lineWidth = Math.min(.5, 1.1 / z); for (const P of vis) cx.stroke(P.path); cx.restore(); }
   if (world && world.naturalWidth <= 3200 && z >= 3 && MA.ready('ter_plain')) { /* 拉近時底圖會糊，疊一層細紋理補細節（裁在陸地上，不分地塊所以沒有格線） */ cx.save(); cx.clip(lp); cx.globalCompositeOperation = 'overlay'; cx.globalAlpha = Math.min(.30, .12 + .03 * z); cx.fillStyle = MA.pattern('ter_plain', 150 / Math.sqrt(z)); cx.fillRect(x0, y0, x1 - x0, y1 - y0); cx.restore(); }
@@ -1187,7 +1187,11 @@ function paintMap(lq) { /* lq：鏡頭正在動的時候先畫一張粗的（解
       (mineB ? mineSeg : core).push(s); });
     const strokeSegs = list => { cx.beginPath(); for (const s of list) for (let k = 0; k < s.length; k += 4) { cx.moveTo(s[k], s[k + 1]); cx.lineTo(s[k + 2], s[k + 3]); } cx.stroke(); };
     cx.save(); cx.clip(lp);
-    cx.globalAlpha = .38; cx.lineWidth = Math.min(3.2, 7 / z + .4); glow.forEach((list, col) => { cx.strokeStyle = col; strokeSegs(list); }); cx.globalAlpha = 1;
+    if (z >= 3.5) { /* v6 拉近：外框加粗飽和，內側一圈往內漸淡的同色光暈（寬而淡的描線墊底，染色變淡仍一眼看出歸屬） */
+      cx.globalAlpha = .20; cx.lineWidth = Math.min(6.5, 15 / z + .8); glow.forEach((list, col) => { cx.strokeStyle = col; strokeSegs(list); });
+      cx.globalAlpha = .38; cx.lineWidth = Math.min(4.6, 10.5 / z + .55); glow.forEach((list, col) => { cx.strokeStyle = col; strokeSegs(list); });
+      cx.globalAlpha = .85; cx.lineWidth = Math.min(2.6, 5.5 / z + .3); glow.forEach((list, col) => { cx.strokeStyle = col; strokeSegs(list); }); cx.globalAlpha = 1;
+    } else { cx.globalAlpha = .38; cx.lineWidth = Math.min(3.2, 7 / z + .4); glow.forEach((list, col) => { cx.strokeStyle = col; strokeSegs(list); }); cx.globalAlpha = 1; }
     cx.strokeStyle = 'rgba(20,14,4,.72)'; cx.lineWidth = Math.min(1.4, 2.2 / z + .12); strokeSegs(core);
     if (mineSeg.length) { cx.strokeStyle = '#ffffff'; cx.lineWidth = Math.min(1.8, 3 / z + .15); strokeSegs(mineSeg); } cx.restore(); }
   if (z >= .9 && MA.ready('spr_ship')) { const sw2 = Math.max(2.2, Math.min(9, 18 / z)); for (const [sx2, sy2] of MA_SHIPS) if (sx2 > x0 - 10 && sx2 < x1 + 10 && sy2 > y0 - 10 && sy2 < y1 + 10) MA.spr('spr_ship', sx2, sy2 + sw2 * .42, sw2); }
