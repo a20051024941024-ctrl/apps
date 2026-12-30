@@ -1,0 +1,7 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const out = [];
+  for (const [w, h] of [[816, 398], [640, 360], [740, 360], [932, 430], [1280, 720]]) { const p = await b.newPage({ viewport: { width: w, height: h } });
+    await p.goto(process.argv[2]); await p.waitForTimeout(1200); await p.evaluate(() => { localStorage.clear(); sessionStorage.setItem('hg_war', '1'); }); await p.reload(); await p.waitForTimeout(1200); await p.locator('#tGo').click(); await p.waitForTimeout(300); await p.locator('.cvb').first().click(); await p.locator('#cvOk').click(); await p.waitForTimeout(1000);
+    const r = await p.evaluate(async () => { SND.set('s', 0); SND.set('m', 0); const bad = []; let n = 0; for (const nm of Object.keys(GART)) { gOwn()[nm] = 1; gvOpen(nm); for (const line of GART[nm].l) { const s = $('gview').querySelector('.say'); s.style.transition = 'none'; s.classList.add('on'); s.textContent = line; gvPlace(); s.style.transition = 'none'; const a = s.getBoundingClientRect(), c = $('gvLv').getBoundingClientRect(); const k = Math.round(a.top - c.top) + '/' + Math.round(a.bottom - c.bottom) + '/' + Math.round(c.left - a.right); n++; if (k !== '0/0/10') bad.push(nm + '｜' + line + '｜' + k + '｜' + getComputedStyle(s).fontSize); } gvClose(); } return { n, bad }; });
+    out.push(w + 'x' + h + ' ' + r.n + ' 句，沒對齊 ' + r.bad.length + (r.bad.length ? ' → ' + r.bad.slice(0, 4).join(' ; ') : '')); await p.close(); }
+  console.log(out.join('\n')); await b.close(); })();
