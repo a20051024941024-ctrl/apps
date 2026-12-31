@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>路上練車</title>
+<meta name="theme-color" content="#1c2530">
+<meta name="description" content="坐在駕駛座看出去，用手指轉方向盤，練紅綠燈、轉彎和打方向燈。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="路上練車">
+<meta property="og:description" content="坐在駕駛座看出去，用手指轉方向盤，練紅綠燈、轉彎和打方向燈。">
+<meta property="og:url" content="https://a20051024941024-ctrl.github.io/apps/drive/">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/drive/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="路上練車">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#1c2530;color:#fff;font:15px/1.4 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.mir{position:fixed;outline:3px solid #10151b;border-radius:2px;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#mC{left:35%;top:calc(env(safe-area-inset-top) + 4px);width:30%;height:17%}
+#mL{left:calc(env(safe-area-inset-left) + 6px);top:calc(env(safe-area-inset-top) + 10%);width:15%;height:22%}
+#mR{right:calc(env(safe-area-inset-right) + 6px);top:calc(env(safe-area-inset-top) + 10%);width:15%;height:22%}
+#coach{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 19%);transform:translateX(-50%);background:rgba(16,21,27,.82);border-radius:999px;padding:6px 16px;font-weight:700;font-size:16px;white-space:nowrap;pointer-events:none;max-width:60%}
+#coach.bad{background:#b3261e}
+#coach.ok{background:#1e7d43}
+#dash{position:fixed;left:0;right:0;bottom:0;height:30%;background:linear-gradient(#232c37,#141a21);border-top:3px solid #0c1015;pointer-events:none}
+#mid{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 6px);transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+#spd{min-width:92px;text-align:center}#spd b{font-size:34px;font-variant-numeric:tabular-nums;line-height:1}#spd small{display:block;color:#9fb0c2;font-size:11px}
+#spd.over b{color:#ff6b5e}
+.gb{display:flex;flex-direction:column;gap:4px}
+button{font:inherit;color:#fff;border:1px solid #3b4756;background:#26313d;border-radius:10px;min-width:44px;min-height:40px;padding:4px 10px;cursor:pointer;touch-action:none}
+.gear{min-height:30px;font-weight:800}.gear.on{background:#e0a030;border-color:#e0a030;color:#1a1200}
+.sig{font-size:22px;min-width:52px;min-height:48px}.sig.on{background:#1e7d43;border-color:#2fbf66}.sig.on.blink{background:#2fbf66;color:#04260f}
+#score{font-size:12px;color:#c9d6e3;text-align:center;line-height:1.5}#score b{font-size:16px;color:#fff}
+#wheel{position:fixed;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 6px);width:44vh;height:44vh;max-width:210px;max-height:210px;touch-action:none}
+#wheel svg{width:100%;height:100%;display:block}
+#ped{position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 6px);display:flex;gap:10px;align-items:flex-end}
+.pd{width:74px;border-radius:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-weight:800;padding-bottom:8px;position:relative;overflow:hidden}
+#brk{height:96px;width:92px;background:#3a2626;border-color:#7a3b3b}#gas{height:120px;background:#24362a;border-color:#3d7a4c}
+.pd i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(255,255,255,.22);pointer-events:none}
+.pd span{position:relative;pointer-events:none}
+#menuBtn{position:fixed;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 4px);min-height:34px;font-size:13px;background:rgba(16,21,27,.8)}
+.sh{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;touch-action:auto}
+.sh.on{display:flex}
+.box{background:#1f2832;border:1px solid #3b4756;border-radius:16px;padding:14px 18px;width:min(560px,92vw);max-height:92vh;overflow:auto;touch-action:pan-y}
+.box h2{margin:0 0 8px;font-size:18px}.box ol,.box ul{margin:6px 0;padding-left:22px}.box li{margin:3px 0}
+.box .bt{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.box .bt button{flex:1;min-height:44px}.box .pri{background:#e0a030;border-color:#e0a030;color:#1a1200;font-weight:800}
+.box .note{color:#9fb0c2;font-size:13px;margin-top:8px}
+#rot{position:fixed;inset:0;z-index:30;background:#1c2530;display:none;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:20px}
+@media (orientation:portrait){#rot{display:flex}}
+#err{position:fixed;inset:0;z-index:40;background:#1c2530;display:none;align-items:center;justify-content:center;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="mir" id="mL"></div><div class="mir" id="mC"></div><div class="mir" id="mR"></div>
+<div id="coach">載入中…</div>
+<div id="dash"></div>
+<div id="wheel" aria-label="方向盤"><svg viewBox="-110 -110 220 220"><g id="wg"><circle r="96" fill="none" stroke="#0c1015" stroke-width="22"/><circle r="96" fill="none" stroke="#4a5868" stroke-width="16"/><rect x="-92" y="-9" width="184" height="18" rx="8" fill="#4a5868"/><rect x="-9" y="0" width="18" height="92" rx="8" fill="#4a5868"/><circle r="26" fill="#2b3642" stroke="#0c1015" stroke-width="3"/><rect x="-7" y="-106" width="14" height="22" rx="4" fill="#e0a030"/></g></svg></div>
+<div id="mid">
+  <button class="sig" id="sigL" aria-label="左方向燈">◀</button>
+  <div id="spd"><b id="spdN">0</b><small>km/h　限速 50</small></div>
+  <div class="gb"><button class="gear" id="gP">P</button><button class="gear" id="gR">R</button><button class="gear" id="gD">D</button></div>
+  <div id="score">完成 <b id="scD">0</b><br>違規 <b id="scV">0</b></div>
+  <button class="sig" id="sigR" aria-label="右方向燈">▶</button>
+</div>
+<div id="ped"><button class="pd" id="brk"><i></i><span>煞車</span></button><button class="pd" id="gas"><i></i><span>油門</span></button></div>
+<button id="menuBtn">選單</button>
+<div class="sh" id="sh"><div class="box" id="box"></div></div>
+<div id="rot">請把手機橫過來</div>
+<div id="err"></div>
+
+<script src="../kit/v1/kit.js"></script>
+<script type="importmap">{"imports":{"three":"../char3d/lib/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const VER = '1798692423';
+const $ = id => document.getElementById(id);
+const store = Kit.store('drive');
+
+/* ================= 路網 =================
+   N×N 格街區，路在 x = k*S 和 z = k*S（k = 0..N）。單線雙向，靠右走。
+   方向編號 d：0 往 +x、1 往 +z、2 往 −x、3 往 −z；右轉是 d+1，左轉是 d+3。
+   車頭方向角 h：往前 = (cos h, 0, sin h)，右手邊 = (−sin h, 0, cos h)；h 變大 = 右轉。 */
+const N = 4, S = 70, W = 3.5, RC = 4, B = W + RC, MAXC = N * S;
+const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1];
+const LIMIT = 50;
+function onRoad(x, z) {
+  if (x < -W || x > MAXC + W || z < -W || z > MAXC + W) return false;
+  const ax = Math.abs(x - Math.round(x / S) * S), az = Math.abs(z - Math.round(z / S) * S);
+  if (ax <= W || az <= W) return true;
+  if (ax <= B && az <= B) return Math.hypot(B - ax, B - az) >= RC;   // 轉角是圓的
+  return false;
+}
+// 紅綠燈：一輪 32 秒。回傳 'G' 'Y' 'R'
+function light(i, j, ew, T) {
+  const p = (T + ((i * 7 + j * 13) % 4) * 8) % 32;
+  if (ew) return p < 12 ? 'G' : p < 15 ? 'Y' : 'R';
+  return p >= 16 && p < 28 ? 'G' : p >= 28 && p < 31 ? 'Y' : 'R';
+}
+
+/* ================= 車子 ================= */
+const CAR = { L: 2.6, front: 3.5, back: 0.9, half: 0.9, maxSteer: 35 * Math.PI / 180, maxWheel: 540 };
+const st = { x: 20, z: S + W / 2, h: 0, v: 0, gear: 'P', wheel: 0, gas: 0, brake: 0, sig: 0, T: 0,
+  done: 0, viol: 0, last: '', task: null, box: null, wrongT: 0, wrongOn: false, overT: 0, overOn: false, hitCd: 0, msg: null, msgT: 0, log: [] };
+const inp = { gas: false, brake: false, wheelHeld: false, look: 0, lookHeld: false };
+function reset() {
+  Object.assign(st, { x: 20, z: S + W / 2, h: 0, v: 0, gear: 'P', wheel: 0, gas: 0, brake: 0, sig: 0, T: 0, done: 0, viol: 0, last: '', box: null, wrongT: 0, wrongOn: false, overT: 0, overOn: false, hitCd: 0, msg: null, msgT: 0, log: [] });
+  Object.assign(inp, { gas: false, brake: false, wheelHeld: false, look: 0, lookHeld: false });
+  st.task = makeTask(0, 1, 0);
+}
+const WORD = { 0: '直走', 1: '右轉', 3: '左轉' };
+// 從路口 (i,j) 出來、往 d 走，下一個路口要做什麼
+function makeTask(i, j, d, pick) {
+  const ni = i + DX[d], nj = j + DZ[d];
+  if (ni < 0 || ni > N || nj < 0 || nj > N) return null;
+  const ok = [0, 1, 3].filter(t => { const e = (d + t) % 4, a = ni + DX[e], b = nj + DZ[e]; return a >= 0 && a <= N && b >= 0 && b <= N; });
+  if (!ok.length) return null;
+  return { i: ni, j: nj, want: pick != null && ok.includes(pick) ? pick : ok[Math.floor(Math.random() * ok.length)] };
+}
+function violate(why) { st.viol++; st.last = why; st.log.push(why); say(why, 'bad', 3); }
+function say(t, cls, sec) { st.msg = { t, cls: cls || '' }; st.msgT = sec || 2.5; }
+const corners = (x, z, h) => { const c = Math.cos(h), s = Math.sin(h); return [[CAR.front, CAR.half], [CAR.front, -CAR.half], [-CAR.back, CAR.half], [-CAR.back, -CAR.half]].map(([f, r]) => [x + c * f - s * r, z + s * f + c * r]); };
+
+function step(dt) {
+  st.T += dt;
+  // 踏板：按住慢慢踩深，放開很快彈回
+  st.gas += ((inp.gas ? 1 : 0) - st.gas) * Math.min(1, dt * (inp.gas ? 2.5 : 8));
+  st.brake += ((inp.brake ? 1 : 0) - st.brake) * Math.min(1, dt * (inp.brake ? 6 : 12));
+  // 方向盤：手放開、車在動的時候會自己慢慢回正
+  if (!inp.wheelHeld && st.wheel !== 0) { const k = Math.min(1, Math.abs(st.v) / 4) * 260 * dt; st.wheel = Math.abs(st.wheel) <= k ? 0 : st.wheel - Math.sign(st.wheel) * k; }
+  const px = st.x, pz = st.z, ph = st.h;
+  if (st.gear === 'P') st.v = 0;
+  else {
+    const dir = st.gear === 'D' ? 1 : -1, top = st.gear === 'D' ? 80 / 3.6 : 15 / 3.6, creep = 1.6;
+    let u = st.v * dir;   // 沿著檔位方向的速度
+    let a = st.gas * 3.2;
+    if (st.gas < .03 && st.brake < .03 && u < creep) a = Math.max(a, .9);        // 自排車放開煞車會自己慢慢走
+    a -= .012 * u * Math.abs(u) + (u > creep + .05 ? .35 : 0);                   // 風阻、滾動阻力
+    a -= st.brake * 9 * (u > 0 ? 1 : u < 0 ? -1 : 0);
+    let nu = u + a * dt;
+    if (st.brake > .05 && u > 0 && nu < 0) nu = 0;
+    if (st.brake > .5 && Math.abs(nu) < .05) nu = 0;
+    u = Math.min(top, nu); st.v = u * dir;
+    const delta = st.wheel / CAR.maxWheel * CAR.maxSteer;
+    st.h += st.v / CAR.L * Math.tan(delta) * dt;
+    st.x += Math.cos(st.h) * st.v * dt; st.z += Math.sin(st.h) * st.v * dt;
+  }
+  // 撞到路邊：退回上一格、車停住
+  if (st.hitCd > 0) st.hitCd -= dt;
+  if (corners(st.x, st.z, st.h).some(([x, z]) => !onRoad(x, z))) { st.x = px; st.z = pz; st.h = ph; const moving = Math.abs(st.v) > .3; st.v = 0; if (moving && st.hitCd <= 0) { violate('撞到路邊了'); st.hitCd = 2; } }
+  rules(px, pz, dt);
+  if (st.msgT > 0) { st.msgT -= dt; if (st.msgT <= 0) st.msg = null; }
+}
+function rules(px, pz, dt) {
+  const i = Math.round(st.x / S), j = Math.round(st.z / S), cx = i * S, cz = j * S;
+  const inBox = Math.abs(st.x - cx) <= B && Math.abs(st.z - cz) <= B;
+  const kmh = Math.abs(st.v) * 3.6;
+  if (inBox && !st.box) {
+    // 剛進路口：從哪一邊進來的，就是往哪個方向走
+    const ex = px - cx, ez = pz - cz;
+    const d0 = Math.abs(ex) >= Math.abs(ez) ? (ex < 0 ? 0 : 2) : (ez < 0 ? 1 : 3);
+    st.box = { i, j, d0, sig: st.sig };
+    if (st.v > .2 && light(i, j, d0 % 2 === 0, st.T) === 'R') violate('闖紅燈了');
+  } else if (!inBox && st.box) {
+    const b = st.box, ex = st.x - b.i * S, ez = st.z - b.j * S;
+    const d1 = Math.abs(ex) >= Math.abs(ez) ? (ex > 0 ? 0 : 2) : (ez > 0 ? 1 : 3);
+    const turn = (d1 - b.d0 + 4) % 4; st.box = null;
+    if (turn !== 2) {
+      const t = st.task, mine = t && t.i === b.i && t.j === b.j;
+      if (mine && turn === t.want) {
+        st.done++;
+        if (turn !== 0 && b.sig !== (turn === 1 ? 1 : -1)) violate('轉彎沒打方向燈');
+        else say('做對了', 'ok', 1.6);
+      } else if (mine) say('走錯了，剛剛是要' + WORD[t.want], 'bad', 2.5);
+      if (turn !== 0) st.sig = 0;
+      st.task = makeTask(b.i, b.j, d1);
+    } else st.task = makeTask(b.i - DX[b.d0], b.j - DZ[b.d0], b.d0) || st.task;   // 退出來了：題目不變
+  }
+  // 逆向：在直線路段、車身中心跑到中線左邊超過一秒多
+  let wrong = false;
+  if (!inBox && Math.abs(st.v) > 1) {
+    const c = Math.cos(st.h), s = Math.sin(st.h), fwd = st.v > 0 ? 1 : -1;
+    if (Math.abs(st.z - cz) <= W && Math.abs(c) > .8) wrong = (st.z - cz) * Math.sign(c) * fwd < -.25;
+    else if (Math.abs(st.x - cx) <= W && Math.abs(s) > .8) wrong = -(st.x - cx) * Math.sign(s) * fwd < -.25;
+  }
+  if (wrong) { st.wrongT += dt; if (st.wrongT > 1.2 && !st.wrongOn) { st.wrongOn = true; violate('開到對向車道了'); } } else { st.wrongT = 0; st.wrongOn = false; }
+  if (kmh > LIMIT + 3) { st.overT += dt; if (st.overT > 1.5 && !st.overOn) { st.overOn = true; violate('超速了，這裡限速 ' + LIMIT); } } else { st.overT = 0; if (kmh <= LIMIT) st.overOn = false; }
+}
+function setGear(g) {
+  if (g === st.gear) return true;
+  if (Math.abs(st.v) > .4) { Kit.toast('車停好再換檔'); return false; }
+  if (!inp.brake) { Kit.toast('先踩住煞車，再按檔位'); return false; }
+  st.gear = g; return true;
+}
+function setSig(s) { st.sig = st.sig === s ? 0 : s; }
+reset();
+
+/* ================= 畫面（3D） ================= */
+let renderer, scene, cam, camC, camL, camR, hood, body, sigs = [], lampMat;
+const M = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, side: THREE.DoubleSide }, o || {}));
+function build() {
+  renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.autoClear = false;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fc7e8); scene.fog = new THREE.Fog(0x9fc7e8, 90, 330);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.15)); const sun = new THREE.DirectionalLight(0xfff2d8, 1.1); sun.position.set(60, 120, 30); scene.add(sun);
+  const flat = (w, d, mat, x, z, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m; };
+  const mid = MAXC / 2;
+  flat(MAXC + 600, MAXC + 600, M(0x7fae6a), mid, mid, -.02);                 // 草地
+  flat(MAXC + 2 * W, MAXC + 2 * W, M(0x3d4349), mid, mid, 0);                // 柏油（整塊鋪滿，街區再蓋上去）
+  // 街區：圓角的人行道，上面放房子和樹
+  const side = S - 2 * W, sh = new THREE.Shape(), r = RC;
+  sh.moveTo(r, 0); sh.lineTo(side - r, 0); sh.quadraticCurveTo(side, 0, side, r); sh.lineTo(side, side - r); sh.quadraticCurveTo(side, side, side - r, side); sh.lineTo(r, side); sh.quadraticCurveTo(0, side, 0, side - r); sh.lineTo(0, r); sh.quadraticCurveTo(0, 0, r, 0);
+  const slabG = new THREE.ExtrudeGeometry(sh, { depth: .16, bevelEnabled: false, curveSegments: 6 }); slabG.rotateX(Math.PI / 2); slabG.translate(0, .16, 0);
+  const slabs = new THREE.InstancedMesh(slabG, M(0xb9bcbf), N * N), bG = new THREE.BoxGeometry(1, 1, 1), bld = new THREE.InstancedMesh(bG, M(0xffffff), N * N * 4);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.18, .22, 2.2, 6), M(0x6b4a2e), N * N * 16), leaf = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.4, 7), M(0x3f8a45), N * N * 16);
+  const o = new THREE.Object3D(), col = new THREE.Color(), PAL = [0xe8dccb, 0xd9c7b0, 0xc9d6e2, 0xe6cfc2, 0xcfd8c4, 0xd8cfe0, 0xf0e6d2, 0xbfc9d2];
+  let rnd = 12345; const rand = () => (rnd = (rnd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  let nb = 0, nt = 0;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const x0 = i * S + W, z0 = j * S + W;
+    o.position.set(x0, 0, z0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); slabs.setMatrixAt(i * N + j, o.matrix);
+    const lot = (side - 6 - 4) / 2;
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const h = 6 + rand() * 18, w = lot - rand() * 4, d = lot - rand() * 4;
+      o.position.set(x0 + 3 + a * (lot + 4) + lot / 2, h / 2 + .16, z0 + 3 + b * (lot + 4) + lot / 2); o.scale.set(w, h, d); o.updateMatrix(); bld.setMatrixAt(nb, o.matrix); bld.setColorAt(nb, col.setHex(PAL[Math.floor(rand() * PAL.length)])); nb++; }
+    for (let e = 0; e < 4; e++) for (let k = 0; k < 4; k++) { const t = 12 + k * (side - 24) / 3, p = [[t, 1.1], [side - 1.1, t], [t, side - 1.1], [1.1, t]][e];
+      o.scale.set(1, 1, 1); o.position.set(x0 + p[0], 1.26, z0 + p[1]); o.updateMatrix(); trunk.setMatrixAt(nt, o.matrix); o.position.y = 3.9; o.updateMatrix(); leaf.setMatrixAt(nt, o.matrix); nt++; }
+  }
+  [slabs, bld, trunk, leaf].forEach(m => { m.frustumCulled = false; scene.add(m); });
+  // 路面的線：雙黃線、停止線、斑馬線
+  const yel = M(0xe8c23a), wht = M(0xf2f2f2), unit = new THREE.PlaneGeometry(1, 1); unit.rotateX(-Math.PI / 2);
+  const segs = 2 * (N + 1) * N, lineY = new THREE.InstancedMesh(unit, yel, segs * 2), stopM = new THREE.InstancedMesh(unit, wht, (N + 1) * (N + 1) * 4), zeb = new THREE.InstancedMesh(unit, wht, (N + 1) * (N + 1) * 4 * 7);
+  let ny = 0, ns = 0, nz = 0; const put = (im, n, x, z, w, d) => { o.rotation.set(0, 0, 0); o.position.set(x, .015, z); o.scale.set(w, 1, d); o.updateMatrix(); im.setMatrixAt(n, o.matrix); };
+  for (let k = 0; k <= N; k++) for (let m = 0; m < N; m++) { const c = m * S + S / 2, len = S - 2 * B - 1.6;
+    for (const off of [-.14, .14]) { put(lineY, ny++, c, k * S + off, len, .12); put(lineY, ny++, k * S + off, c, .12, len); } }
+  // 紅綠燈
+  lampMat = { R1: new THREE.MeshBasicMaterial({ color: 0xff2a1f, side: THREE.DoubleSide }), R0: new THREE.MeshBasicMaterial({ color: 0x4a1512, side: THREE.DoubleSide }), Y1: new THREE.MeshBasicMaterial({ color: 0xffc21a, side: THREE.DoubleSide }), Y0: new THREE.MeshBasicMaterial({ color: 0x4a3a10, side: THREE.DoubleSide }), G1: new THREE.MeshBasicMaterial({ color: 0x21e06a, side: THREE.DoubleSide }), G0: new THREE.MeshBasicMaterial({ color: 0x0f3a20, side: THREE.DoubleSide }) };
+  const poleG = new THREE.CylinderGeometry(.12, .14, 5.8, 6), armG = new THREE.BoxGeometry(1, .14, .14), houseG = new THREE.BoxGeometry(2.6, .9, .3), lampG = new THREE.CircleGeometry(.31, 14), dark = M(0x1d2228), poleM = M(0x7d8791);
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) for (let d = 0; d < 4; d++) {
+    const fi = i - DX[d], fj = j - DZ[d]; if (fi < 0 || fi > N || fj < 0 || fj > N) continue;   // 這個方向沒有路進來
+    const cx = i * S, cz = j * S, fx = DX[d], fz = DZ[d], rx = -DZ[d], rz = DX[d];
+    put(stopM, ns++, cx - fx * (B + .6) + rx * W / 2, cz - fz * (B + .6) + rz * W / 2, fx ? .45 : W - .3, fx ? W - .3 : .45);
+    for (let q = 0; q < 7; q++) { const t = -W + .5 + q * (2 * W - 1) / 6; put(zeb, nz++, cx - fx * (B + 2.6) + rx * t, cz - fz * (B + 2.6) + rz * t, fx ? 2.2 : .5, fx ? .5 : 2.2); }
+    const hx = cx + fx * (B + 1) + rx * (W / 2), hz = cz + fz * (B + 1) + rz * (W / 2), px = cx + fx * (B + 1) + rx * (W + 1.3), pz = cz + fz * (B + 1) + rz * (W + 1.3), ry = Math.atan2(-fz, fx) - Math.PI / 2;
+    const pole = new THREE.Mesh(poleG, poleM); pole.position.set(px, 2.9, pz); scene.add(pole);
+    const arm = new THREE.Mesh(armG, poleM); arm.scale.x = W / 2 + 1.3; arm.position.set((px + hx) / 2, 5.5, (pz + hz) / 2); arm.rotation.y = Math.atan2(-rz, rx); scene.add(arm);
+    const house = new THREE.Mesh(houseG, dark); house.position.set(hx, 5.5, hz); house.rotation.y = Math.atan2(-rz, rx); scene.add(house);
+    const lamps = ['R', 'Y', 'G'].map((c, k) => { const m = new THREE.Mesh(lampG, lampMat[c + '0']); const off = (k - 1) * .8; m.position.set(hx + rx * off - fx * .17, 5.5, hz + rz * off - fz * .17); m.rotation.y = ry; scene.add(m); return m; });
+    sigs.push({ i, j, ew: d % 2 === 0, lamps, cur: '' });
+  }
+  lineY.count = ny; stopM.count = ns; zeb.count = nz; [lineY, stopM, zeb].forEach(m => { m.frustumCulled = false; scene.add(m); });
+  // 自己的車：引擎蓋（坐在裡面看得到），車身只在左右後視鏡裡出現
+  hood = new THREE.Mesh(new THREE.BoxGeometry(1.5, .12, 1.72), M(0x2f6fb3)); scene.add(hood);
+  body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.25, 1.8), M(0x2f6fb3)); scene.add(body);
+  cam = new THREE.PerspectiveCamera(68, 2, .1, 600); camC = new THREE.PerspectiveCamera(26, 2, .1, 400); camL = new THREE.PerspectiveCamera(30, 1, .1, 400); camR = new THREE.PerspectiveCamera(30, 1, .1, 400);
+  [camC, camL, camR].forEach(c => c.scale.x = -1);   // 鏡子裡左右要相反
+  resize(); addEventListener('resize', resize);
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth / innerHeight > 1.9 ? 62 : 68; cam.updateProjectionMatrix(); }
+const V = new THREE.Vector3();
+function aim(c, px, py, pz, dx, dz, dy) { c.position.set(px, py, pz); c.up.set(0, 1, 0); c.lookAt(V.set(px + dx, py + (dy || 0), pz + dz)); c.updateMatrixWorld(true); }
+function place() {
+  const c = Math.cos(st.h), s = Math.sin(st.h), rx = -s, rz = c;
+  const hx = st.x + c * 1.2 - rx * .38, hz = st.z + s * 1.2 - rz * .38, ya = st.h + inp.look;
+  aim(cam, hx, 1.22, hz, Math.cos(ya), Math.sin(ya), -.05);
+  aim(camC, st.x + c * 1.0, 1.3, st.z + s * 1.0, -c, -s, -.04);
+  const a = .16, ca = Math.cos(a), sa = Math.sin(a);
+  aim(camL, st.x + c * 1.7 - rx * 1.08, 1.05, st.z + s * 1.7 - rz * 1.08, -c * ca - rx * sa, -s * ca - rz * sa, -.05);
+  aim(camR, st.x + c * 1.7 + rx * 1.08, 1.05, st.z + s * 1.7 + rz * 1.08, -c * ca + rx * sa, -s * ca + rz * sa, -.05);
+  hood.position.set(st.x + c * 2.75, .72, st.z + s * 2.75); hood.rotation.y = -st.h;
+  body.position.set(st.x + c * 1.3, .78, st.z + s * 1.3); body.rotation.y = -st.h;
+}
+function mirror(c, el) {
+  const r = el.getBoundingClientRect(), y = innerHeight - r.bottom;
+  if (r.width < 4 || r.height < 4) return;
+  c.aspect = r.width / r.height; c.updateProjectionMatrix();
+  renderer.setViewport(r.left, y, r.width, r.height); renderer.setScissor(r.left, y, r.width, r.height); renderer.setScissorTest(true); renderer.clear(); renderer.render(scene, c);
+}
+function render() {
+  for (const g of sigs) { const s = light(g.i, g.j, g.ew, st.T); if (s !== g.cur) { g.cur = s; g.lamps[0].material = lampMat[s === 'R' ? 'R1' : 'R0']; g.lamps[1].material = lampMat[s === 'Y' ? 'Y1' : 'Y0']; g.lamps[2].material = lampMat[s === 'G' ? 'G1' : 'G0']; } }
+  place();
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.clear();
+  body.visible = false; hood.visible = true; renderer.render(scene, cam);
+  hood.visible = false; mirror(camC, $('mC')); body.visible = true; mirror(camL, $('mL')); mirror(camR, $('mR'));
+}
+function hud() {
+  const kmh = Math.round(Math.abs(st.v) * 3.6);
+  $('spdN').textContent = kmh; $('spd').className = kmh > LIMIT ? 'over' : '';
+  for (const g of 'PRD') $('g' + g).className = 'gear' + (st.gear === g ? ' on' : '');
+  const bl = Math.floor(st.T * 2.6) % 2 === 0;
+  $('sigL').className = 'sig' + (st.sig === -1 ? ' on' + (bl ? ' blink' : '') : ''); $('sigR').className = 'sig' + (st.sig === 1 ? ' on' + (bl ? ' blink' : '') : '');
+  $('scD').textContent = st.done; $('scV').textContent = st.viol;
+  $('wg').setAttribute('transform', 'rotate(' + st.wheel.toFixed(1) + ')');
+  $('gas').firstElementChild.style.height = Math.round(st.gas * 100) + '%'; $('brk').firstElementChild.style.height = Math.round(st.brake * 100) + '%';
+  const co = $('coach');
+  if (st.msg) { co.textContent = st.msg.t; co.className = st.msg.cls; }
+  else { co.className = ''; co.textContent = st.gear === 'P' ? '踩住煞車，按 D，再放開煞車' : st.task ? '下一個路口：' + WORD[st.task.want] : '照路開就好'; }
+}
+
+/* ================= 操作 ================= */
+function hold(el, on, off) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {} on(); });
+  const up = e => { e.preventDefault(); off(); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', off);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+hold($('gas'), () => inp.gas = true, () => inp.gas = false);
+hold($('brk'), () => inp.brake = true, () => inp.brake = false);
+for (const g of 'PRD') $('g' + g).addEventListener('pointerdown', e => { e.preventDefault(); setGear(g); });
+$('sigL').addEventListener('pointerdown', e => { e.preventDefault(); setSig(-1); }); $('sigR').addEventListener('pointerdown', e => { e.preventDefault(); setSig(1); });
+// 方向盤：手指繞著中心轉多少，方向盤就轉多少，左右各一圈半
+{ const w = $('wheel'); let pid = null, last = 0;
+  const ang = e => { const r = w.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+  w.addEventListener('pointerdown', e => { e.preventDefault(); if (pid != null) return; pid = e.pointerId; try { w.setPointerCapture(pid); } catch (x) {} last = ang(e); inp.wheelHeld = true; });
+  w.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const a = ang(e); let d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a; st.wheel = Math.max(-CAR.maxWheel, Math.min(CAR.maxWheel, st.wheel + d)); });
+  const up = e => { if (e.pointerId !== pid) return; pid = null; inp.wheelHeld = false; }; w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up); }
+// 在畫面空白處左右拖：轉頭看旁邊，放開會轉回來
+{ const c = $('cv'); let pid = null, sx = 0, s0 = 0;
+  c.addEventListener('pointerdown', e => { if (pid != null) return; pid = e.pointerId; try { c.setPointerCapture(pid); } catch (x) {} sx = e.clientX; s0 = inp.look; inp.lookHeld = true; });
+  c.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; inp.look = Math.max(-1.9, Math.min(1.9, s0 + (e.clientX - sx) / innerWidth * 3.2)); });
+  const up = e => { if (e.pointerId !== pid) return; pid = null; inp.lookHeld = false; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); }
+// 電腦鍵盤（測試用）：W 油門、S 煞車、A D 方向盤、Q E 方向燈、1 2 3 是 P R D
+const keys = {};
+addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = 1; if (e.code === 'KeyW' || e.code === 'ArrowUp') inp.gas = true; if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'Space') inp.brake = true; if (e.code === 'KeyQ') setSig(-1); if (e.code === 'KeyE') setSig(1); if (e.code === 'Digit1') setGear('P'); if (e.code === 'Digit2') setGear('R'); if (e.code === 'Digit3') setGear('D'); });
+addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'KeyW' || e.code === 'ArrowUp') inp.gas = false; if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'Space') inp.brake = false; });
+
+/* ================= 視窗 ================= */
+let closer = null, paused = false;
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+function sheet(build) { const b = $('box'); b.textContent = ''; build(b); $('sh').classList.add('on'); paused = true; inp.gas = inp.brake = false; if (!closer) closer = Kit.back.open(() => { closer = null; hide(); }); }
+function hide() { $('sh').classList.remove('on'); $('box').textContent = ''; paused = false; }
+function closeSheet() { if (closer) { Kit.back.close(closer); closer = null; } hide(); }
+function help(first) {
+  sheet(b => {
+    b.appendChild(el('h2', '', first ? '第一次開，先看這個' : '怎麼開'));
+    const ol = el('ol'); ['右下角按住「煞車」不要放，再按中間的「D」。', '放開煞車，車會自己慢慢往前走，這是自排車本來就會的。', '要快一點就按住「油門」，按越久踩越深。', '左下角的方向盤用手指繞著轉，放開它會自己慢慢回正。', '轉彎前先按 ◀ 或 ▶ 打方向燈，轉完它會自己關。', '在畫面中間左右拖，可以轉頭看旁邊；上面三格是後視鏡。'].forEach(t => ol.appendChild(el('li', '', t))); b.appendChild(ol);
+    b.appendChild(el('div', 'note', '上面會寫下一個路口要直走、左轉還是右轉。靠右走、限速 50、紅燈要停在白線前面，紅燈不能右轉。\n這一版路上還沒有別的車和行人。'));
+    const bt = el('div', 'bt'), ok = el('button', 'pri', first ? '開始' : '繼續開'); ok.onclick = () => { store.set('seen', 1); closeSheet(); }; bt.appendChild(ok); b.appendChild(bt);
+  });
+}
+function menu() {
+  sheet(b => {
+    b.appendChild(el('h2', '', '選單'));
+    const p = el('div', 'note', '做對 ' + st.done + ' 個路口　違規 ' + st.viol + ' 次' + (st.log.length ? '\n' + Object.entries(st.log.reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {})).map(([k, n]) => k + ' ×' + n).join('、') : '')); p.style.whiteSpace = 'pre-wrap'; b.appendChild(p);
+    const bt = el('div', 'bt'), go = el('button', 'pri', '繼續開'), re = el('button', '', '重新開始'), hp = el('button', '', '怎麼開');
+    go.onclick = closeSheet; re.onclick = () => { reset(); closeSheet(); }; hp.onclick = () => help(false);
+    [go, re, hp].forEach(x => bt.appendChild(x)); b.appendChild(bt);
+  });
+}
+$('menuBtn').addEventListener('click', menu);
+$('sh').addEventListener('click', e => { if (e.target === $('sh')) closeSheet(); });
+Kit.back.init({ isHome: () => true, goHome: () => {} });
+
+/* ================= 開始 ================= */
+let lastT = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  if (keys.KeyA || keys.ArrowLeft) { st.wheel = Math.max(-CAR.maxWheel, st.wheel - 420 * dt); inp.wheelHeld = true; } else if (keys.KeyD || keys.ArrowRight) { st.wheel = Math.min(CAR.maxWheel, st.wheel + 420 * dt); inp.wheelHeld = true; } else if ('KeyA' in keys || 'KeyD' in keys || 'ArrowLeft' in keys || 'ArrowRight' in keys) { inp.wheelHeld = false; for (const k of ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight']) delete keys[k]; }
+  if (!inp.lookHeld && inp.look) inp.look *= Math.pow(.001, dt);
+  if (!paused && !document.hidden) { let left = dt; while (left > 1e-6) { const d = Math.min(1 / 120, left); step(d); left -= d; } }
+  render(); hud();
+}
+// 測試用：不靠畫面時間，直接照固定的步子算
+window.__d = { st, inp, step, onRoad, light, makeTask, setGear, setSig, reset, CAR, K: { N, S, W, B, RC },
+  sim(sec) { const n = Math.round(sec * 120); for (let k = 0; k < n; k++) step(1 / 120); },
+  proj(which, x, y, z) { place(); const c = { C: camC, L: camL, R: camR, M: cam }[which]; c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); const v = new THREE.Vector3(x, y, z).project(c); return [v.x, v.y, v.z]; } };
+try { build(); hud(); requestAnimationFrame(frame); if (!store.get('seen', 0)) help(true); }
+catch (e) { $('err').style.display = 'flex'; $('err').textContent = '這支手機的瀏覽器開不了 3D 畫面，換 Chrome 試試看。'; console.error(e); }
+const chkVer = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER && VER !== '0' && !sessionStorage.getItem('dr_reload_' + v) && Math.abs(st.v) < .1) { sessionStorage.setItem('dr_reload_' + v, '1'); location.reload(); } }).catch(() => {});
+chkVer(); document.addEventListener('visibilitychange', () => { if (!document.hidden) chkVer(); });
+</script>
+</body>
+</html>
