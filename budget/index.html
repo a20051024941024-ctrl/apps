@@ -39,6 +39,12 @@ input,select{border:1px solid var(--line);background:var(--card);border-radius:1
 .two>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .two .lb{color:var(--sub);font-size:12px}.two .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .two .v.pos{color:var(--ok)}.two .v.neg{color:var(--bad)}.two .s{color:var(--sub);font-size:12px;min-height:18px}
+.goal{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+.goal.none{border-style:dashed;color:var(--sub);text-align:center;font-size:14px}
+.goal .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.goal .nm{font-weight:700;overflow-wrap:anywhere}.goal .nums{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.goal .bar{height:10px;border-radius:999px;background:var(--acc2);margin:8px 0 6px;overflow:hidden}.goal .bar i{display:block;height:100%;background:var(--ok);border-radius:999px}
+.goal .lf{font-size:14px;font-variant-numeric:tabular-nums}.goal .lf b{font-size:20px;font-weight:800}
+.dep{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-variant-numeric:tabular-nums}.dep span{flex:1}.dep button{min-height:34px;padding:4px 10px;font-size:13px}
 .add{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px}
 .add .r{display:flex;gap:8px}.add .r input{flex:1;min-width:0;font-size:22px;font-weight:700}
 .add .r button{flex:none;min-width:96px}
@@ -80,6 +86,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-heig
   <div><div class="lb">存下來可以多花的</div><div class="v" id="poolV">–</div><div class="s" id="poolS"></div></div>
   <div><div class="lb">今天最多可以花到</div><div class="v" id="maxV">–</div><div class="s" id="maxS"></div></div>
 </div>
+<button class="goal none" id="goalBtn"></button>
 
 <div class="add">
   <div class="r"><input id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="金額" autocomplete="off"><button class="pri" id="addBtn">記一筆</button></div>
@@ -98,7 +105,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-heig
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1798648100';
+const VER = '1798691337';
 const KEY = 'daybudget_v1';
 const CATS = ['早餐', '午餐', '晚餐', '宵夜', '飲料', '加油', '日用品', '社交', '購物', '遊戲', '其他'];
 const $ = id => document.getElementById(id);
@@ -124,7 +131,11 @@ const dailyOn = d => { let v = S.rates[0].daily; for (const r of S.rates) if (r.
 const spentOn = d => S.items.reduce((s, i) => s + (i.d === d && !i.x ? i.a : 0), 0);
 // 到某一天「開始的時候」，前面每天沒花完的加總（超支會扣）
 function poolBefore(d) { let p = 0; const n = diffDays(startDay(), d); for (let k = 0; k < n; k++) { const x = addDays(startDay(), k); p += dailyOn(x) - spentOn(x); } return p; }
-window.__calc = { bizDay, dailyOn, spentOn, poolBefore, get S() { return S; } };
+// 存錢目標（可以不設）：S.goal = { n 名字, a 目標金額, dep:[{id, a 另外存進去的金額, t}] }
+// 已存 = 每天沒花完累積的（超支會扣）＋ 另外存進去的
+const depSum = () => (S.goal && S.goal.dep || []).reduce((s, x) => s + x.a, 0);
+const goalSaved = () => { const t = bizDay(); return (t < startDay() ? 0 : poolBefore(t)) + depSum(); };
+window.__calc = { bizDay, dailyOn, spentOn, poolBefore, goalSaved, get S() { return S; } };
 
 /* ---------- 畫面 ---------- */
 function draw() {
@@ -138,6 +149,12 @@ function draw() {
   $('poolS').textContent = before ? '' : pool < 0 ? '之前超支的，之後補回來' : diffDays(startDay(), today) > 0 ? '前 ' + diffDays(startDay(), today) + ' 天累積的' : '明天開始累積';
   $('maxV').textContent = before ? '–' : money(Math.max(0, mx)); $('maxV').className = 'v' + (!before && mx < 0 ? ' neg' : '');
   $('maxS').textContent = before ? '' : mx < 0 ? '已經超出 ' + money(-mx) : '今天剩的加上存下來的';
+  const gb = $('goalBtn'); gb.textContent = '';
+  if (!S.goal) { gb.className = 'goal none'; gb.textContent = '＋ 設一個存錢目標'; }
+  else { const sv = goalSaved(), need = S.goal.a - sv, pct = Math.max(0, Math.min(100, sv / S.goal.a * 100)); gb.className = 'goal';
+    const top = el('div', 'top'); top.appendChild(el('span', 'nm', '目標：' + S.goal.n)); top.appendChild(el('span', 'nums', '已存 ' + money(sv) + '／' + money(S.goal.a))); gb.appendChild(top);
+    const bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; bar.appendChild(fill); gb.appendChild(bar);
+    const lf = el('div', 'lf'); if (need > 0) { lf.appendChild(document.createTextNode('還差 ')); lf.appendChild(el('b', '', money(need))); } else lf.appendChild(el('b', 'pos', need === 0 ? '剛好達成了' : '達成了，多出 ' + money(-need))); gb.appendChild(lf); }
   const cb = $('cats'); cb.textContent = '';
   CATS.forEach(c => { const b = el('button', 'chip' + (c === cat ? ' on' : ''), c); b.onclick = () => { cat = c; draw(); }; cb.appendChild(b); });
   $('tabT').className = tab === 'T' ? 'on' : ''; $('tabH').className = tab === 'H' ? 'on' : '';
@@ -211,6 +228,36 @@ function editItem(id) {
   });
 }
 
+function goalSheet() {
+  sheet(box => {
+    const g = S.goal;
+    box.appendChild(el('h2', '', g ? '存錢目標' : '設一個存錢目標'));
+    const fm = el('div', 'fm');
+    const nm = el('input'); nm.id = 'gN'; nm.maxLength = 20; nm.placeholder = '例如：存一筆錢'; nm.value = g ? g.n : '';
+    const am = el('input'); am.id = 'gA'; am.type = 'number'; am.inputMode = 'numeric'; am.placeholder = '要存到多少'; am.value = g ? g.a : '';
+    fm.appendChild(field('目標的名字', nm)); fm.appendChild(field('目標金額', am)); box.appendChild(fm);
+    const bt = el('div', 'bt'), ok = el('button', 'pri w', g ? '儲存' : '開始存');
+    ok.onclick = () => { const a = Math.round(Number(am.value)), n = nm.value.trim() || '我的目標'; if (!(a > 0) || a > 99999999) { Kit.toast('目標金額不對'); return; }
+      const bak = S.goal; S.goal = { n, a, dep: g ? g.dep : [] }; if (!save()) { S.goal = bak; return; } closeSheet(); draw(); Kit.toast(g ? '存好了' : '目標設好了'); };
+    bt.appendChild(ok); box.appendChild(bt);
+    if (g) {
+      const pl = bizDay() < startDay() ? 0 : poolBefore(bizDay());
+      box.appendChild(el('div', 'note', '每天沒花完累積的：' + money(pl) + '\n另外存進去的：' + money(depSum()) + '\n合計已存：' + money(goalSaved())));
+      const h = el('div', 'sec'); h.appendChild(el('span', '', '另外存進去（例如領薪水後撥一筆）')); box.appendChild(h);
+      const r = el('div'); r.style.cssText = 'display:flex;gap:8px'; const da = el('input'); da.id = 'gD'; da.type = 'number'; da.inputMode = 'numeric'; da.placeholder = '金額'; const db = el('button', '', '存進去'); db.id = 'gDB'; db.style.flex = 'none';
+      db.onclick = () => { const a = Math.round(Number(da.value)); if (!(a > 0) || a > 99999999) { Kit.toast('先輸入金額'); return; } g.dep.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), a, t: Date.now() }); if (!save()) { g.dep.pop(); return; } draw(); goalSheet(); Kit.toast('存進去了'); };
+      r.appendChild(da); r.appendChild(db); box.appendChild(r);
+      g.dep.slice().sort((a, b) => b.t - a.t).forEach(x => { const row = el('div', 'dep'), d = new Date(x.t); row.appendChild(el('span', '', (d.getMonth() + 1) + '/' + d.getDate() + '　' + money(x.a))); const rm = el('button', '', '拿掉'); let armed = 0;
+        rm.onclick = () => { if (Date.now() - armed > 3000) { armed = Date.now(); rm.textContent = '再按一次'; return; } const k = g.dep.indexOf(x); g.dep.splice(k, 1); if (!save()) { g.dep.splice(k, 0, x); return; } draw(); goalSheet(); }; row.appendChild(rm); box.appendChild(row); });
+      const bt2 = el('div', 'bt'), del = el('button', 'bad', '不要這個目標了'), no = el('button', '', '關閉'); let armed = 0;
+      del.onclick = () => { if (Date.now() - armed > 3000) { armed = Date.now(); del.textContent = '再按一次就拿掉'; return; } const bak = S.goal; delete S.goal; if (!save()) { S.goal = bak; return; } closeSheet(); draw(); Kit.toast('目標拿掉了，記帳資料都還在'); };
+      no.onclick = closeSheet; bt2.appendChild(del); bt2.appendChild(no); box.appendChild(bt2);
+    }
+    box.appendChild(el('div', 'note', '每天沒花完的錢會自動算進「已存」；哪天超支，會從裡面扣掉。'));
+  });
+}
+$('goalBtn').onclick = goalSheet;
+
 function settings(first) {
   sheet(box => {
     box.appendChild(el('h2', '', first ? '先設定兩個數字' : '設定'));
@@ -248,6 +295,7 @@ function backup() {
       if (!o || o.v !== 1 || !Array.isArray(o.rates) || !o.rates.length || !Array.isArray(o.items) || !o.rates.every(r => /^\d{4}-\d\d-\d\d$/.test(r.from) && r.daily > 0) || !o.items.every(i => /^\d{4}-\d\d-\d\d$/.test(i.d) && i.a > 0)) { Kit.toast('這不是備份的內容'); return; }
       if (Date.now() - armed > 3000) { armed = Date.now(); im.textContent = '再按一次：現在的資料會被換掉'; return; }
       const bak = S; S = { v: 1, cut: Number(o.cut) >= 0 && Number(o.cut) <= 8 ? Number(o.cut) : 5, rates: o.rates.map(r => ({ from: r.from, daily: Math.round(r.daily) })).sort((a, b) => a.from < b.from ? -1 : 1), items: o.items.map(i => ({ id: String(i.id || Math.random().toString(36).slice(2)), d: i.d, a: Math.round(i.a), c: String(i.c || '其他').slice(0, 12), n: String(i.n || '').slice(0, 40), x: i.x ? 1 : 0, t: Number(i.t) || 0 })) };
+      if (o.goal && o.goal.a > 0) S.goal = { n: String(o.goal.n || '我的目標').slice(0, 20), a: Math.round(o.goal.a), dep: (Array.isArray(o.goal.dep) ? o.goal.dep : []).filter(x => x && x.a > 0).map(x => ({ id: String(x.id || Math.random().toString(36).slice(2)), a: Math.round(x.a), t: Number(x.t) || 0 })) };
       if (!save()) { S = bak; return; } closeSheet(); draw(); Kit.toast('還原好了，共 ' + S.items.length + ' 筆'); };
     no.onclick = closeSheet; [cp, dl, im, no].forEach(b => bt.appendChild(b)); box.appendChild(bt); box.appendChild(nt);
   });

@@ -29,6 +29,18 @@ const { chromium } = require('playwright');
   await p.clock.setFixedTime(T('2026-12-31T06:00:00')); await p.clock.runFor(31000); await p.waitForTimeout(100);
   ok('早上六點變成 12/31（四）', (await txt('dayLb')) === '12/31（四）', await txt('dayLb'));
   ok('昨天剩的 240 加進去 → 存下來 319', (await txt('poolV')) === '319' && (await txt('bigN')) === '600' && (await txt('maxV')) === '919', await txt('poolV') + ' ' + await txt('maxV'));
+  // 存錢目標
+  const gt = () => p.locator('#goalBtn').textContent();
+  ok('還沒設目標時是一顆「設一個存錢目標」', (await gt()).includes('設一個存錢目標'));
+  await p.click('#goalBtn'); await p.waitForTimeout(80); await p.fill('#gA', ''); await p.click('#box button.pri'); ok('目標金額沒填不會存', await p.locator('#sh.on').count() === 1);
+  await p.fill('#gN', '<i>測試目標</i>'); await p.fill('#gA', '40000'); await p.click('#box button.pri'); await p.waitForTimeout(100);
+  ok('設 40000 → 已存 319／40,000、還差 39,681', (await gt()).includes('已存 319／40,000') && (await gt()).includes('還差 39,681'), await gt());
+  ok('目標名字裡的角括號當成字', (await gt()).includes('<i>測試目標</i>') && await p.locator('#goalBtn i').count() === 1);
+  await p.click('#goalBtn'); await p.waitForTimeout(80); await p.fill('#gD', '10000'); await p.click('#gDB'); await p.waitForTimeout(100);
+  ok('另外存進去 10000 → 已存 10,319、還差 29,681', (await gt()).includes('已存 10,319／40,000') && (await gt()).includes('還差 29,681'), await gt());
+  ok('視窗裡有分開列：累積 319、另外存 10,000', (await p.textContent('#box')).includes('每天沒花完累積的：319') && (await p.textContent('#box')).includes('另外存進去的：10,000'));
+  await p.goBack(); await p.waitForTimeout(150); ok('返回鍵會關掉目標視窗', await p.locator('#sh.on').count() === 0 && p.url().includes('budget'));
+  ok('目標不影響今天還能花和存下來的', (await txt('bigN')) === '600' && (await txt('poolV')) === '319');
   // 超支
   await add(1000, '購物');
   ok('花 1000 → 今天超過了 400，紅字', (await txt('bigLb')) === '今天超過了' && (await txt('bigN')) === '400' && (await p.locator('#bigN.neg').count()) === 1);
@@ -58,15 +70,25 @@ const { chromium } = require('playwright');
   // 跨月：一直累積
   await p.clock.setFixedTime(T('2027-01-01T08:00:00')); await p.clock.runFor(31000); await p.waitForTimeout(100);
   ok('跨到 1/1：存下來 319+400=719，繼續累積', (await txt('dayLb')) === '1/1（五）' && (await txt('poolV')) === '719' && (await txt('bigN')) === '500', await txt('poolV'));
+  ok('跨到 1/1：目標已存跟著變 10,719', (await gt()).includes('已存 10,719／40,000'), await gt());
   // 備份還原
   await p.click('#setBtn'); await p.click('#box button:has-text("備份／還原")'); await p.waitForTimeout(80); const bk = await p.inputValue('#bkTa');
   await p.fill('#bkTa', '亂打的'); await p.click('#box button.bad'); ok('亂貼的東西不會被還原', (await p.inputValue('#bkTa')) === '亂打的' && await p.locator('#sh.on').count() === 1);
   await p.click('#box button:has-text("關閉")'); await add(300, '加油'); ok('多記一筆 300 → 剩 200', (await txt('bigN')) === '200');
   await p.click('#setBtn'); await p.click('#box button:has-text("備份／還原")'); await p.fill('#bkTa', bk); await p.click('#box button.bad'); await p.click('#box button.bad'); await p.waitForTimeout(120);
   ok('貼回備份、按兩次 → 回到備份時的樣子', (await txt('bigN')) === '500' && (await txt('poolV')) === '719');
+  ok('備份還原後目標還在', (await gt()).includes('已存 10,719／40,000'), await gt());
   // 開始日改晚：存下來的重算
   await p.click('#setBtn'); await p.fill('#sStart', '2026-12-31'); await p.click('#box button.pri'); await p.waitForTimeout(100);
   ok('開始日改成 12/31 → 只算那天剩的 400', (await txt('poolV')) === '400', await txt('poolV'));
+  ok('開始日改晚 → 目標已存變 10,400', (await gt()).includes('已存 10,400／40,000'), await gt());
+  await p.screenshot({ path: '/tmp/bd_goal.png' });
+  await p.click('#goalBtn'); await p.waitForTimeout(80); await p.screenshot({ path: '/tmp/bd_goal_sheet.png' });
+  await p.click('#box .dep button'); ok('拿掉另外存的：第一次只是問', (await gt()).includes('已存 10,400'));
+  await p.click('#box .dep button'); await p.waitForTimeout(100); ok('第二次才拿掉 → 已存 400', (await gt()).includes('已存 400／40,000'), await gt());
+  await p.fill('#gA', '300'); await p.click('#box button.pri'); await p.waitForTimeout(100); ok('目標改成 300 → 達成了，多出 100', (await gt()).includes('達成了，多出 100'), await gt());
+  await p.click('#goalBtn'); await p.waitForTimeout(80); await p.click('#box button.bad'); await p.click('#box button.bad'); await p.waitForTimeout(100);
+  ok('拿掉目標要按兩次，記帳資料不變', (await gt()).includes('設一個存錢目標') && (await txt('poolV')) === '400' && (await txt('bigN')) === '500');
   // 金額沒填
   await p.fill('#amt', ''); await p.click('#addBtn'); await p.waitForTimeout(60); ok('沒填金額不會記', (await txt('bigN')) === '500');
   await p.click('#tabT'); await p.screenshot({ path: '/tmp/bd_home.png' }); await p.click('#tabH'); await p.screenshot({ path: '/tmp/bd_hist.png' });
