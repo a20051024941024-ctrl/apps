@@ -33,12 +33,16 @@ const { chromium } = require('playwright');
   const gt = () => p.locator('#goalBtn').textContent();
   ok('還沒設目標時是一顆「設一個存錢目標」', (await gt()).includes('設一個存錢目標'));
   await p.click('#goalBtn'); await p.waitForTimeout(80); await p.fill('#gA', ''); await p.click('#box button.pri'); ok('目標金額沒填不會存', await p.locator('#sh.on').count() === 1);
-  await p.fill('#gN', '<i>測試目標</i>'); await p.fill('#gA', '40000'); await p.click('#box button.pri'); await p.waitForTimeout(100);
+  await p.fill('#gN', '先試一次'); await p.fill('#gA', '40000'); await p.fill('#gH', '5000'); await p.click('#box button.pri'); await p.waitForTimeout(100);
+  ok('設目標時填已經存到 5000 → 已存 5,319', (await gt()).includes('已存 5,319／40,000'), await gt());
+  await p.click('#goalBtn'); await p.waitForTimeout(80); ok('已經有目標時不再出現「已經存到的錢」那格', await p.locator('#gH').count() === 0);
+  await p.click('#box .dep button'); await p.click('#box .dep button'); await p.waitForTimeout(100); await p.fill('#gN', '<i>測試目標</i>'); await p.click('#box button.pri'); await p.waitForTimeout(100);
+
   ok('設 40000 → 已存 319／40,000、還差 39,681', (await gt()).includes('已存 319／40,000') && (await gt()).includes('還差 39,681'), await gt());
   ok('目標名字裡的角括號當成字', (await gt()).includes('<i>測試目標</i>') && await p.locator('#goalBtn i').count() === 1);
   await p.click('#goalBtn'); await p.waitForTimeout(80); await p.fill('#gD', '10000'); await p.click('#gDB'); await p.waitForTimeout(100);
   ok('另外存進去 10000 → 已存 10,319、還差 29,681', (await gt()).includes('已存 10,319／40,000') && (await gt()).includes('還差 29,681'), await gt());
-  ok('視窗裡有分開列：累積 319、另外存 10,000', (await p.textContent('#box')).includes('每天沒花完累積的：319') && (await p.textContent('#box')).includes('另外存進去的：10,000'));
+  ok('視窗裡有分開列：累積 319、自己加 10,000', (await p.textContent('#box')).includes('每天沒花完累積的：319') && (await p.textContent('#box')).includes('自己加進去的：10,000'));
   await p.goBack(); await p.waitForTimeout(150); ok('返回鍵會關掉目標視窗', await p.locator('#sh.on').count() === 0 && p.url().includes('budget'));
   ok('目標不影響今天還能花和存下來的', (await txt('bigN')) === '600' && (await txt('poolV')) === '319');
   // 超支

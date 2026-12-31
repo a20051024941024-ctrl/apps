@@ -105,7 +105,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-heig
 <script src="../kit/v1/kit.js"></script>
 <script>
 'use strict';
-const VER = '1798691337';
+const VER = '1798691555';
 const KEY = 'daybudget_v1';
 const CATS = ['早餐', '午餐', '晚餐', '宵夜', '飲料', '加油', '日用品', '社交', '購物', '遊戲', '其他'];
 const $ = id => document.getElementById(id);
@@ -235,17 +235,19 @@ function goalSheet() {
     const fm = el('div', 'fm');
     const nm = el('input'); nm.id = 'gN'; nm.maxLength = 20; nm.placeholder = '例如：存一筆錢'; nm.value = g ? g.n : '';
     const am = el('input'); am.id = 'gA'; am.type = 'number'; am.inputMode = 'numeric'; am.placeholder = '要存到多少'; am.value = g ? g.a : '';
-    fm.appendChild(field('目標的名字', nm)); fm.appendChild(field('目標金額', am)); box.appendChild(fm);
+    const hv = el('input'); hv.id = 'gH'; hv.type = 'number'; hv.inputMode = 'numeric'; hv.placeholder = '沒有就不用填';
+    fm.appendChild(field('目標的名字', nm)); fm.appendChild(field('目標金額', am)); if (!g) fm.appendChild(field('已經存到的錢（之後也可以再加）', hv)); box.appendChild(fm);
     const bt = el('div', 'bt'), ok = el('button', 'pri w', g ? '儲存' : '開始存');
     ok.onclick = () => { const a = Math.round(Number(am.value)), n = nm.value.trim() || '我的目標'; if (!(a > 0) || a > 99999999) { Kit.toast('目標金額不對'); return; }
-      const bak = S.goal; S.goal = { n, a, dep: g ? g.dep : [] }; if (!save()) { S.goal = bak; return; } closeSheet(); draw(); Kit.toast(g ? '存好了' : '目標設好了'); };
+      const h = g ? 0 : Math.round(Number(hv.value) || 0); if (h < 0 || h > 99999999) { Kit.toast('已經存到的錢不對'); return; }
+      const bak = S.goal; S.goal = { n, a, dep: g ? g.dep : h > 0 ? [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), a: h, t: Date.now() }] : [] }; if (!save()) { S.goal = bak; return; } closeSheet(); draw(); Kit.toast(g ? '存好了' : '目標設好了'); };
     bt.appendChild(ok); box.appendChild(bt);
     if (g) {
       const pl = bizDay() < startDay() ? 0 : poolBefore(bizDay());
-      box.appendChild(el('div', 'note', '每天沒花完累積的：' + money(pl) + '\n另外存進去的：' + money(depSum()) + '\n合計已存：' + money(goalSaved())));
-      const h = el('div', 'sec'); h.appendChild(el('span', '', '另外存進去（例如領薪水後撥一筆）')); box.appendChild(h);
-      const r = el('div'); r.style.cssText = 'display:flex;gap:8px'; const da = el('input'); da.id = 'gD'; da.type = 'number'; da.inputMode = 'numeric'; da.placeholder = '金額'; const db = el('button', '', '存進去'); db.id = 'gDB'; db.style.flex = 'none';
-      db.onclick = () => { const a = Math.round(Number(da.value)); if (!(a > 0) || a > 99999999) { Kit.toast('先輸入金額'); return; } g.dep.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), a, t: Date.now() }); if (!save()) { g.dep.pop(); return; } draw(); goalSheet(); Kit.toast('存進去了'); };
+      box.appendChild(el('div', 'note', '每天沒花完累積的：' + money(pl) + '\n自己加進去的：' + money(depSum()) + '\n合計已存：' + money(goalSaved())));
+      const h = el('div', 'sec'); h.appendChild(el('span', '', '把存到的錢加進去（例如領薪水後撥一筆）')); box.appendChild(h);
+      const r = el('div'); r.style.cssText = 'display:flex;gap:8px'; const da = el('input'); da.id = 'gD'; da.type = 'number'; da.inputMode = 'numeric'; da.placeholder = '金額'; const db = el('button', '', '加進去'); db.id = 'gDB'; db.style.flex = 'none';
+      db.onclick = () => { const a = Math.round(Number(da.value)); if (!(a > 0) || a > 99999999) { Kit.toast('先輸入金額'); return; } g.dep.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), a, t: Date.now() }); if (!save()) { g.dep.pop(); return; } draw(); goalSheet(); Kit.toast('加進去了'); };
       r.appendChild(da); r.appendChild(db); box.appendChild(r);
       g.dep.slice().sort((a, b) => b.t - a.t).forEach(x => { const row = el('div', 'dep'), d = new Date(x.t); row.appendChild(el('span', '', (d.getMonth() + 1) + '/' + d.getDate() + '　' + money(x.a))); const rm = el('button', '', '拿掉'); let armed = 0;
         rm.onclick = () => { if (Date.now() - armed > 3000) { armed = Date.now(); rm.textContent = '再按一次'; return; } const k = g.dep.indexOf(x); g.dep.splice(k, 1); if (!save()) { g.dep.splice(k, 0, x); return; } draw(); goalSheet(); }; row.appendChild(rm); box.appendChild(row); });
