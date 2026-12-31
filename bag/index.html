@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>環保袋設計</title>
+<meta name="theme-color" content="#2f5d3a">
+<meta name="description" content="放自己的圖，自己設計環保袋。選顏色、加字、翻面看，設計好直接下載印刷檔。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="環保袋設計">
+<meta property="og:description" content="放自己的圖，自己設計環保袋。設計好直接下載印刷檔。">
+<meta property="og:url" content="https://a20051024941024-ctrl.github.io/apps/bag/">
+<meta property="og:image" content="https://a20051024941024-ctrl.github.io/apps/bag/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="環保袋設計">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&family=Noto+Serif+TC:wght@900&family=LXGW+WenKai+TC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4efe4;--ink:#2b2520;--muted:#7a6f62;--card:#fffdf8;--line:#e3dac9;--acc:#2f5d3a;--acc2:#c8a24a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;overscroll-behavior:none}
+#app{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
+header h1{font-size:20px;margin:0;font-weight:900;letter-spacing:1px}
+header .sp{flex:1}
+.btn{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+.btn.sm{padding:6px 10px;font-size:14px}
+.btn:active{transform:scale(.97)}
+/* 舞台 */
+.stage{position:relative;height:min(62vh,470px);perspective:1400px;touch-action:none;user-select:none}
+.card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+.card.spin{transition:none}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+.face.back{transform:rotateY(180deg)}
+.face canvas{height:100%;max-width:100%;object-fit:contain}
+.sidebar{display:flex;justify-content:center;gap:8px;padding:2px 16px 8px}
+.seg{display:flex;background:#e9e1d1;border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;font:inherit;font-weight:700;padding:7px 14px;border-radius:10px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+.hint{text-align:center;color:var(--muted);font-size:12px;margin:-2px 0 6px}
+/* 下方面板 */
+.tabs{display:flex;gap:4px;padding:0 12px;position:sticky;top:0;background:var(--bg);z-index:2}
+.tabs button{flex:1;border:0;background:transparent;font:inherit;font-weight:800;font-size:14px;padding:10px 0;white-space:nowrap;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--acc);border-color:var(--acc)}
+.panel{background:var(--card);border-top:1px solid var(--line);padding:14px 16px 30px;flex:1}
+label.f{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
+label.f:first-child{margin-top:0}
+input[type=text],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{resize:none;height:64px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pick{border:2px solid var(--line);border-radius:14px;background:#fff;padding:6px;text-align:center;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
+.pick img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.pick.on{border-color:var(--acc);color:var(--acc);background:#eef5ee}
+.pick .ic{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:30px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw button.on{box-shadow:0 0 0 3px var(--acc)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;font-size:14px;color:var(--muted)}
+.chips button.on{border-color:var(--acc);color:var(--acc);background:#eef5ee}
+.small{font-size:12px;color:var(--muted)}
+.how{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff}
+.how h3{margin:0 0 4px;font-size:16px}.how .tag{display:inline-block;font-size:12px;font-weight:800;background:#eef5ee;color:var(--acc);border-radius:999px;padding:2px 8px;margin-left:4px}
+.how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0;line-height:1.5}.how .m{font-size:13px;color:var(--muted);margin:4px 0}
+.warn{background:#fff6dd;border:2px solid #ecd28a;border-radius:12px;padding:10px;font-size:13px;margin-top:10px;line-height:1.5}
+.saved{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.saved .it{position:relative;border:2px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.saved .it img{width:100%;display:block}
+.saved .it .x{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:#0008;color:#fff;font-size:13px}
+.saved .it .n{font-size:12px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2b2520e6;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:88vw;text-align:center}
+#turn{display:none}
+@media (orientation:landscape) and (max-height:500px){#turn{display:flex;position:fixed;inset:0;background:var(--bg);z-index:20;align-items:center;justify-content:center;font-weight:900;font-size:20px}}
+</style>
+</head>
+<body>
+<div id="turn"><div style="text-align:center;padding:20px">📱 這個 App 用直的<br><button class="btn" id="lockBtn" style="margin-top:14px;font-size:18px">點我自動轉直的</button><div class="small" style="margin-top:10px">iPhone 不能自動轉，請關掉「螢幕方向鎖定」再把手機轉直</div></div></div>
+<div id="app">
+  <header><h1>👜 環保袋設計</h1><div class="sp"></div><button class="btn sm ghost" id="newBtn">重新開始</button></header>
+  <div class="stage" id="stage"><div class="card" id="card"><div class="face front"><canvas id="cF" width="600" height="760"></canvas></div><div class="face back"><canvas id="cB" width="600" height="760"></canvas></div></div></div>
+  <div class="hint" id="hint">在袋子上拖圖案或字可以移動；左右滑空白處可以轉袋子</div>
+  <div class="sidebar"><div class="seg" id="sideSeg"><button data-side="front" class="on">正面</button><button data-side="back">背面</button></div><button class="btn sm ghost" id="spinBtn">🔄 轉一圈</button></div>
+  <div class="tabs" id="tabs"><button data-t="art" class="on">🖼️ 圖案</button><button data-t="text">🔤 文字</button><button data-t="bag">👜 袋子</button><button data-t="make">🏭 製作</button><button data-t="save">💾 存檔</button></div>
+  <div class="panel" id="panel"></div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, ms); }
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+
+/* ---------- 素材 ---------- */
+const ARTS = [
+  { id: 'guanyu', n: '關羽' }, { id: 'guanyu2', n: '關羽・出刀' }, { id: 'machao', n: '馬超' },
+  { id: 'yuejin', n: '樂進' }, { id: 'yangyouji', n: '養由基' }, { id: 'none', n: '不要圖' }
+];
+const IMG = {};
+ARTS.forEach(a => { if (a.id === 'none') return; const i = new Image(); i.onload = draw; i.src = 'img/' + a.id + '.png'; IMG[a.id] = i; });
+const COLORS = [
+  { id: 'natural', n: '米白帆布', c: '#eee4cf' }, { id: 'black', n: '黑', c: '#2b2b2d' }, { id: 'olive', n: '軍綠', c: '#5d6b47' },
+  { id: 'navy', n: '海軍藍', c: '#2d3f5e' }, { id: 'brick', n: '磚紅', c: '#9a3d2f' }, { id: 'pink', n: '粉紅', c: '#f1bccb' }, { id: 'mustard', n: '芥末黃', c: '#d9a93d' }
+];
+const SIZES = { S: { n: '小（30×35）', w: 380, h: 410 }, M: { n: '中（35×40）', w: 440, h: 500 }, L: { n: '大（40×45）', w: 490, h: 560 } };
+const HANDLES = { short: { n: '短提把（手提）', h: 120 }, long: { n: '長提把（肩背）', h: 220 } };
+const FONTS = { sans: { n: '粗黑體', f: "900 {s}px 'Noto Sans TC'" }, serif: { n: '粗明體', f: "900 {s}px 'Noto Serif TC'" }, kai: { n: '手寫楷', f: "700 {s}px 'LXGW WenKai TC'" } };
+const INKS = ['#1d1b19', '#ffffff', '#b8322a', '#2f5d3a', '#c8a24a', '#22406e'];
+const PRESETS = ['義氣・隨身帶', '忠義千秋', '過五關 帶回家', '今天也很關公', '裝得下 千軍萬馬'];
+
+const DEF = () => ({
+  name: '我的環保袋', color: 'natural', size: 'M', handle: 'long',
+  front: { art: 'guanyu', up: null, aS: 1, aX: .5, aY: .44, text: '義氣・隨身帶', font: 'sans', ink: '#1d1b19', tS: 1, tX: .5, tY: .86, vert: false, frame: true },
+  back: { art: 'none', up: null, aS: .8, aX: .5, aY: .45, text: '忠義千秋', font: 'kai', ink: '#b8322a', tS: 1.3, tX: .5, tY: .5, vert: true, frame: false }
+});
+let S = LS.get('bag.cur', null) || DEF();
+let side = 'front', tab = 'art', rot = 0;
+const UPIMG = { front: null, back: null };
+function loadUp(sd) { const u = S[sd].up; if (!u) { UPIMG[sd] = null; return; } const i = new Image(); i.onload = () => { UPIMG[sd] = i; draw(); if (typeof renderPanel === 'function' && tab === 'art' && sd === side) renderPanel(); }; i.src = u; }
+loadUp('front'); loadUp('back');
+
+/* 分享連結：把設計放在網址 # 後面（自己上傳的圖太大，不放進連結） */
+(function fromHash() {
+  const h = location.hash.slice(1); if (!h.startsWith('d=')) return;
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(h.slice(2))))); S = Object.assign(DEF(), o); ['front', 'back'].forEach(k => { S[k] = Object.assign(DEF()[k], o[k] || {}); S[k].up = null; }); history.replaceState(null, '', location.pathname); try { localStorage.setItem('bag.cur', JSON.stringify(S)); } catch (e) { } setTimeout(() => toast('打開了朋友分享的設計'), 400); } catch (e) { }
+})();
+const keep = () => { if (!LS.set('bag.cur', S)) { const c = JSON.parse(JSON.stringify(S)); c.front.up = c.back.up = null; LS.set('bag.cur', c); } };
+
+/* ---------- 布料紋理 ---------- */
+const texCache = {};
+function fabric(col) {
+  if (texCache[col]) return texCache[col];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = col; g.fillRect(0, 0, 128, 128);
+  const dark = lum(col) < .35;
+  for (let y = 0; y < 128; y += 2) { g.fillStyle = dark ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.035)'; g.fillRect(0, y, 128, 1); }
+  for (let x = 0; x < 128; x += 2) { g.fillStyle = dark ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.025)'; g.fillRect(x, 0, 1, 128); }
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * .06})`; g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1); }
+  return texCache[col] = c;
+}
+function lum(h) { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
+function shade(h, k) { const n = parseInt(h.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+
+/* ---------- 畫袋子 ---------- */
+function geom() { const z = SIZES[S.size], hd = HANDLES[S.handle]; const W = 600, H = 760; const bw = z.w, bh = z.h; const x0 = (W - bw) / 2, y0 = H - 30 - bh; return { x0, y0, bw, bh, hh: Math.min(hd.h, y0 - 20) }; }
+function printBox(g) { const p = 34; return { x: g.x0 + p, y: g.y0 + 46, w: g.bw - p * 2, h: g.bh - 46 - p }; }
+const HIT = { front: {}, back: {} };
+
+function drawSide(cv, sd) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, d = S[sd], g = geom(), col = COLORS.find(c => c.id === S.color).c;
+  ctx.clearRect(0, 0, W, H);
+  // 影子
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.13)'; ctx.beginPath(); ctx.ellipse(W / 2, H - 22, g.bw / 2 + 10, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  // 提把（後面那條先畫）
+  const hx = g.bw * .2, hw = 26;
+  const handle = (front) => {
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = shade(col, front ? .86 : .7); ctx.lineWidth = hw;
+    ctx.beginPath(); const L = W / 2 - hx, R = W / 2 + hx, top = g.y0 - g.hh;
+    ctx.moveTo(L, g.y0 + 30); ctx.bezierCurveTo(L - 10, top + 20, R + 10, top + 20, R, g.y0 + 30); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.restore();
+  };
+  handle(false);
+  // 袋身
+  ctx.save();
+  const body = new Path2D(); const r = 10, { x0, y0, bw, bh } = g;
+  body.moveTo(x0 + 4, y0); body.lineTo(x0 + bw - 4, y0); body.lineTo(x0 + bw, y0 + bh - r); body.quadraticCurveTo(x0 + bw, y0 + bh, x0 + bw - r, y0 + bh); body.lineTo(x0 + r, y0 + bh); body.quadraticCurveTo(x0, y0 + bh, x0, y0 + bh - r); body.closePath();
+  ctx.fillStyle = ctx.createPattern(fabric(col), 'repeat'); ctx.fill(body);
+  ctx.clip(body);
+  // 布的明暗
+  const gr = ctx.createLinearGradient(x0, 0, x0 + bw, 0); gr.addColorStop(0, 'rgba(0,0,0,.14)'); gr.addColorStop(.18, 'rgba(0,0,0,0)'); gr.addColorStop(.75, 'rgba(255,255,255,.05)'); gr.addColorStop(1, 'rgba(0,0,0,.16)');
+  ctx.fillStyle = gr; ctx.fillRect(x0, y0, bw, bh);
+  // 上緣反摺
+  ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(x0, y0, bw, 34);
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y0 + 28); ctx.lineTo(x0 + bw, y0 + 28); ctx.stroke(); ctx.setLineDash([]);
+  // 印刷
+  const pb = printBox(g); drawPrint(ctx, d, pb, sd, col);
+  // 皺摺
+  ctx.globalAlpha = .06; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  [[.15, .1, .2, .5], [.88, .2, .82, .6]].forEach(([a, b, c2, e]) => { ctx.beginPath(); ctx.moveTo(x0 + bw * a, y0 + bh * b); ctx.quadraticCurveTo(x0 + bw * (a + c2) / 2 + 12, y0 + bh * (b + e) / 2, x0 + bw * c2, y0 + bh * e); ctx.stroke(); });
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2; ctx.stroke(body); ctx.restore();
+  // 提把縫線
+  handle(true);
+  ctx.save(); ctx.fillStyle = shade(col, .8); [W / 2 - hx, W / 2 + hx].forEach(x => { ctx.fillRect(x - hw / 2 - 2, y0 + 4, hw + 4, 36); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.setLineDash([3, 3]); ctx.strokeRect(x - hw / 2 + 2, y0 + 8, hw - 4, 28); ctx.beginPath(); ctx.moveTo(x - hw / 2 + 2, y0 + 8); ctx.lineTo(x + hw / 2 - 2, y0 + 36); ctx.moveTo(x + hw / 2 - 2, y0 + 8); ctx.lineTo(x - hw / 2 + 2, y0 + 36); ctx.stroke(); }); ctx.restore();
+  // 選取框
+  if (sel && sel.sd === sd) { const b = HIT[sd][sel.k]; if (b) { ctx.save(); ctx.strokeStyle = '#2f8cff'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); ctx.restore(); } }
+}
+
+function drawPrint(ctx, d, pb, sd, col) {
+  HIT[sd] = {};
+  const src = d.art === 'up' ? UPIMG[sd] : (d.art !== 'none' ? IMG[d.art] : null);
+  if (d.frame) { ctx.save(); ctx.strokeStyle = d.ink; ctx.globalAlpha = .85; ctx.lineWidth = 5; ctx.strokeRect(pb.x + 6, pb.y + 6, pb.w - 12, pb.h - 12); ctx.lineWidth = 1.5; ctx.strokeRect(pb.x + 16, pb.y + 16, pb.w - 32, pb.h - 32); ctx.restore(); }
+  if (src && src.complete && src.naturalWidth) {
+    const base = Math.min(pb.w, pb.h) * .78 * d.aS, k = base / Math.max(src.naturalWidth, src.naturalHeight);
+    const w = src.naturalWidth * k, h = src.naturalHeight * k, x = pb.x + pb.w * d.aX - w / 2, y = pb.y + pb.h * d.aY - h / 2;
+    ctx.save(); ctx.imageSmoothingQuality = 'high';
+    // 印在布上：稍微吃進布紋
+    ctx.globalAlpha = .96; ctx.drawImage(src, x, y, w, h);
+    ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = lum(col) > .5 ? .18 : 0; ctx.fillStyle = ctx.createPattern(fabric(col), 'repeat'); ctx.fillRect(x, y, w, h);
+    ctx.restore(); HIT[sd].art = { x, y, w, h };
+  }
+  const t = (d.text || '').trim();
+  if (t) {
+    const size = Math.round(40 * d.tS); const font = FONTS[d.font].f.replace('{s}', size);
+    ctx.save(); ctx.font = font; ctx.fillStyle = d.ink; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    const cx = pb.x + pb.w * d.tX, cy = pb.y + pb.h * d.tY; let bw, bh;
+    if (d.vert) {
+      const cols = t.split('\n'), lh = size * 1.08, cw = size * 1.25, maxLen = Math.max(...cols.map(c => [...c].length));
+      bw = cw * cols.length; bh = lh * maxLen;
+      cols.forEach((c, ci) => { const x = cx + bw / 2 - cw * (ci + .5); [...c].forEach((ch, i) => { const y = cy - bh / 2 + lh * (i + .5); if ('・ー—-'.includes(ch)) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2); ctx.fillText(ch, 0, 0); ctx.restore(); } else ctx.fillText(ch, x, y); }); });
+    } else {
+      const lines = t.split('\n'), lh = size * 1.25; bw = Math.max(...lines.map(l => ctx.measureText(l).width)); bh = lh * lines.length;
+      lines.forEach((l, i) => ctx.fillText(l, cx, cy - bh / 2 + lh * (i + .5)));
+    }
+    ctx.restore(); HIT[sd].text = { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
+  }
+}
+
+let raf = 0;
+function draw() { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { drawSide($('#cF'), 'front'); drawSide($('#cB'), 'back'); }); }
+document.fonts && document.fonts.ready.then(draw);
+['Noto Sans TC', 'Noto Serif TC', 'LXGW WenKai TC'].forEach(f => document.fonts && document.fonts.load(`900 40px '${f}'`, '義氣關公袋').then(draw).catch(() => { }));
+
+/* ---------- 轉袋子 ---------- */
+const card = $('#card');
+function setRot(r, anim = true) { rot = r; card.classList.toggle('spin', !anim); card.style.transform = `rotateY(${rot}deg)`; }
+function facing() { const a = ((rot % 360) + 360) % 360; return a > 90 && a < 270 ? 'back' : 'front'; }
+function setSide(sd, turn = true) {
+  side = sd; document.querySelectorAll('#sideSeg button').forEach(b => b.classList.toggle('on', b.dataset.side === sd));
+  if (turn && facing() !== sd) { const base = Math.round(rot / 360) * 360; setRot(base + (sd === 'back' ? 180 : 0)); }
+  sel = null; renderPanel(); draw();
+}
+$('#sideSeg').onclick = e => { const b = e.target.closest('button'); if (b) setSide(b.dataset.side); };
+$('#spinBtn').onclick = () => { setRot(rot + 360); };
+
+/* 拖曳：在圖或字上 → 移動；在空白處左右滑 → 轉袋子 */
+let sel = null, drag = null;
+const stage = $('#stage');
+function toCanvas(e, cv) { const r = cv.getBoundingClientRect(); const s = cv.width / r.width; return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s }; }
+stage.addEventListener('pointerdown', e => {
+  const sd = facing(), cv = sd === 'front' ? $('#cF') : $('#cB');
+  const p = toCanvas(e, cv); let hit = null;
+  for (const k of ['text', 'art']) { const b = HIT[sd][k]; if (b && p.x > b.x - 14 && p.x < b.x + b.w + 14 && p.y > b.y - 14 && p.y < b.y + b.h + 14) { hit = k; break; } }
+  if (sd !== side) setSide(sd, false);
+  stage.setPointerCapture(e.pointerId);
+  if (hit) { sel = { sd, k: hit }; const d = S[sd], pb = printBox(geom()); drag = { mode: 'move', sd, k: hit, p0: p, x0: hit === 'art' ? d.aX : d.tX, y0: hit === 'art' ? d.aY : d.tY, pb }; if (tab !== (hit === 'art' ? 'art' : 'text')) setTab(hit === 'art' ? 'art' : 'text'); draw(); }
+  else { sel = null; draw(); drag = { mode: 'rot', x: e.clientX, r0: rot, moved: false }; }
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (drag.mode === 'rot') { const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; setRot(drag.r0 + dx * .6, false); return; }
+  const cv = drag.sd === 'front' ? $('#cF') : $('#cB'); const p = toCanvas(e, cv);
+  const d = S[drag.sd], nx = Math.max(0, Math.min(1, drag.x0 + (p.x - drag.p0.x) / drag.pb.w)), ny = Math.max(0, Math.min(1, drag.y0 + (p.y - drag.p0.y) / drag.pb.h));
+  if (drag.k === 'art') { d.aX = nx; d.aY = ny; } else { d.tX = nx; d.tY = ny; } draw();
+});
+const endDrag = () => { if (!drag) return; if (drag.mode === 'rot') { const sd = facing(); setRot(Math.round(rot / 180) * 180); if (sd !== side) setSide(sd, false); } else keep(); drag = null; };
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+
+/* ---------- 面板 ---------- */
+function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderPanel(); }
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); };
+const sideName = () => side === 'front' ? '正面' : '背面';
+const slider = (id, label, v, min, max, step) => `<label class="f">${label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}">`;
+
+function renderPanel() {
+  const P = $('#panel'), d = S[side];
+  if (tab === 'art') {
+    P.innerHTML = `<label class="f">${sideName()}的圖案</label><div class="grid">${ARTS.map(a => `<div class="pick ${d.art === a.id ? 'on' : ''}" data-art="${a.id}">${a.id === 'none' ? '<div class="ic">🚫</div>' : `<img src="img/${a.id}.png" alt="">`}${a.n}</div>`).join('')}<div class="pick ${d.art === 'up' ? 'on' : ''}" data-art="up">${UPIMG[side] ? `<img src="${UPIMG[side].src}" alt="">` : '<div class="ic">📷</div>'}${UPIMG[side] ? '我的圖（換一張）' : '用自己的圖'}</div></div>
+      ${d.art !== 'none' ? slider('aS', '圖案大小', d.aS, .3, 1.4, .01) + `<div class="row" style="margin-top:10px"><button class="btn sm ghost" id="aC">置中</button><button class="btn sm ghost" id="aR">換到${side === 'front' ? '背面' : '正面'}也放</button></div>` : ''}
+      <label class="f" style="margin-top:14px"><input type="checkbox" id="frame" ${d.frame ? 'checked' : ''} style="width:auto;vertical-align:-2px"> 加一圈印章框</label>
+      <p class="small">直接在袋子上拖圖案，可以移到想要的位置。</p>`;
+    P.querySelectorAll('[data-art]').forEach(el => el.onclick = () => { const a = el.dataset.art; if (a === 'up') return $('#file').click(); d.art = a; keep(); renderPanel(); draw(); });
+    const s = $('#aS'); if (s) s.oninput = () => { d.aS = +s.value; draw(); }, s.onchange = keep;
+    const c = $('#aC'); if (c) c.onclick = () => { d.aX = .5; d.aY = .45; keep(); draw(); };
+    const r = $('#aR'); if (r) r.onclick = () => { const o = S[side === 'front' ? 'back' : 'front']; Object.assign(o, { art: d.art, aS: d.aS, aX: d.aX, aY: d.aY }); if (d.art === 'up') { o.up = d.up; loadUp(side === 'front' ? 'back' : 'front'); } keep(); draw(); toast('另一面也放了'); };
+    $('#frame').onchange = e => { d.frame = e.target.checked; keep(); draw(); };
+  } else if (tab === 'text') {
+    P.innerHTML = `<label class="f">${sideName()}的字（可以換行）</label><textarea id="tx" maxlength="40" placeholder="例如：義氣・隨身帶">${esc(d.text)}</textarea>
+      <div class="chips" style="margin-top:8px">${PRESETS.map(p => `<button data-pre="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+      <label class="f">字體</label><div class="chips">${Object.entries(FONTS).map(([k, f]) => `<button data-font="${k}" class="${d.font === k ? 'on' : ''}" style="font:${f.f.replace('{s}', 16)}">${f.n}</button>`).join('')}<button id="vert" class="${d.vert ? 'on' : ''}">${d.vert ? '直排 ✓' : '直排'}</button></div>
+      <label class="f">字的顏色</label><div class="sw">${INKS.map(c => `<button data-ink="${c}" class="${d.ink === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
+      ${slider('tS', '字的大小', d.tS, .5, 2.4, .01)}
+      <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="tTop">放上面</button><button class="btn sm ghost" id="tMid">放中間</button><button class="btn sm ghost" id="tBot">放下面</button></div>
+      <p class="small">也可以直接在袋子上拖字。</p>`;
+    const tx = $('#tx'); tx.oninput = () => { d.text = tx.value; draw(); }; tx.onchange = keep;
+    P.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { d.text = b.dataset.pre; keep(); renderPanel(); draw(); });
+    P.querySelectorAll('[data-font]').forEach(b => b.onclick = () => { d.font = b.dataset.font; keep(); renderPanel(); draw(); });
+    $('#vert').onclick = () => { d.vert = !d.vert; keep(); renderPanel(); draw(); };
+    P.querySelectorAll('[data-ink]').forEach(b => b.onclick = () => { d.ink = b.dataset.ink; keep(); renderPanel(); draw(); });
+    const s = $('#tS'); s.oninput = () => { d.tS = +s.value; draw(); }; s.onchange = keep;
+    [['tTop', .1], ['tMid', .5], ['tBot', .88]].forEach(([id, y]) => $('#' + id).onclick = () => { d.tX = .5; d.tY = y; keep(); draw(); });
+  } else if (tab === 'bag') {
+    P.innerHTML = `<label class="f">袋子顏色：${COLORS.find(c => c.id === S.color).n}</label><div class="sw">${COLORS.map(c => `<button data-col="${c.id}" class="${S.color === c.id ? 'on' : ''}" style="background:${c.c}" title="${c.n}"></button>`).join('')}</div>
+      <label class="f">大小（公分）</label><div class="chips">${Object.entries(SIZES).map(([k, z]) => `<button data-size="${k}" class="${S.size === k ? 'on' : ''}">${z.n}</button>`).join('')}</div>
+      <label class="f">提把</label><div class="chips">${Object.entries(HANDLES).map(([k, z]) => `<button data-hd="${k}" class="${S.handle === k ? 'on' : ''}">${z.n}</button>`).join('')}</div>
+      <p class="small">深色袋子建議把字改成白色或金色，印出來比較清楚。</p>`;
+    P.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { S.color = b.dataset.col; const dark = lum(COLORS.find(c => c.id === S.color).c) < .4; ['front', 'back'].forEach(k => { if (dark && S[k].ink === '#1d1b19') S[k].ink = '#ffffff'; if (!dark && S[k].ink === '#ffffff') S[k].ink = '#1d1b19'; }); keep(); renderPanel(); draw(); });
+    P.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { S.size = b.dataset.size; keep(); renderPanel(); draw(); });
+    P.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { S.handle = b.dataset.hd; keep(); renderPanel(); draw(); });
+  } else if (tab === 'make') {
+    const cm = printCm();
+    P.innerHTML = `<label class="f">🖨️ 印刷用檔案</label>
+      <p class="small" style="margin:0 0 8px">每一面一張圖：透明背景、只有圖案和字（沒有袋子）、照實際大小（印刷區 ${cm.w}×${cm.h} 公分，300 dpi）。</p>
+      <div class="row"><button class="btn" id="pf">⬇️ 下載印刷檔</button><button class="btn ghost" id="pm">⬇️ 鏡像版</button></div>
+      <p class="small">「鏡像版」是左右相反的，只有用「淺色熱轉印紙」自己燙的時候才要用。</p>
+      <div class="how"><h3>① 燙畫（DTF）<span class="tag">推薦・少量</span></h3>
+        <p class="m">機器：DTF 印表機（印刷店有，不用自己買）＋ 燙畫機（平板熱壓機）</p>
+        <ol><li>按上面「下載印刷檔」，拿到正面、背面兩張 PNG。</li><li>把檔案傳給 DTF 代印店，他們印在膜上、撒好熱熔膠粉寄回來。</li><li>袋子先用燙畫機壓 5 秒，把皺摺和水氣壓掉。</li><li>膜放好位置，燙畫機大約 150～160°C 壓 10～15 秒。</li><li>等涼了把膜撕掉，再蓋一張烘焙紙壓 5 秒，比較耐洗。</li></ol>
+        <p class="m">適合：棉帆布、彩色武將圖、做 1～50 個。溫度和秒數照代印店給的說明為準。</p></div>
+      <div class="how"><h3>② 自己在家做<span class="tag">最便宜</span></h3>
+        <p class="m">機器：一般噴墨印表機 ＋ 熱轉印紙 ＋ 熨斗或燙畫機</p>
+        <ol><li>米白袋子用「淺色轉印紙」：下載「鏡像版」印出來。</li><li>深色袋子用「深色轉印紙」：下載一般版就好，不用鏡像。</li><li>沿著圖剪下來，照轉印紙包裝上的溫度和時間燙。</li></ol>
+        <p class="m">適合：先做一兩個樣品給大家看。缺點是洗幾次會比較快退色。</p></div>
+      <div class="how"><h3>③ 網版印刷（絹印）<span class="tag">大量</span></h3>
+        <p class="m">機器：網版、刮刀、烘乾機（交給網印廠做）</p>
+        <ol><li>一種顏色要做一張網版，所以適合「字」或「單色圖」。</li><li>把印刷檔給網印廠，請他們分色、出網版。</li><li>做 100 個以上單價最便宜。</li></ol>
+        <p class="m">彩色的武將圖用絹印顏色太多，建議用 ①。</p></div>
+      <div class="warn">⚠️ 現在的武將圖是遊戲裡用的小圖（大約 300 像素），印到 20 公分以上會有點糊。正式做之前要換成高解析的版本，字的部分不會糊。</div>`;
+    $('#pf').onclick = () => printFiles(false); $('#pm').onclick = () => printFiles(true);
+  } else {
+    const L = LS.get('bag.saved', []);
+    P.innerHTML = `<label class="f">設計名稱</label><input type="text" id="nm" maxlength="20" value="${esc(S.name)}">
+      <div class="row" style="margin-top:12px"><button class="btn" id="sv">💾 存起來</button><button class="btn" id="dl">🖼️ 存成圖片</button></div>
+      <button class="btn ghost" id="sh" style="width:100%;margin-top:8px">🔗 傳連結給朋友看</button>
+      <p class="small">連結裡不包含「自己上傳的圖」，朋友打開會看到武將圖和字。要給他看完整的，請用「存成圖片」再傳。</p>
+      <label class="f">我存過的設計（${L.length}）</label>${L.length ? `<div class="saved">${L.map((x, i) => `<div class="it" data-open="${i}"><img src="${x.thumb}" alt=""><div class="n">${esc(x.d.name)}</div><button class="x" data-del="${i}">✕</button></div>`).join('')}</div>` : '<p class="small">還沒有。按「存起來」就會出現在這裡。</p>'}`;
+    $('#nm').oninput = e => { S.name = e.target.value.trim() || '我的環保袋'; keep(); };
+    $('#sv').onclick = () => { const L2 = LS.get('bag.saved', []); const rec = { d: JSON.parse(JSON.stringify(S)), thumb: thumbURL(), t: Date.now() }; L2.unshift(rec); if (!LS.set('bag.saved', L2.slice(0, 18))) { rec.d.front.up = rec.d.back.up = null; LS.set('bag.saved', L2.slice(0, 18)); toast('手機空間不夠，自己上傳的圖沒有一起存'); } else toast('存好了 ✅'); renderPanel(); };
+    $('#dl').onclick = exportPNG;
+    $('#sh').onclick = share;
+    P.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { if (e.target.dataset.del != null) return; const x = L[+el.dataset.open]; S = Object.assign(DEF(), JSON.parse(JSON.stringify(x.d))); loadUp('front'); loadUp('back'); keep(); setSide('front'); toast('打開「' + S.name + '」'); });
+    P.querySelectorAll('[data-del]').forEach(b => b.onclick = e => { e.stopPropagation(); if (!confirm('刪掉這個設計？')) return; L.splice(+b.dataset.del, 1); LS.set('bag.saved', L); renderPanel(); });
+  }
+}
+
+/* 自己上傳圖：縮到 900px 以內，存在手機裡 */
+$('#file').onchange = () => {
+  const f = $('#file').files[0]; $('#file').value = ''; if (!f) return;
+  const r = new FileReader(); r.onload = () => { const i = new Image(); i.onload = () => { const k = Math.min(1, 900 / Math.max(i.width, i.height)); const c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); S[side].up = c.toDataURL(f.type === 'image/png' ? 'image/png' : 'image/jpeg', .9); S[side].art = 'up'; loadUp(side); keep(); renderPanel(); }; i.onerror = () => toast('這張圖打不開，換一張試試'); i.src = r.result; }; r.readAsDataURL(f);
+};
+
+/* ---------- 輸出 ---------- */
+function sheetCanvas(scale = 1) {
+  const keepSel = sel; sel = null;
+  const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = 600; a.height = b.height = 760; drawSide(a, 'front'); drawSide(b, 'back'); sel = keepSel;
+  const c = document.createElement('canvas'); c.width = 1280 * scale; c.height = 960 * scale; const g = c.getContext('2d'); g.scale(scale, scale);
+  g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 1280, 960);
+  g.drawImage(a, 30, 120, 600, 760); g.drawImage(b, 650, 120, 600, 760);
+  g.fillStyle = '#2b2520'; g.font = "900 46px 'Noto Sans TC'"; g.textAlign = 'center'; g.fillText(S.name, 640, 72);
+  g.font = "500 26px 'Noto Sans TC'"; g.fillStyle = '#7a6f62'; g.fillText('正面', 330, 920); g.fillText('背面', 950, 920);
+  g.fillText(`${COLORS.find(x => x.id === S.color).n}・${SIZES[S.size].n.replace(/[（）]/g, ' ').trim()} 公分・${HANDLES[S.handle].n.replace(/（.*）/, '')}`, 640, 108);
+  return c;
+}
+function printCm() { const g = geom(), pb = printBox(g), z = SIZES[S.size].n.match(/(\d+)×(\d+)/); const cmPerPx = (+z[1]) / g.bw; return { w: Math.round(pb.w * cmPerPx * 10) / 10, h: Math.round(pb.h * cmPerPx * 10) / 10, cmPerPx }; }
+async function printFiles(mirror) {
+  const g = geom(), pb = printBox(g), cm = printCm(), k = (cm.cmPerPx / 2.54) * 300;   // 每個畫面像素要放大幾倍才是 300 dpi
+  const files = [];
+  for (const sd of ['front', 'back']) {
+    const d = S[sd]; if (d.art === 'none' && !(d.text || '').trim() && !d.frame) continue;
+    const c = document.createElement('canvas'); c.width = Math.round(pb.w * k); c.height = Math.round(pb.h * k); const x = c.getContext('2d');
+    if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); }
+    x.scale(k, k); x.translate(-pb.x, -pb.y); drawPrint(x, d, pb, sd, '#000000');
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    files.push(new File([blob], `${S.name}-${sd === 'front' ? '正面' : '背面'}${mirror ? '-鏡像' : ''}-${cm.w}x${cm.h}cm-300dpi.png`, { type: 'image/png' }));
+  }
+  draw();
+  if (!files.length) return toast('兩面都是空的，先加圖或字');
+  try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: S.name + ' 印刷檔' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 400)); }
+  toast(`下載了 ${files.length} 張印刷檔（在下載資料夾）`, 3000);
+}
+function thumbURL() { const c = sheetCanvas(), t = document.createElement('canvas'); t.width = 320; t.height = 240; t.getContext('2d').drawImage(c, 0, 0, 320, 240); return t.toDataURL('image/jpeg', .75); }
+async function exportPNG() {
+  const c = sheetCanvas(1); const blob = await new Promise(r => c.toBlob(r, 'image/png')); const name = (S.name || '環保袋') + '.png';
+  try { const file = new File([blob], name, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: S.name }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('圖片存好了（在下載資料夾）');
+}
+async function share() {
+  const o = JSON.parse(JSON.stringify(S)); o.front.up = o.back.up = null; if (o.front.art === 'up') o.front.art = 'none'; if (o.back.art === 'up') o.back.art = 'none';
+  const url = location.origin + location.pathname + '#d=' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  try { if (navigator.share) { await navigator.share({ title: S.name, text: '看我設計的環保袋！', url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('連結複製好了，貼給朋友就行'); } catch (e) { prompt('複製這個連結', url); }
+}
+$('#newBtn').onclick = () => { if (!confirm('清掉現在的設計，從範本重新開始？（存過的不會不見）')) return; S = DEF(); UPIMG.front = UPIMG.back = null; keep(); setRot(0); setSide('front'); };
+
+/* 返回鍵：先關掉選取，再提示一次才離開 */
+history.pushState({ bag: 1 }, '');
+let backAt = 0;
+addEventListener('popstate', () => { if (sel) { sel = null; draw(); history.pushState({ bag: 1 }, ''); return; } if (Date.now() - backAt < 2000) { history.back(); return; } backAt = Date.now(); toast('再按一次返回鍵離開'); history.pushState({ bag: 1 }, ''); });
+
+/* 自動轉直：Android 要先全螢幕才能鎖方向；加到主畫面的話打開就會是直的 */
+async function lockPortrait() { try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('portrait'); return true; } catch (e) { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); return false; } }
+$('#lockBtn').onclick = async () => { if (!(await lockPortrait())) toast('這支手機不能自動轉，請自己把手機轉直'); };
+const isLand = () => matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+/* Android 瀏覽器裡：第一次點畫面就全螢幕＋鎖直的，手機歪了也不會變橫（退出全螢幕後，下次點畫面再鎖回來） */
+const ANDROID = /Android/i.test(navigator.userAgent), STANDALONE = matchMedia('(display-mode: standalone)').matches;
+let locking = false;
+addEventListener('pointerdown', async () => { if (locking || document.fullscreenElement) return; if (!(ANDROID && !STANDALONE) && !isLand()) return; locking = true; await lockPortrait(); locking = false; }, true);
+setRot(0, false); renderPanel(); draw();
+</script>
+</body>
+</html>
