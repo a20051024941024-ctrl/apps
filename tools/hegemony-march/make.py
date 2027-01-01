@@ -9,12 +9,17 @@ s = src
 s = rep(s, '<title>列國會盟</title>', '<title>列國會盟（行軍試看）</title>')
 s = rep(s, 'hegemony_v9', 'hegemony_v9r')          # 存檔跟正式版分開
 
+# 規則（作者 1-1 說要）：行軍中掉頭改路線，部隊先停下來整隊 HOLD_T 秒才出發。所有人（玩家和電腦）都一樣。
+s = rep(s, "if (t2 < t1) { const x = a.at; a.at = a.to; a.to = x; a.p = 1 - a.p; a.path = r2.slice(1); }", "if (t2 < t1) { const x = a.at; a.at = a.to; a.to = x; a.p = 1 - a.p; a.path = r2.slice(1); a.hold = HOLD_T; }")
+s = rep(s, "function halt(a) { if (a.st === 'move') { const x = a.at; a.at = a.to; a.to = x; a.p = 1 - a.p; }", "function halt(a) { if (a.st === 'move') { const x = a.at; a.at = a.to; a.to = x; a.p = 1 - a.p; a.hold = HOLD_T; }")
+s = rep(s, "function moveTick(a, dt) { if (a.st !== 'move') return; ", "function moveTick(a, dt) { if (a.st !== 'move') return; if (a.hold > 0) { a.hold -= dt; return; } ")
+
 FX = r'''
 // ================= 試看：大地圖上的小兵 =================
 // 拉近（MZ 以上）才畫。每支部隊畫幾個小兵代表：走路時在頭像後面排成兩排，停著時圍一圈，交戰時圍著那塊地。
 // 小兵只是畫出來看的，不影響任何計算，也不存進存檔。
 // 小兵的大小跟著地圖（一個方陣大約佔一格地），所以越放大小兵越大；倍率 7 以上才畫，再小就看不清楚了
-const MZ = 7, MZ_FAR = 8.5, SW = .75, MDIR = new WeakMap(), SMK = new Map(), SPR = new Map(); let SGP = new Set(), MST = { armies: 0, sols: 0, fires: 0, smokes: 0 };
+const HOLD_T = 2, MZ = 7, MZ_FAR = 8.5, SW = .75, MDIR = new WeakMap(), SMK = new Map(), SPR = new Map(); let SGP = new Set(), MST = { armies: 0, sols: 0, fires: 0, smokes: 0 };
 // 小小的、一大群：100 人畫 9 個、500 人 20 個、1500 人 35 個，最多 40 個（不相干的部隊最多 14 個）
 const solN = n => Math.max(8, Math.min(40, Math.round(Math.sqrt(n) * .9)));
 // 每一種小兵（兵種、顏色、朝向、動作）只畫一次存成小圖，之後用貼的，人多也不會慢
@@ -82,7 +87,7 @@ function marchDraw(z, now, x0, x1, y0, y1) {
         if (arch && i % 2 === 0) { const t = (now / 650 + i * .37 + id * .11) % 1, t2 = Math.min(1, t + .07), hgt = 2.6; list.push([px + (C.x - px) * t, py + (C.y - py) * t - Math.sin(t * Math.PI) * hgt, px + (C.x - px) * t2, py + (C.y - py) * t2 - Math.sin(t2 * Math.PI) * hgt, 'arrow']); } } }
     else { if (moving) { const T = PR[a.to >= 0 ? a.to : a.path[0]]; let dx = T.x - x, dy = T.y - y; const L = Math.hypot(dx, dy); if (L > .05) { dx /= L; dy /= L; MDIR.set(a, [dx, dy]); } else { const o = MDIR.get(a) || [1, 0]; dx = o[0]; dy = o[1]; }
         const face = dx >= 0 ? 1 : -1, step = Math.floor(now / 130 + id) % 4, mf = marchForm(cnt, c, cartN(a)), put = (bk, lt) => { const b = r0 * 1.5 + bk * s, lat = lt * s; return [x - dx * b - dy * lat, y - dy * b + dx * lat + r0 * .3]; }; MST.forms['五軍'] = (MST.forms['五軍'] || 0) + 1; MST.forms['方陣']--; if (!MST.forms['方陣']) delete MST.forms['方陣'];
-        for (const q of mf.sol) { const p = put(q[0], q[1]); list.push([p[0], p[1], q[2], col, face, (step + Math.round(q[0])) % 4, q[3]]); } for (const q of mf.cart) { const p = put(q[0], q[1]); list.push([p[0], p[1], face, 0, 'cart']); } }
+        for (const q of mf.sol) { const p = put(q[0], q[1]); list.push([p[0], p[1], q[2], col, face, a.hold > 0 ? 4 : (step + Math.round(q[0])) % 4, q[3]]); } for (const q of mf.cart) { const p = put(q[0], q[1]); list.push([p[0], p[1], face, 0, 'cart']); } }
       else { const ps = sqForm(cnt, c), bld = building(a); for (let i = 0; i < cnt; i++) list.push([x + ps[i][1] * s * 1.9, y + r0 * 1.9 + ps[i][0] * s * 1.5, ps[i][2], col, 1, bld && Math.sin(now / 150 + i * 2) > .2 ? 5 : 4, fl(i)]); } } regroup(a, list, li, now, s); }
   list.sort((p, q) => p[1] - q[1]); for (const f of list) { if (f[4] === 'arrow') { cx.strokeStyle = '#2a2018'; cx.lineWidth = Math.max(.08, s * .14); cx.beginPath(); cx.moveTo(f[0], f[1]); cx.lineTo(f[2], f[3]); cx.stroke(); continue; } if (f[4] === 'cart') { drawCart(f[0], f[1], s, f[2]); continue; } cx.drawImage(spr(f[2], f[3], f[4], f[5], f[6]), f[0] - W / 2, f[1] - W * .617, W, W); MST.sols++; } }
 // 被打的地：火和煙，守備掉越多火越大；打完（不管誰贏）再冒 15 秒的煙。拉遠只剩一團火光。
@@ -97,7 +102,7 @@ function siegeFx(z, now, inV) {
       cx.fillStyle = '#ffd54a'; cx.beginPath(); cx.moveTo(fx - sz * .13, by); cx.quadraticCurveTo(fx - sz * .14, by - h * .3, fx, by - h * .55); cx.quadraticCurveTo(fx + sz * .14, by - h * .3, fx + sz * .13, by); cx.closePath(); cx.fill(); }
     for (let k = 0; k < 2 + Math.round(f * 2); k++) smoke(P, k, .5); }
   for (const [p] of SMK) { const P = PR[p]; if (!inV(P)) continue; MST.smokes++; if (z < 2) continue; for (let k = 0; k < 3; k++) smoke(P, k, .42 * Math.min(1, (SMK.get(p) - now) / 4000)); } }
-window.__M = { solN, sqForm, marchForm, cartN, mEase, MPOS, get sprites() { return SPR.size; }, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
+window.__M = { solN, sqForm, marchForm, cartN, mEase, MPOS, HOLD_T, order, halt, get sprites() { return SPR.size; }, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
 '''
 s = rep(s, '// ---- 介面 ----\nfunction popup(', FX + '// ---- 介面 ----\nfunction popup(')
 s = rep(s, "  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);", "  siegeFx(z, now, inV); marchDraw(z, now, x0, x1, y0, y1);\n  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);")

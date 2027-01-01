@@ -50,6 +50,13 @@ const { chromium } = require('playwright'); const URL = process.argv[2] || 'http
   ok(ez.one > .2 && ez.one < 9 && Math.abs(ez.end - 10) < .01 && ez.jump === 100, '整隊：一格只走一小段、最後走到定位；離太遠（快轉）直接到位', ez);
   const rg = await ev(async () => { const g = __G, M = __M, a = g.G.A.find(a => a.o === 0); const q = g.tokPos(a); g.cam.x = q[0]; g.cam.y = q[1]; g.cam.z = 9; await new Promise(r => setTimeout(r, 300)); const st = M.MPOS.get(a); if (!st) return null; const before = Array.from(st.p.slice(0, 2)); st.p[0] += 6; st.p[1] += 6; await new Promise(r => setTimeout(r, 120)); const mid = Array.from(M.MPOS.get(a).p.slice(0, 2)); await new Promise(r => setTimeout(r, 2500)); const after = Array.from(M.MPOS.get(a).p.slice(0, 2)); return { n: st.n, sols: M.st.sols, d0: Math.hypot(mid[0] - before[0], mid[1] - before[1]), d1: Math.hypot(after[0] - before[0], after[1] - before[1]) }; });
   ok(rg && rg.n >= 8 && rg.d0 > 2 && rg.d0 < 8.49 && rg.d1 < .6, '整隊：把一個小兵推開，他會慢慢走回隊伍裡（不是瞬間跳回去）', rg);
+  // 掉頭改路線：先停下來整隊 2 秒才走
+  const hd = await ev(() => { const g = __G, M = __M; let a = null, k = 0; const pick = () => g.G.A.find(x => !x.dead && x.st === 'move' && x.p > .2 && x.p < .8 && !(x.hold > 0) && x.at !== (x.path.length ? x.path[x.path.length - 1] : x.to)); while (!(a = pick()) && k++ < 800) g.ff(.25); if (!a) return { err: 'no moving army' };
+    const dest = a.path.length ? a.path[a.path.length - 1] : a.to, w0 = M.order(a, dest), same = a.hold || 0; const from = a.at, to0 = a.to, p0 = a.p; const w = M.order(a, from); const r = { w0, same, w, hold: a.hold, flipped: a.to === from && a.at === to0, p1: a.p, p0 };
+    g.ff(1); r.pHold = a.p; r.holdMid = a.hold; g.ff(2); r.pAfter = a.p; r.stAfter = a.st; r.holdEnd = a.hold; return r; });
+  ok(!hd.err && hd.same === 0, '改路線但方向沒變：不用停', hd);
+  ok(!hd.err && hd.w === '' && hd.hold === 2 && hd.flipped && Math.abs(hd.p1 - (1 - hd.p0)) < 1e-9, '行軍中掉頭：部隊轉向、要整隊 2 秒', hd);
+  ok(!hd.err && hd.pHold === hd.p1 && hd.holdMid > 0 && (hd.pAfter > hd.p1 || hd.stAfter !== 'move') && !(hd.holdEnd > 0), '整隊的 2 秒裡部隊不動，整完才出發', hd);
   // 存檔裡沒有多出小兵的資料
   ok(await ev(() => { __G.save(); const k = Object.keys(localStorage).find(k => /^hegemony_v9r$/.test(k)); return !!k && !/MDIR|_md|SMK/.test(localStorage.getItem(k)); }), '存檔鍵是試看版自己的，裡面沒有多存東西');
   ok(errs.length === 0, '沒有錯誤', errs.slice(0, 3));
