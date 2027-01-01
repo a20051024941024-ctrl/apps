@@ -27,6 +27,21 @@ const { chromium } = require('playwright'); const URL = process.argv[2] || 'http
     await ev(() => { __G.cam.z = 1.5; }); await p.waitForTimeout(300); s = await ev(() => Object.assign({}, __M.st)); ok(s.fires >= 1 && s.sols === 0, '拉遠：只剩火光，沒有小兵', s);
     const sm = await ev(pp => { const g = __G; let k = 0; while (g.siege.has(pp) && k++ < 900) g.ff(1); g.cam.x = g.PR[pp].x; g.cam.y = g.PR[pp].y; g.cam.z = 5.5; return k; }, sg.p); await p.waitForTimeout(400); s = await ev(() => ({ st: Object.assign({}, __M.st), smk: __M.SMK.size }));
     ok(s.smk >= 1, '打完之後那塊地還在冒煙', s); await p.screenshot({ path: '/tmp/mr_smoke.png' }); }
+  // 方陣
+  const fp = await ev(() => { const ps = __M.sqForm(25, [15, 5, 5]), rows = new Set(ps.map(q => q[0])), cols = new Set(ps.map(q => q[1])); const cav = ps.filter(q => q[2] === 2), inf = ps.filter(q => q[2] === 0), arc = ps.filter(q => q[2] === 1);
+    return { n: ps.length, rows: rows.size, cols: cols.size, cnt: [inf.length, arc.length, cav.length], cavEdge: cav.every(q => Math.abs(q[1]) === 2), front: ps.filter(q => q[0] === 0 && q[2] === 1).length, infBack: Math.max(...inf.map(q => q[0])), arcFront: Math.min(...arc.map(q => q[0])), odd: __M.sqForm(23, [23, 0, 0]).filter(q => q[0] === 4).map(q => q[1]), forms: Object.keys(__M.st.forms || {}) }; });
+  ok(fp.n === 25 && fp.rows === 5 && fp.cols === 5, '方陣：25 個人排成 5 排、每排 5 個', fp);
+  ok(fp.cnt.join() === '15,5,5' && fp.cavEdge && fp.front === 0 && fp.arcFront >= fp.infBack, '方陣：騎兵在兩翼、步兵在前、弓兵在後', fp);
+  ok(fp.odd.length === 3 && fp.odd.join() === '-1,0,1', '最後一排人不滿時排在中間', fp.odd);
+  ok(fp.forms.every(f => ['五軍', '方陣', '圍攻'].includes(f)), '畫面上只有行軍隊形、方陣、圍攻', fp.forms);
+  // 行軍隊形：前軍、中軍、左右軍、輜重、後軍
+  const mf = await ev(() => { const f = __M.marchForm(40, [24, 8, 8]), g = k => f.sol.filter(q => q[4] === k), mx = a => Math.max(...a.map(q => q[0])), mn = a => Math.min(...a.map(q => q[0])); const small = __M.marchForm(8, [8, 0, 0]);
+    return { n: f.sol.length, cnt: ['前', '中', '左', '右', '後'].map(k => g(k).length), cavWhere: [...new Set(f.sol.filter(q => q[2] === 2).map(q => q[4]))].sort().join(''), ty: [0, 1, 2].map(k => f.sol.filter(q => q[2] === k).length), frontFirst: mx(g('前')) < mn(g('中')), cartMid: f.cart.every(q => q[0] > mx(g('中')) && q[0] < mn(g('後'))), carts: f.cart.length,
+      leftOut: Math.max(...g('左').map(q => q[1])) < Math.min(...g('中').map(q => q[1])), rightOut: Math.min(...g('右').map(q => q[1])) > Math.max(...g('中').map(q => q[1])), flags: f.sol.filter(q => q[3]).map(q => q[4]).join(''), small: [small.sol.length, small.cart.length, small.sol.filter(q => q[4] === '左').length] }; });
+  ok(mf.n === 40 && mf.cnt.join() === '4,20,5,5,6' && mf.ty.join() === '24,8,8', '行軍：40 個人分成前軍 4、中軍 20、左右各 5、後軍 6，兵種數量不變', mf);
+  ok(mf.frontFirst && mf.cartMid && mf.carts === 2 && mf.leftOut && mf.rightOut, '行軍：前軍在最前、兩翼在中軍兩側、輜重車在中軍和後軍之間', mf);
+  ok(mf.cavWhere === '前右左' || mf.cavWhere === '前左右' || [...mf.cavWhere].sort().join('') === ['前', '左', '右'].sort().join(''), '行軍：騎兵在前軍和兩翼', mf.cavWhere);
+  ok(mf.flags === '中後' && mf.small.join() === '8,1,0', '中軍和後軍各一面旗；人少時不分兩翼、一台車', [mf.flags, mf.small]);
   // 存檔裡沒有多出小兵的資料
   ok(await ev(() => { __G.save(); const k = Object.keys(localStorage).find(k => /^hegemony_v9r$/.test(k)); return !!k && !/MDIR|_md|SMK/.test(localStorage.getItem(k)); }), '存檔鍵是試看版自己的，裡面沒有多存東西');
   ok(errs.length === 0, '沒有錯誤', errs.slice(0, 3));
