@@ -42,6 +42,8 @@ const { chromium } = require('playwright'); const URL = process.argv[2] || 'http
   ok(mf.frontFirst && mf.cartMid && mf.carts === 2 && mf.leftOut && mf.rightOut, '行軍：前軍在最前、兩翼在中軍兩側、輜重車在中軍和後軍之間', mf);
   ok(mf.cavWhere === '前右左' || mf.cavWhere === '前左右' || [...mf.cavWhere].sort().join('') === ['前', '左', '右'].sort().join(''), '行軍：騎兵在前軍和兩翼', mf.cavWhere);
   ok(mf.flags === '中後' && mf.small.join() === '8,1,0', '中軍和後軍各一面旗；人少時不分兩翼、一台車', [mf.flags, mf.small]);
+  const cn = await ev(() => [0, 200, 600, 1200, undefined].map(v => __M.cartN({ sup: v })).concat([__M.marchForm(40, [24, 8, 8], 0).cart.length, __M.marchForm(40, [24, 8, 8], 3).cart.length]));
+  ok(cn.join() === '0,1,2,3,2,0,3', '輜重車照帶的糧：斷糧 0 台、糧少 1 台、一般 2 台、帶滿 3 台', cn);
   // 存檔裡沒有多出小兵的資料
   ok(await ev(() => { __G.save(); const k = Object.keys(localStorage).find(k => /^hegemony_v9r$/.test(k)); return !!k && !/MDIR|_md|SMK/.test(localStorage.getItem(k)); }), '存檔鍵是試看版自己的，裡面沒有多存東西');
   ok(errs.length === 0, '沒有錯誤', errs.slice(0, 3));

@@ -48,11 +48,13 @@ function sqForm(cnt, c) { const w = Math.max(3, Math.ceil(Math.sqrt(cnt))), ps =
   for (let i = 0; i < cnt; i++) ps[i][2] = cav.has(i) ? 2 : inf-- > 0 ? 0 : 1; return ps; }
 // 行軍的隊形（作者給的參考圖）：前軍（先鋒，騎兵優先）→ 中軍（主力方陣，中間一面大旗）＋左軍右軍（兩翼護衛）→ 輜重車 → 後軍（殿後）
 // 回傳 sol：[往後多遠, 左右多遠, 兵種, 舉不舉旗, 哪一軍]；cart：[往後多遠, 左右多遠]
-function marchForm(cnt, c) { const big = cnt >= 16, nF = big ? Math.max(2, Math.round(cnt * .1)) : 2, nS = big ? Math.round(cnt * .12) : 0, nR = big ? Math.round(cnt * .16) : 2, nC = cnt - nF - nS * 2 - nR, sol = [], w = Math.max(2, Math.ceil(Math.sqrt(nC))), rows = Math.ceil(nC / w);
+// 輜重車照部隊帶的糧畫：斷糧 0 台、剩不到 5 分鐘 1 台、不到 13 分鐘 2 台、更多 3 台
+const cartN = a => { const v = a.sup == null ? 600 : a.sup; return v <= 0 ? 0 : v < 300 ? 1 : v < 800 ? 2 : 3; };
+function marchForm(cnt, c, carts) { const big = cnt >= 16, nF = big ? Math.max(2, Math.round(cnt * .1)) : 2, nS = big ? Math.round(cnt * .12) : 0, nR = big ? Math.round(cnt * .16) : 2, nC = cnt - nF - nS * 2 - nR, sol = [], w = Math.max(2, Math.ceil(Math.sqrt(nC))), rows = Math.ceil(nC / w);
   for (let i = 0; i < nF; i++) sol.push([0, (i - (nF - 1) / 2) * 2.1, 0, 0, '前']);
   const c0 = 2.8, mid = Math.floor((rows - 1) / 2) * w + Math.floor(w / 2); for (let i = 0; i < nC; i++) { const r = Math.floor(i / w), inRow = Math.min(w, nC - r * w); sol.push([c0 + r * 1.9, (i % w - (inRow - 1) / 2) * 1.8, 0, i === Math.min(mid, nC - 1) ? 1 : 0, '中']); }
   const edge = (w - 1) / 2 * 1.8 + 2.3; for (const sd of [-1, 1]) for (let i = 0; i < nS; i++) sol.push([c0 + 1.5 + Math.floor(i / 2) * 1.9, sd * (edge + (i % 2) * 1.7), 0, 0, sd < 0 ? '左' : '右']);
-  const cb = c0 + rows * 1.9 + 1.0, nCart = cnt >= 24 ? 2 : 1, cart = []; for (let i = 0; i < nCart; i++) cart.push([cb, (i - (nCart - 1) / 2) * 3.4]);
+  const cb = c0 + rows * 1.9 + 1.0, nCart = carts == null ? (cnt >= 24 ? 2 : 1) : carts, cart = []; for (let i = 0; i < nCart; i++) cart.push([cb, (i - (nCart - 1) / 2) * 3.4]);
   const rb = cb + 2.7, rw = Math.max(2, Math.min(w, Math.ceil(nR / 2))); for (let i = 0; i < nR; i++) { const r = Math.floor(i / rw), inRow = Math.min(rw, nR - r * rw); sol.push([rb + r * 1.9, (i % rw - (inRow - 1) / 2) * 1.8, 0, i === Math.floor(rw / 2) && nR >= 4 ? 1 : 0, '後']); }
   // 兵種：騎兵先排前軍、再兩翼、再後軍；步兵排中軍前面；剩下的位置給弓兵
   const idx = sol.map((q, i) => i), pri = { 前: 0, 左: 1, 右: 1, 後: 2, 中: 3 }, cav = new Set(idx.slice().sort((i, j) => pri[sol[i][4]] - pri[sol[j][4]] || sol[i][0] - sol[j][0] || i - j).slice(0, c[2])); let inf = c[0];
@@ -73,7 +75,7 @@ function marchDraw(z, now, x0, x1, y0, y1) {
         list.push([px, py, ty[i], col, face, arch ? 4 : lg ? 5 : 4, fl(i)]);
         if (arch && i % 2 === 0) { const t = (now / 650 + i * .37 + id * .11) % 1, t2 = Math.min(1, t + .07), hgt = r0 * 1.1; list.push([px + (C.x - px) * t, py + (C.y - py) * t - Math.sin(t * Math.PI) * hgt, px + (C.x - px) * t2, py + (C.y - py) * t2 - Math.sin(t2 * Math.PI) * hgt, 'arrow']); } } }
     else { if (moving) { const T = PR[a.to >= 0 ? a.to : a.path[0]]; let dx = T.x - x, dy = T.y - y; const L = Math.hypot(dx, dy); if (L > .05) { dx /= L; dy /= L; MDIR.set(a, [dx, dy]); } else { const o = MDIR.get(a) || [1, 0]; dx = o[0]; dy = o[1]; }
-        const face = dx >= 0 ? 1 : -1, step = Math.floor(now / 130 + id) % 4, mf = marchForm(cnt, c), put = (bk, lt) => { const b = r0 * 1.5 + bk * s, lat = lt * s; return [x - dx * b - dy * lat, y - dy * b + dx * lat + r0 * .3]; }; MST.forms['五軍'] = (MST.forms['五軍'] || 0) + 1; MST.forms['方陣']--; if (!MST.forms['方陣']) delete MST.forms['方陣'];
+        const face = dx >= 0 ? 1 : -1, step = Math.floor(now / 130 + id) % 4, mf = marchForm(cnt, c, cartN(a)), put = (bk, lt) => { const b = r0 * 1.5 + bk * s, lat = lt * s; return [x - dx * b - dy * lat, y - dy * b + dx * lat + r0 * .3]; }; MST.forms['五軍'] = (MST.forms['五軍'] || 0) + 1; MST.forms['方陣']--; if (!MST.forms['方陣']) delete MST.forms['方陣'];
         for (const q of mf.sol) { const p = put(q[0], q[1]); list.push([p[0], p[1], q[2], col, face, (step + Math.round(q[0])) % 4, q[3]]); } for (const q of mf.cart) { const p = put(q[0], q[1]); list.push([p[0], p[1], face, 0, 'cart']); } }
       else { const ps = sqForm(cnt, c), bld = building(a); for (let i = 0; i < cnt; i++) list.push([x + ps[i][1] * s * 1.9, y + r0 * 1.9 + ps[i][0] * s * 1.5, ps[i][2], col, 1, bld && Math.sin(now / 150 + i * 2) > .2 ? 5 : 4, fl(i)]); } } }
   list.sort((p, q) => p[1] - q[1]); for (const f of list) { if (f[4] === 'arrow') { cx.strokeStyle = '#2a2018'; cx.lineWidth = Math.max(.08, s * .14); cx.beginPath(); cx.moveTo(f[0], f[1]); cx.lineTo(f[2], f[3]); cx.stroke(); continue; } if (f[4] === 'cart') { drawCart(f[0], f[1], s, f[2]); continue; } cx.drawImage(spr(f[2], f[3], f[4], f[5], f[6]), f[0] - W / 2, f[1] - W * .617, W, W); MST.sols++; } }
@@ -89,7 +91,7 @@ function siegeFx(z, now, inV) {
       cx.fillStyle = '#ffd54a'; cx.beginPath(); cx.moveTo(fx - sz * .13, by); cx.quadraticCurveTo(fx - sz * .14, by - h * .3, fx, by - h * .55); cx.quadraticCurveTo(fx + sz * .14, by - h * .3, fx + sz * .13, by); cx.closePath(); cx.fill(); }
     for (let k = 0; k < 2 + Math.round(f * 2); k++) smoke(P, k, .5); }
   for (const [p] of SMK) { const P = PR[p]; if (!inV(P)) continue; MST.smokes++; if (z < 2) continue; for (let k = 0; k < 3; k++) smoke(P, k, .42 * Math.min(1, (SMK.get(p) - now) / 4000)); } }
-window.__M = { solN, sqForm, marchForm, get sprites() { return SPR.size; }, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
+window.__M = { solN, sqForm, marchForm, cartN, get sprites() { return SPR.size; }, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
 '''
 s = rep(s, '// ---- 介面 ----\nfunction popup(', FX + '// ---- 介面 ----\nfunction popup(')
 s = rep(s, "  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);", "  siegeFx(z, now, inV); marchDraw(z, now, x0, x1, y0, y1);\n  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);")
