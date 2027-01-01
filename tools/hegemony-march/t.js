@@ -45,6 +45,11 @@ const { chromium } = require('playwright'); const URL = process.argv[2] || 'http
   ok(mf.flags === '中後' && mf.small.join() === '8,1,0', '中軍和後軍各一面旗；人少時不分兩翼、一台車', [mf.flags, mf.small]);
   const cn = await ev(() => [0, 200, 600, 1200, undefined].map(v => __M.cartN({ sup: v })).concat([__M.marchForm(40, [24, 8, 8], 0).cart.length, __M.marchForm(40, [24, 8, 8], 3).cart.length]));
   ok(cn.join() === '0,1,2,3,2,0,3', '輜重車照帶的糧：斷糧 0 台、糧少 1 台、一般 2 台、帶滿 3 台', cn);
+  // 整隊：小兵自己走去新位置
+  const ez = await ev(() => { const M = __M, c = new Float32Array([0, 0]); M.mEase(c, 0, 10, 0, .1); const one = c[0]; for (let i = 0; i < 80; i++) M.mEase(c, 0, 10, 0, .1); const end = c[0]; const j = new Float32Array([0, 0]); M.mEase(j, 0, 100, 0, .1); return { one, end, jump: j[0] }; });
+  ok(ez.one > .2 && ez.one < 9 && Math.abs(ez.end - 10) < .01 && ez.jump === 100, '整隊：一格只走一小段、最後走到定位；離太遠（快轉）直接到位', ez);
+  const rg = await ev(async () => { const g = __G, M = __M, a = g.G.A.find(a => a.o === 0); const q = g.tokPos(a); g.cam.x = q[0]; g.cam.y = q[1]; g.cam.z = 9; await new Promise(r => setTimeout(r, 300)); const st = M.MPOS.get(a); if (!st) return null; const before = Array.from(st.p.slice(0, 2)); st.p[0] += 6; st.p[1] += 6; await new Promise(r => setTimeout(r, 120)); const mid = Array.from(M.MPOS.get(a).p.slice(0, 2)); await new Promise(r => setTimeout(r, 2500)); const after = Array.from(M.MPOS.get(a).p.slice(0, 2)); return { n: st.n, sols: M.st.sols, d0: Math.hypot(mid[0] - before[0], mid[1] - before[1]), d1: Math.hypot(after[0] - before[0], after[1] - before[1]) }; });
+  ok(rg && rg.n >= 8 && rg.d0 > 2 && rg.d0 < 8.49 && rg.d1 < .6, '整隊：把一個小兵推開，他會慢慢走回隊伍裡（不是瞬間跳回去）', rg);
   // 存檔裡沒有多出小兵的資料
   ok(await ev(() => { __G.save(); const k = Object.keys(localStorage).find(k => /^hegemony_v9r$/.test(k)); return !!k && !/MDIR|_md|SMK/.test(localStorage.getItem(k)); }), '存檔鍵是試看版自己的，裡面沒有多存東西');
   ok(errs.length === 0, '沒有錯誤', errs.slice(0, 3));

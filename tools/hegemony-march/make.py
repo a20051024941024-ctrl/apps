@@ -65,11 +65,16 @@ function drawCart(x, y, s, face) { cx.fillStyle = 'rgba(0,0,0,.22)'; cx.beginPat
   cx.fillStyle = '#6b4a2b'; cx.fillRect(x - s * 1.35, y - s * 1.15, s * 2.7, s * .75); cx.fillStyle = '#e6d6a8'; cx.beginPath(); cx.ellipse(x, y - s * 1.2, s * 1.15, s * .75, 0, Math.PI, 6.283); cx.fill(); cx.strokeStyle = '#3a2817'; cx.lineWidth = Math.max(.06, s * .12); cx.stroke();
   cx.beginPath(); cx.moveTo(x + face * s * 1.35, y - s * .8); cx.lineTo(x + face * s * 2.2, y - s * .6); cx.stroke();
   cx.fillStyle = '#2a1c10'; for (const d of [-.8, .8]) { cx.beginPath(); cx.arc(x + d * s, y - s * .3, s * .42, 0, 6.283); cx.fill(); } }
+// 整隊：每個小兵記得自己現在站在哪，隊形的位置變了（改路線、停下來、開打）就自己走過去，不會瞬間換位
+const MPOS = new WeakMap();
+function mEase(cur, i, tx, ty, dt) { const dx = tx - cur[i], dy = ty - cur[i + 1], d = Math.hypot(dx, dy); if (d > 40 || d < 1e-4) { cur[i] = tx; cur[i + 1] = ty; return 0; } const mv = Math.min(d, Math.max(d * (1 - Math.exp(-dt * 3.5)), 2.5 * dt)); cur[i] += dx / d * mv; cur[i + 1] += dy / d * mv; return d - mv; }
+function regroup(a, list, li, now, s) { let n = 0; for (let k = li; k < list.length; k++) if (list[k][4] !== 'arrow') n++; let st = MPOS.get(a); const fresh = !st || st.n !== n || now - st.t > 1500 || now < st.t; if (fresh) { st = { n, t: now, p: new Float32Array(n * 2) }; MPOS.set(a, st); } const dt = Math.min(.1, (now - st.t) / 1000); st.t = now;
+  for (let k = li, i = 0; k < list.length; k++) { const e = list[k]; if (e[4] === 'arrow') continue; if (fresh) { st.p[i] = e[0]; st.p[i + 1] = e[1]; } else { const dx = e[0] - st.p[i], left = mEase(st.p, i, e[0], e[1], dt); if (left > s * .6) { if (e[4] === 'cart') { if (Math.abs(dx) > .05) e[2] = dx >= 0 ? 1 : -1; } else { if (Math.abs(dx) > .05) e[4] = dx >= 0 ? 1 : -1; e[5] = Math.floor(now / 130 + i) % 4; } } e[0] = st.p[i]; e[1] = st.p[i + 1]; } i += 2; } }
 function marchDraw(z, now, x0, x1, y0, y1) {
   MST.armies = 0; MST.sols = 0; MST.forms = {}; if (z < MZ) return; const r0 = tokR(), s = SW, pad = 30, list = [], W = s * 6;
   for (const a of G.A) { if (a.dead) continue; const rel = relOf(a), close = a.o === 0 || rel === 1 || rel === 2; if (z < (close ? MZ : MZ_FAR)) continue;
     const [x, y] = tokPos(a); if (x < x0 - pad || x > x1 + pad || y < y0 - pad || y > y1 + pad) continue; const nT = tot(a.n); if (nT <= 0) continue;
-    const cnt = Math.min(solN(nT), close ? 40 : 14), col = a.o === 0 && alOf(0) < 0 ? '#dfe7ee' : plCol(a.o), id = a.id || 0, fl = i => i % 12 === 0;
+    const li = list.length, cnt = Math.min(solN(nT), close ? 40 : 14), col = a.o === 0 && alOf(0) < 0 ? '#dfe7ee' : plCol(a.o), id = a.id || 0, fl = i => i % 12 === 0;
     const c = [0, 1, 2].map(k => Math.round(cnt * a.n[k] / nT)); c[domOf(a.n)] += cnt - c[0] - c[1] - c[2];
     const moving = a.to >= 0 || a.path.length > 0, fight = a.st === 'fight' || a.st === 'duel', fm = fight ? '圍攻' : '方陣'; MST.armies++; MST.forms[fm] = (MST.forms[fm] || 0) + 1;
     if (fight) { const ty = []; for (let k = 0; k < 3; k++) for (let i = 0; i < c[k]; i++) ty.push(k); const C = PR[a.at], base = (id * 2.399) % 6.283; for (let i = 0; i < cnt; i++) { const arch = ty[i] === 1, ang = base + (mrnd(i, id) - .5) * 3.4, lg = Math.sin(now / 170 + i * 1.7 + id) > .3, R = (arch ? 7.5 : 4.2) + mrnd(i, id + 3) * (arch ? 2.6 : 2.8), px = C.x + Math.cos(ang) * R, py = C.y + Math.sin(ang) * R * .7, face = px <= C.x ? 1 : -1;
@@ -78,7 +83,7 @@ function marchDraw(z, now, x0, x1, y0, y1) {
     else { if (moving) { const T = PR[a.to >= 0 ? a.to : a.path[0]]; let dx = T.x - x, dy = T.y - y; const L = Math.hypot(dx, dy); if (L > .05) { dx /= L; dy /= L; MDIR.set(a, [dx, dy]); } else { const o = MDIR.get(a) || [1, 0]; dx = o[0]; dy = o[1]; }
         const face = dx >= 0 ? 1 : -1, step = Math.floor(now / 130 + id) % 4, mf = marchForm(cnt, c, cartN(a)), put = (bk, lt) => { const b = r0 * 1.5 + bk * s, lat = lt * s; return [x - dx * b - dy * lat, y - dy * b + dx * lat + r0 * .3]; }; MST.forms['五軍'] = (MST.forms['五軍'] || 0) + 1; MST.forms['方陣']--; if (!MST.forms['方陣']) delete MST.forms['方陣'];
         for (const q of mf.sol) { const p = put(q[0], q[1]); list.push([p[0], p[1], q[2], col, face, (step + Math.round(q[0])) % 4, q[3]]); } for (const q of mf.cart) { const p = put(q[0], q[1]); list.push([p[0], p[1], face, 0, 'cart']); } }
-      else { const ps = sqForm(cnt, c), bld = building(a); for (let i = 0; i < cnt; i++) list.push([x + ps[i][1] * s * 1.9, y + r0 * 1.9 + ps[i][0] * s * 1.5, ps[i][2], col, 1, bld && Math.sin(now / 150 + i * 2) > .2 ? 5 : 4, fl(i)]); } } }
+      else { const ps = sqForm(cnt, c), bld = building(a); for (let i = 0; i < cnt; i++) list.push([x + ps[i][1] * s * 1.9, y + r0 * 1.9 + ps[i][0] * s * 1.5, ps[i][2], col, 1, bld && Math.sin(now / 150 + i * 2) > .2 ? 5 : 4, fl(i)]); } } regroup(a, list, li, now, s); }
   list.sort((p, q) => p[1] - q[1]); for (const f of list) { if (f[4] === 'arrow') { cx.strokeStyle = '#2a2018'; cx.lineWidth = Math.max(.08, s * .14); cx.beginPath(); cx.moveTo(f[0], f[1]); cx.lineTo(f[2], f[3]); cx.stroke(); continue; } if (f[4] === 'cart') { drawCart(f[0], f[1], s, f[2]); continue; } cx.drawImage(spr(f[2], f[3], f[4], f[5], f[6]), f[0] - W / 2, f[1] - W * .617, W, W); MST.sols++; } }
 // 被打的地：火和煙，守備掉越多火越大；打完（不管誰贏）再冒 15 秒的煙。拉遠只剩一團火光。
 function siegeFx(z, now, inV) {
@@ -92,7 +97,7 @@ function siegeFx(z, now, inV) {
       cx.fillStyle = '#ffd54a'; cx.beginPath(); cx.moveTo(fx - sz * .13, by); cx.quadraticCurveTo(fx - sz * .14, by - h * .3, fx, by - h * .55); cx.quadraticCurveTo(fx + sz * .14, by - h * .3, fx + sz * .13, by); cx.closePath(); cx.fill(); }
     for (let k = 0; k < 2 + Math.round(f * 2); k++) smoke(P, k, .5); }
   for (const [p] of SMK) { const P = PR[p]; if (!inV(P)) continue; MST.smokes++; if (z < 2) continue; for (let k = 0; k < 3; k++) smoke(P, k, .42 * Math.min(1, (SMK.get(p) - now) / 4000)); } }
-window.__M = { solN, sqForm, marchForm, cartN, get sprites() { return SPR.size; }, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
+window.__M = { solN, sqForm, marchForm, cartN, mEase, MPOS, get sprites() { return SPR.size; }, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
 '''
 s = rep(s, '// ---- 介面 ----\nfunction popup(', FX + '// ---- 介面 ----\nfunction popup(')
 s = rep(s, "  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);", "  siegeFx(z, now, inV); marchDraw(z, now, x0, x1, y0, y1);\n  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);")
