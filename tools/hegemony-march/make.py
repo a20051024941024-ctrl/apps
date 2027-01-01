@@ -13,8 +13,13 @@ FX = r'''
 // ================= 試看：大地圖上的小兵 =================
 // 拉近（MZ 以上）才畫。每支部隊畫幾個小兵代表：走路時在頭像後面排成兩排，停著時圍一圈，交戰時圍著那塊地。
 // 小兵只是畫出來看的，不影響任何計算，也不存進存檔。
-const MZ = 3, MZ_FAR = 5.2, MDIR = new WeakMap(), SMK = new Map(); let SGP = new Set(), MST = { armies: 0, sols: 0, fires: 0, smokes: 0 };
-const solN = n => Math.max(3, Math.min(10, Math.round(2 + Math.sqrt(n) / 4.5)));
+const MZ = 3, MZ_FAR = 4, MDIR = new WeakMap(), SMK = new Map(), SPR = new Map(); let SGP = new Set(), MST = { armies: 0, sols: 0, fires: 0, smokes: 0 };
+// 小小的、一大群：100 人畫 9 個、500 人 20 個、1500 人 35 個，最多 40 個（不相干的部隊最多 14 個）
+const solN = n => Math.max(8, Math.min(40, Math.round(Math.sqrt(n) * .9)));
+// 每一種小兵（兵種、顏色、朝向、動作）只畫一次存成小圖，之後用貼的，人多也不會慢
+const SPU = 16, SPF = [[0, 1, 0], [Math.PI / 2, 1, 0], [Math.PI, 1, 0], [Math.PI * 1.5, 1, 0], [0, 0, 0], [0, 0, .85]];
+function spr(ty, col, face, fr, flag) { const k = ty + col + face + fr + (flag ? 'f' : ''); let c = SPR.get(k); if (c) return c; c = document.createElement('canvas'); c.width = c.height = SPU * 6; const keep = cx; cx = c.getContext('2d'); const f = SPF[fr]; drawSol(SPU * 3, SPU * 3.7, SPU, ty, col, face, f[0], flag, f[1], f[2]); cx = keep; SPR.set(k, c); return c; }
+const mrnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 function drawSol(px, py, s, ty, col, face, ph, flag, walk, lunge) {
   const bob = walk ? -Math.abs(Math.sin(ph)) * s * .2 : 0, sw = walk ? Math.sin(ph) * s * .32 : 0, y = py + bob, lw = Math.max(.12, s * .16);
   cx.fillStyle = 'rgba(8,16,22,.28)'; cx.beginPath(); cx.ellipse(px, py + s * .95, s * (ty === 2 ? 1.05 : .55), s * .22, 0, 0, 7); cx.fill();
@@ -37,18 +42,19 @@ function drawSol(px, py, s, ty, col, face, ph, flag, walk, lunge) {
     cx.fillStyle = col; cx.beginPath(); cx.moveTo(px - face * s * .4, y - s * 2.3); cx.lineTo(px - face * s * (.4 + 1.1), y - s * 2.05 + w); cx.lineTo(px - face * s * .4, y - s * 1.65); cx.closePath(); cx.fill(); cx.strokeStyle = '#1a2129'; cx.lineWidth = lw * .5; cx.stroke(); }
 }
 function marchDraw(z, now, x0, x1, y0, y1) {
-  MST.armies = 0; MST.sols = 0; if (z < MZ) return; const r0 = tokR(), s = r0 * .54, pad = r0 * 9, list = [];
-  for (const a of G.A) { if (a.dead) continue; const rel = relOf(a); if (z < (a.o === 0 || rel === 1 || rel === 2 ? MZ : MZ_FAR)) continue;
+  MST.armies = 0; MST.sols = 0; if (z < MZ) return; const r0 = tokR(), s = r0 * .27, pad = r0 * 9, list = [], W = s * 6;
+  for (const a of G.A) { if (a.dead) continue; const rel = relOf(a), close = a.o === 0 || rel === 1 || rel === 2; if (z < (close ? MZ : MZ_FAR)) continue;
     const [x, y] = tokPos(a); if (x < x0 - pad || x > x1 + pad || y < y0 - pad || y > y1 + pad) continue; const nT = tot(a.n); if (nT <= 0) continue;
-    const cnt = Math.min(solN(nT), a.o === 0 || rel === 1 || rel === 2 ? 10 : 6), col = a.o === 0 && alOf(0) < 0 ? '#dfe7ee' : plCol(a.o), ty = []; for (let k = 0; k < 3; k++) { const c = Math.round(cnt * a.n[k] / nT); for (let i = 0; i < c; i++) ty.push(k); } while (ty.length < cnt) ty.push(domOf(a.n)); ty.length = cnt;
-    const moving = a.to >= 0 || a.path.length > 0, fight = a.st === 'fight' || a.st === 'duel', id = a.id || 0; MST.armies++;
+    const cnt = Math.min(solN(nT), close ? 40 : 14), col = a.o === 0 && alOf(0) < 0 ? '#dfe7ee' : plCol(a.o), ty = []; for (let k = 0; k < 3; k++) { const c = Math.round(cnt * a.n[k] / nT); for (let i = 0; i < c; i++) ty.push(k); } while (ty.length < cnt) ty.push(domOf(a.n)); ty.length = cnt;
+    const moving = a.to >= 0 || a.path.length > 0, fight = a.st === 'fight' || a.st === 'duel', id = a.id || 0, fl = i => i % 12 === 0; MST.armies++;
     if (moving) { const T = PR[a.to >= 0 ? a.to : a.path[0]]; let dx = T.x - x, dy = T.y - y; const L = Math.hypot(dx, dy); if (L > .05) { dx /= L; dy /= L; MDIR.set(a, [dx, dy]); } else { const o = MDIR.get(a) || [1, 0]; dx = o[0]; dy = o[1]; }
-      const face = dx >= 0 ? 1 : -1; for (let i = 0; i < cnt; i++) { const row = Math.floor(i / 2), sd = i % 2 ? 1 : -1, b = r0 * 1.7 + row * s * 2.1; list.push([x - dx * b - dy * sd * s * 1.0, y - dy * b + dx * sd * s * 1.0 + r0 * .35, s, ty[i], col, face, now / 110 + i * 1.3 + id, i === 0, 1, 0]); } }
-    else if (fight) { const C = PR[a.at], base = (id * 2.399) % 6.283; for (let i = 0; i < cnt; i++) { const ang = base + (i - (cnt - 1) / 2) * .5, lg = Math.max(0, Math.sin(now / 170 + i * 1.7 + id)), R = r0 * (ty[i] === 1 ? 3.6 : 2.6) - (ty[i] === 1 ? 0 : lg * s * .7), px = C.x + Math.cos(ang) * R, py = C.y + Math.sin(ang) * R * .72, face = px <= C.x ? 1 : -1;
-        list.push([px, py, s, ty[i], col, face, now / 90 + i, i === 0, ty[i] !== 1, ty[i] === 1 ? 0 : lg]);
-        if (ty[i] === 1) { const t = (now / 650 + i * .37 + id * .11) % 1, ax = px + (C.x - px) * t, ay = py + (C.y - py) * t - Math.sin(t * Math.PI) * r0 * .9, bx = px + (C.x - px) * Math.min(1, t + .08), by2 = py + (C.y - py) * Math.min(1, t + .08) - Math.sin(Math.min(1, t + .08) * Math.PI) * r0 * .9; list.push([ax, ay, bx, by2, 'arrow']); } } }
-    else { const bld = building(a); for (let i = 0; i < cnt; i++) { const ang = Math.PI * (.12 + .76 * (cnt > 1 ? i / (cnt - 1) : .5)), px = x + Math.cos(ang) * r0 * 2.1, py = y + Math.sin(ang) * r0 * 1.3 + r0 * 1.0; list.push([px, py, s, ty[i], col, px <= x ? 1 : -1, now / 140 + i * 2.1, i === 0, 0, bld ? Math.max(0, Math.sin(now / 150 + i * 2)) * .8 : 0]); } } }
-  list.sort((p, q) => p[1] - q[1]); for (const f of list) { if (f[4] === 'arrow') { cx.strokeStyle = '#2a2018'; cx.lineWidth = Math.max(.1, s * .12); cx.beginPath(); cx.moveTo(f[0], f[1]); cx.lineTo(f[2], f[3]); cx.stroke(); continue; } drawSol(...f); MST.sols++; } }
+      const face = dx >= 0 ? 1 : -1, wide = cnt > 24 ? 5 : cnt > 12 ? 4 : 3; for (let i = 0; i < cnt; i++) { const row = Math.floor(i / wide), sd = (i % wide) - (wide - 1) / 2, b = r0 * 1.5 + row * s * 2.0 + (mrnd(i, id) - .5) * s * .7, lat = sd * s * 1.7 + (mrnd(i, id + 7) - .5) * s * .6;
+        list.push([x - dx * b - dy * lat, y - dy * b + dx * lat + r0 * .3, ty[i], col, face, Math.floor(now / 130 + i * .9 + id) % 4, fl(i)]); } }
+    else if (fight) { const C = PR[a.at], base = (id * 2.399) % 6.283; for (let i = 0; i < cnt; i++) { const arch = ty[i] === 1, ang = base + (mrnd(i, id) - .5) * 3.4, lg = Math.sin(now / 170 + i * 1.7 + id) > .3, R = r0 * ((arch ? 3.3 : 1.9) + mrnd(i, id + 3) * (arch ? 1.1 : 1.2)), px = C.x + Math.cos(ang) * R, py = C.y + Math.sin(ang) * R * .7, face = px <= C.x ? 1 : -1;
+        list.push([px, py, ty[i], col, face, arch ? 4 : lg ? 5 : 4, fl(i)]);
+        if (arch && i % 2 === 0) { const t = (now / 650 + i * .37 + id * .11) % 1, t2 = Math.min(1, t + .07), hgt = r0 * 1.1; list.push([px + (C.x - px) * t, py + (C.y - py) * t - Math.sin(t * Math.PI) * hgt, px + (C.x - px) * t2, py + (C.y - py) * t2 - Math.sin(t2 * Math.PI) * hgt, 'arrow']); } } }
+    else { const bld = building(a), wide = cnt > 24 ? 8 : cnt > 12 ? 6 : 5; for (let i = 0; i < cnt; i++) { const row = Math.floor(i / wide), sd = (i % wide) - (wide - 1) / 2, px = x + sd * s * 1.9 + (mrnd(i, id) - .5) * s * .8, py = y + r0 * 1.9 + row * s * 1.5 + (mrnd(i, id + 5) - .5) * s * .5; list.push([px, py, ty[i], col, px <= x ? 1 : -1, bld && Math.sin(now / 150 + i * 2) > .2 ? 5 : 4, fl(i)]); } } }
+  list.sort((p, q) => p[1] - q[1]); for (const f of list) { if (f[4] === 'arrow') { cx.strokeStyle = '#2a2018'; cx.lineWidth = Math.max(.08, s * .14); cx.beginPath(); cx.moveTo(f[0], f[1]); cx.lineTo(f[2], f[3]); cx.stroke(); continue; } cx.drawImage(spr(f[2], f[3], f[4], f[5], f[6]), f[0] - W / 2, f[1] - W * .617, W, W); MST.sols++; } }
 // 被打的地：火和煙，守備掉越多火越大；打完（不管誰贏）再冒 15 秒的煙。拉遠只剩一團火光。
 function siegeFx(z, now, inV) {
   MST.fires = 0; MST.smokes = 0; const cur = new Set(siege.keys()); for (const p of SGP) if (!cur.has(p)) SMK.set(p, now + 15000); SGP = cur; for (const [p, t] of SMK) if (t < now || cur.has(p)) SMK.delete(p);
@@ -61,7 +67,7 @@ function siegeFx(z, now, inV) {
       cx.fillStyle = '#ffd54a'; cx.beginPath(); cx.moveTo(fx - sz * .13, by); cx.quadraticCurveTo(fx - sz * .14, by - h * .3, fx, by - h * .55); cx.quadraticCurveTo(fx + sz * .14, by - h * .3, fx + sz * .13, by); cx.closePath(); cx.fill(); }
     for (let k = 0; k < 2 + Math.round(f * 2); k++) smoke(P, k, .5); }
   for (const [p] of SMK) { const P = PR[p]; if (!inV(P)) continue; MST.smokes++; if (z < 2) continue; for (let k = 0; k < 3; k++) smoke(P, k, .42 * Math.min(1, (SMK.get(p) - now) / 4000)); } }
-window.__M = { solN, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
+window.__M = { solN, get sprites() { return SPR.size; }, get st() { return MST; }, get SMK() { return SMK; }, MZ, MZ_FAR };
 '''
 s = rep(s, '// ---- 介面 ----\nfunction popup(', FX + '// ---- 介面 ----\nfunction popup(')
 s = rep(s, "  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);", "  siegeFx(z, now, inV); marchDraw(z, now, x0, x1, y0, y1);\n  const r0 = tokR(), my = ME().al; for (const a of G.A) { const [x, y] = tokPos(a);")
